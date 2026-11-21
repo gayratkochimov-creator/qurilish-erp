@@ -19,13 +19,13 @@
   #ljOk.show { display:inline-block; }
   .lj-wrap { overflow:auto; background:#fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,.15); max-height:calc(100vh - 220px); }
   table.lj { border-collapse:separate; border-spacing:0; width:100%; min-width:1444px; }   /* to'liq ekran; ustunlar proporsional cho'ziladi */
-  .lj th, .lj td { border:1px solid #c8ccd0; padding:4px 6px; background:#fff; font-size:12.5px; }
+  .lj th, .lj td { border:1px solid #c8ccd0; padding:4px 6px; background:#fff; font-size:14px; }   /* 12.5→14 (2026-11-21, «12 кичик») */
   .lj td { padding:2px 3px; }
   .lj td.num { font-variant-numeric:tabular-nums; }
   .lj td.c-total, .lj td.c-fsum, .lj td.c-lsum, .lj td.c-ws { font-weight:600; }   /* kataklar chiziqqa yaqin — inputlar deyarli chetma-chet */
   .lj thead th { color:#fff; text-align:center; font-weight:600; position:sticky; z-index:3; }
   .lj thead tr:first-child th { top:0; }
-  .lj thead tr.sub th { top:27px; font-size:12px; font-weight:500; }
+  .lj thead tr.sub th { top:31px; font-size:13px; font-weight:500; }
   th.g-main { background:#1a5fb4; } tr.sub th.g-main { background:#3584e4; }
   th.g-done { background:#26a269; } tr.sub th.g-done { background:#33b579; }
   th.g-left { background:#e66100; } tr.sub th.g-left { background:#f57900; }
@@ -35,13 +35,13 @@
   .lj tr.block td { background:#fde8b0 !important; font-weight:700; }
   .lj tr.subtotal td { background:#e8f0fe !important; font-weight:700; }
   /* Блокчалар: асосий блок сарлавҳаси/жами — тўқроқ; блокча сарлавҳаси — ичкарига сурилган */
-  .lj tr.pblock td { background:#f6c760 !important; font-weight:800; font-size:13.5px; }
+  .lj tr.pblock td { background:#f6c760 !important; font-weight:800; font-size:15px; }
   .lj tr.psubtotal td { background:#fbe3a6 !important; font-weight:800; }
   .lj tr.block.blokcha td:nth-child(2) { padding-left:22px; }
   .lj tr.block.blokcha td { background:#fdf0cc !important; }
   .bch-belgi { color:#b45309; font-weight:800; margin-right:2px; }
   .bch-ota { color:#92400e; font-weight:700; white-space:nowrap; }
-  .lj tr.grand td { background:#d1e7dd !important; font-weight:700; font-size:14px; position:sticky; bottom:0; z-index:2; }
+  .lj tr.grand td { background:#d1e7dd !important; font-weight:700; font-size:15px; position:sticky; bottom:0; z-index:2; }
   .lj tr.row-err td { background:#fbe4e6 !important; }
   .lj tr.row-warn td { background:#fff7e0 !important; }
   #ljWarn { margin-bottom:8px; display:none; border-radius:6px; overflow:hidden; }
@@ -52,12 +52,12 @@
   .lj tr.split td { background:#f3ecf8; }
   .lj tr.split td:nth-child(2) { padding-left:22px; font-style:italic; color:#5c2a73; }
   .lj tr.extra td { background:#fbfdf7; }
-  .lj input.wkin { width:100%; min-width:58px; box-sizing:border-box; padding:3px 5px; border:1px solid #c8ccd0; border-radius:3px; text-align:right; font-size:12.5px; background:#fffde7; }
+  .lj input.wkin { width:100%; min-width:58px; box-sizing:border-box; padding:3px 5px; border:1px solid #c8ccd0; border-radius:3px; text-align:right; font-size:14px; background:#fffde7; }
   .lj input.wkin:focus { outline:2px solid #1a5fb4; background:#fff; }
   .lj input.tx { text-align:left; width:100%; min-width:90px; }
-  .lj textarea.wkin { display:block; width:100%; min-width:60px; box-sizing:border-box; padding:2px 5px; border:1px solid #c8ccd0; border-radius:3px; text-align:left; font-size:12px; background:#fffde7; font-family:inherit; line-height:1.25; min-height:21px; resize:none; overflow:hidden; }
+  .lj textarea.wkin { display:block; width:100%; min-width:60px; box-sizing:border-box; padding:2px 5px; border:1px solid #c8ccd0; border-radius:3px; text-align:left; font-size:13.5px; background:#fffde7; font-family:inherit; line-height:1.25; min-height:21px; resize:none; overflow:hidden; }
   .lj textarea.wkin:focus { outline:2px solid #1a5fb4; background:#fff; }
-  .lj textarea.lim-n, .lj textarea.yb-n { font-size:12.5px; min-width:150px; white-space:pre-wrap; word-break:break-word; }
+  .lj textarea.lim-n, .lj textarea.yb-n { font-size:14px; min-width:150px; white-space:pre-wrap; word-break:break-word; }
   .lj input.kichik { width:56px; text-align:center; }
   .lj select.ksel { font-size:11px; padding:2px; border:1px solid #c8ccd0; border-radius:4px; margin-top:2px; }
   /* ✂ faqat qator ustiga kelganda ko'rinadi — jadval toza turadi */
