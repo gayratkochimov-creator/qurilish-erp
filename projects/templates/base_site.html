@@ -273,6 +273,8 @@
     }
 
     var til = localStorage.getItem(KEY) || 'lat';
+    // Canvas (grafik) matnlari DOM emas — ularni sahifa skriptlari shu bilan o'giradi (2026-11-22)
+    window.qerpTil = function(s){ return til === 'kir' ? kirlash(String(s)) : s; };
 
     // Tugmalar
     var sw = document.querySelector('.lang-sw');
