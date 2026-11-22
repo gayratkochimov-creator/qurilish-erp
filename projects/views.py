@@ -449,13 +449,13 @@ def dashboard(request):
              % (c1, c1, c2, c2, c3, c3))
 
     kategoriyalar = [
-        {"nom": "Material", "rang": "#2563eb", "limit_str": _money(lim_mat), "sarf_str": _money(jami_mat),
+        {"nom": "Material", "rang": "#2a78d6", "limit_str": _money(lim_mat), "sarf_str": _money(jami_mat),
          "pct": _pct(jami_mat, lim_mat), "bar": min(_pct(jami_mat, lim_mat), 100)},
-        {"nom": "Ish haqi", "rang": "#3b82f6", "limit_str": _money(lim_lab), "sarf_str": _money(jami_lab),
+        {"nom": "Ish haqi", "rang": "#eb6834", "limit_str": _money(lim_lab), "sarf_str": _money(jami_lab),
          "pct": _pct(jami_lab, lim_lab), "bar": min(_pct(jami_lab, lim_lab), 100)},
-        {"nom": "Mashina chasti", "rang": "#8b5cf6", "limit_str": _money(lim_mach), "sarf_str": _money(jami_mach),
+        {"nom": "Mashina chasti", "rang": "#1baf7a", "limit_str": _money(lim_mach), "sarf_str": _money(jami_mach),
          "pct": _pct(jami_mach, lim_mach), "bar": min(_pct(jami_mach, lim_mach), 100)},
-        {"nom": "Ko'zda tutilmagan", "rang": "#f59e0b", "limit_str": _money(lim_oth), "sarf_str": _money(jami_oth),
+        {"nom": "Ko'zda tutilmagan", "rang": "#eda100", "limit_str": _money(lim_oth), "sarf_str": _money(jami_oth),
          "pct": _pct(jami_oth, lim_oth), "bar": min(_pct(jami_oth, lim_oth), 100)},
     ]
 
@@ -498,8 +498,26 @@ def dashboard(request):
 
     # Chart.js uchun raqamli ma'lumot
     cat_values = [float(lim_mat), float(lim_lab), float(lim_mach), float(lim_oth)]
-    wk_labels = [r["request__week_start"].strftime("%d.%m") for r in crows]
-    wk_values = [float(r["s"] or 0) for r in crows]
+    # Halqa: tur bo'yicha SARF + qolgan (kulrang) = umumiy limit — markazdagi «N% ishlatilgan» bilan mos
+    cat_sarf = [float(jami_mat), float(jami_lab), float(jami_mach), float(jami_oth)]
+    cat_qolgan = max(float(jami_limit) - sum(cat_sarf), 0.0)
+    # Haftalar UZLUKSIZ: sarf bo'lmagan hafta 0 bilan to'ldiriladi (vaqt o'qi siqilmasin, 2026-11-22)
+    import datetime as _dt
+    _hafta = []
+    for r_ in crows:
+        ws_ = r_["request__week_start"]
+        if _hafta:
+            cur = _hafta[-1][0] + _dt.timedelta(days=7)
+            if (ws_ - cur).days <= 7 * 52:
+                while (ws_ - cur).days >= 7:
+                    _hafta.append((cur, 0.0))
+                    cur += _dt.timedelta(days=7)
+        _hafta.append((ws_, float(r_["s"] or 0)))
+    wk_labels = [d.strftime("%d.%m") for d, _ in _hafta]
+    wk_values = [v for _, v in _hafta]
+    wk_tips = [f"{d:%d.%m} – {d + _dt.timedelta(days=6):%d.%m.%Y}" for d, _ in _hafta]
+    wk_months = [d.strftime("%Y-%m") for d, _ in _hafta]
+    wk_rows = [{"sana": t, "summa": _money(v)} for t, v in zip(wk_tips, wk_values)]
 
     _tab = request.GET.get("tab")
     if _tab == "tasdiqlar" and request.user.is_superuser:
@@ -565,8 +583,14 @@ def dashboard(request):
         "greeting": greeting,
         "qatorlar": qatorlar,
         "cat_values": cat_values,
+        "cat_sarf": cat_sarf,
+        "cat_qolgan": cat_qolgan,
         "wk_labels": wk_labels,
         "wk_values": wk_values,
+        "wk_tips": wk_tips,
+        "wk_months": wk_months,
+        "wk_rows": wk_rows,
+        "wk_limit": float(jami_limit),
         "jami_limit_str": _money(jami_limit),
         "jami_sarf_str": _money(jami_sarf),
         "jami_mat_str": _money(jami_mat),

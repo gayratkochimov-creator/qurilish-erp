@@ -109,7 +109,13 @@
   .leg { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
   .leg .li { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:var(--mut); }
   .leg .sw { width:10px; height:10px; border-radius:3px; background:var(--brand); display:inline-block; }
-  .leg .ln { width:16px; height:0; border-top:2.5px solid #f97316; border-radius:2px; display:inline-block; }
+  .leg .sw { background:#2a78d6; }
+  .leg .ln { width:16px; height:0; border-top:2px dashed #52514e; display:inline-block; }
+  .wktab { margin-top:10px; font-size:13px; }
+  .wktab summary { cursor:pointer; color:#52514e; font-weight:600; padding:4px 0; }
+  .wktab table { width:100%; border-collapse:collapse; margin-top:6px; }
+  .wktab th, .wktab td { padding:5px 8px; border-bottom:1px solid #eceae6; text-align:left; }
+  .wktab .num { text-align:right; font-variant-numeric:tabular-nums; }
   .pctpill { font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; font-variant-numeric:tabular-nums; }
   .seg { display:inline-flex; background:#f1f5f9; border:1px solid var(--line); border-radius:9px; padding:2px; gap:2px; margin-left:6px; }
   .seg button { border:0; background:transparent; color:#64748b; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:7px; cursor:pointer; transition:.14s; }
@@ -323,162 +329,148 @@
       {% endfor %}
     </div>
     <div class="card reveal chartcard" style="animation-delay:.28s">
-      <div class="phrow"><h3 class="ph"><span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Haftalik sarf dinamikasi</h3><div class="leg"><span class="li"><span class="sw"></span>Sarflangan</span><span class="li"><span class="ln"></span>Tendensiya</span><span class="seg" id="wkSeg"><button type="button" class="on" data-m="w">Haftalik</button><button type="button" data-m="m">Oylik</button></span></div></div>
-      {% if wk_values %}<div class="chwrap"><canvas id="wkLine"></canvas></div>
+      <div class="phrow"><h3 class="ph"><span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Haftalik sarf dinamikasi</h3><div class="leg" id="wkLeg"><span class="li" data-r="c" style="display:none"><span class="sw"></span>Jamg'arma sarf</span><span class="li" data-r="c" style="display:none"><span class="ln"></span>Umumiy limit</span><span class="seg" id="wkSeg" role="group" aria-label="Ko'rinish"><button type="button" class="on" data-m="w" aria-pressed="true">Haftalik</button><button type="button" data-m="m" aria-pressed="false">Oylik</button><button type="button" data-m="c" aria-pressed="false" title="O'sib boruvchi sarf va umumiy limit">Jamg'arma</button></span></div></div>
+      {% if wk_values %}<div class="chwrap"><canvas id="wkLine" role="img" aria-label="Haftalik sarf grafigi; raqamlar pastdagi jadvalda"></canvas></div>
+      <details class="wktab"><summary>Raqamlar jadvali</summary><table><thead><tr><th>Hafta</th><th class="num">Sarf, so'm</th></tr></thead><tbody>{% for w in wk_rows %}<tr><td>{{ w.sana }}</td><td class="num">{{ w.summa }}</td></tr>{% endfor %}</tbody></table></details>
       {% else %}<div class="noch">Hozircha tasdiqlangan haftalik so'rov yo'q.</div>{% endif %}
     </div>
   </div>
 
   {{ cat_values|json_script:"catData" }}
+  {{ cat_sarf|json_script:"catSarf" }}
+  {{ cat_qolgan|json_script:"catQolgan" }}
   {{ wk_labels|json_script:"wkLabels" }}
   {{ wk_values|json_script:"wkValues" }}
+  {{ wk_tips|json_script:"wkTips" }}
+  {{ wk_months|json_script:"wkMonths" }}
+  {{ wk_limit|json_script:"wkLimit" }}
   <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
   <script>
   (function(){
     if (typeof Chart === 'undefined') return;
-    Chart.defaults.font.family = "system-ui, 'Segoe UI', sans-serif";
-    Chart.defaults.color = '#434655';
+    Chart.defaults.font.family = "Inter, system-ui, 'Segoe UI', sans-serif";
+    Chart.defaults.color = '#52514e';
     function nf(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
     var cat = JSON.parse(document.getElementById('catData').textContent);
     var dEl = document.getElementById('catDoughnut');
+    /* Halqa = tur bo'yicha SARF + qolgan limit (kulrang). Avval limit taqsimoti edi — markazdagi
+       «N% ishlatilgan» bilan zid tushardi (bitta turda halqa 100% to'la ko'rinardi). 2026-11-22 */
+    var cs = JSON.parse(document.getElementById('catSarf').textContent);
+    var cq = JSON.parse(document.getElementById('catQolgan').textContent);
     if (dEl && cat.some(function(v){return v>0;})) {
       new Chart(dEl, { type:'doughnut',
-        data:{ labels:['Material',"Ish haqi",'Mashina chasti',"Ko'zda tutilmagan"], datasets:[{ data:cat, backgroundColor:['#2563eb','#3b82f6','#8b5cf6','#f59e0b'], borderColor:'#fff', borderWidth:4, spacing:1, hoverOffset:8 }]},
+        data:{ labels:['Material',"Ish haqi",'Mashina chasti',"Ko'zda tutilmagan",'Qolgan limit'], datasets:[{ data:cs.concat([cq]), backgroundColor:['#2a78d6','#eb6834','#1baf7a','#eda100','#e6e4df'], borderColor:'#fff', borderWidth:2, spacing:0, hoverOffset:4 }]},
         options:{ cutout:'70%', responsive:true, maintainAspectRatio:false,
           plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:function(c){ return c.label+': '+nf(c.raw); } } } } } });
     }
     var wl = JSON.parse(document.getElementById('wkLabels').textContent);
     var wv = JSON.parse(document.getElementById('wkValues').textContent);
+    var wt = JSON.parse(document.getElementById('wkTips').textContent);
+    var wm = JSON.parse(document.getElementById('wkMonths').textContent);
+    var LIM = JSON.parse(document.getElementById('wkLimit').textContent) || 0;
     var lEl = document.getElementById('wkLine');
     if (lEl && wv.length) {
-      var ctx = lEl.getContext('2d');
-      var g = ctx.createLinearGradient(0,0,0,320);
-      g.addColorStop(0,'rgba(37,99,235,.28)'); g.addColorStop(.6,'rgba(37,99,235,.08)'); g.addColorStop(1,'rgba(37,99,235,0)');
-      /* Nuqta kam bo'lsa — markazlashtiramiz va kattaroq ko'rsatamiz,
-         aks holda yakka nuqta chap burchakda "yo'qolib" qoladi */
-      var kamNuqta = wv.length < 4;
+      /* Professional ko'rinish (2026-11-22): bitta rang, tekis ustun, har ustunda raqam EMAS —
+         faqat oxirgi va eng katta ustun yozuvli; qolgani tooltipda va pastdagi jadvalda.
+         «Jamg'arma» rejimi: o'sib boruvchi sarf chizig'i + umumiy limit chegarasi. */
+      var C1 = '#2a78d6', C1H = '#1c5cab', INK = '#0b0b0b', INK2 = '#52514e', GRID = '#eceae6', CHEG = '#52514e';
       function mln(v){
-        if (v >= 1e9) return (Math.round(v/1e7)/100) + ' mlrd';
-        if (v >= 1e6) return (Math.round(v/1e5)/10) + ' mln';
-        if (v >= 1e3) return Math.round(v/1e3) + ' ming';
+        if (Math.abs(v) >= 1e9) return (Math.round(v/1e7)/100) + ' mlrd';
+        if (Math.abs(v) >= 1e6) return (Math.round(v/1e5)/10) + ' mln';
+        if (Math.abs(v) >= 1e3) return Math.round(v/1e3) + ' ming';
         return v;
       }
-      /* Har bir nuqta ustida qora yorliqcha (badge) — summa yozilgan */
-      function roundRect(c, x, y, w, h, r){
-        c.beginPath();
-        c.moveTo(x+r, y);
-        c.arcTo(x+w, y,   x+w, y+h, r);
-        c.arcTo(x+w, y+h, x,   y+h, r);
-        c.arcTo(x,   y+h, x,   y,   r);
-        c.arcTo(x,   y,   x+w, y,   r);
-        c.closePath();
-      }
-      var badgePlugin = { id:'badges', afterDatasetsDraw:function(chart){
-        var c = chart.ctx, meta = chart.getDatasetMeta(0), data = chart.data.datasets[0].data;
-        var area = chart.chartArea;
-        c.save();
-        meta.data.forEach(function(pt, i){
-          var label = String(mln(data[i]));
-          // O'tgan haftaga nisbatan % o'zgarish (2-qator, yashil/qizil)
-          var sub = null, subUp = true;
-          // % faqat MA'NOLI bo'lganda: o'tgan hafta sezilarli va o'zgarish ±300% ichida
-          var mx0 = Math.max.apply(null, data);
-          if (i > 0 && data[i-1] > mx0 * 0.03){
-            var pch = Math.round((data[i] - data[i-1]) / data[i-1] * 100);
-            if (Math.abs(pch) <= 300 && pch !== 0){
-              subUp = pch >= 0;
-              sub = (subUp ? '↑ +' : '↓ ') + pch + '%';
-            }
-          }
-          c.font = "700 11px Inter, system-ui, sans-serif";
-          var w = c.measureText(label).width + 16;
-          if (sub){ c.font = "700 10px Inter, system-ui, sans-serif";
-                    w = Math.max(w, c.measureText(sub).width + 16); }
-          var h = sub ? 33 : 21;
-          var x = pt.x - w/2, y = pt.y - h - 9;
-          if (x < area.left + 2) x = area.left + 2;
-          if (x + w > area.right - 2) x = area.right - 2 - w;
-          if (y < area.top + 2) y = pt.y + 9;
-          c.fillStyle = '#111827';
-          roundRect(c, x, y, w, h, 7);
-          c.fill();
-          c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.font = "700 11px Inter, system-ui, sans-serif";
-          c.fillStyle = '#fff';
-          c.fillText(label, x + w/2, y + (sub ? 10 : h/2 + 0.5));
-          if (sub){
-            c.font = "700 10px Inter, system-ui, sans-serif";
-            c.fillStyle = subUp ? '#4ade80' : '#f87171';
-            c.fillText(sub, x + w/2, y + 23.5);
-          }
+      var OY = {'01':'Yan','02':'Fev','03':'Mar','04':'Apr','05':'May','06':'Iyun',
+                '07':'Iyul','08':'Avg','09':'Sen','10':'Okt','11':'Noy','12':'Dek'};
+      var OYT = {'01':'Yanvar','02':'Fevral','03':'Mart','04':'Aprel','05':'May','06':'Iyun',
+                 '07':'Iyul','08':'Avgust','09':'Sentabr','10':'Oktabr','11':'Noyabr','12':'Dekabr'};
+      /* Tanlangan ustunlar ustida yozuv: oxirgisi va eng kattasi (ikkalasi bir bo'lsa — bitta) */
+      var yorliqPlugin = { id:'yorliq', afterDatasetsDraw:function(chart){
+        var ds = chart.data.datasets[0]; if (!ds || ds.type === 'line') return;
+        var meta = chart.getDatasetMeta(0), d = ds.data, c = chart.ctx;
+        if (!d.length) return;
+        var mx = 0; for (var i = 1; i < d.length; i++) if (d[i] > d[mx]) mx = i;
+        var tanla = {}; tanla[d.length - 1] = true; tanla[mx] = true;
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'bottom';
+        c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = INK;
+        Object.keys(tanla).forEach(function(k){
+          var el = meta.data[k]; if (!el || !d[k]) return;
+          c.fillText(mln(d[k]), el.x, el.y - 6);
         });
         c.restore();
       }};
-      var barG = ctx.createLinearGradient(0,0,0,320);
-      barG.addColorStop(0,'#2f6fe4'); barG.addColorStop(1,'#8fb6f7');
       var wkChart = null;
-      function chiz(lab, val){
-        /* O'rtacha sarf tendensiyasi — shu davrgacha o'rtacha */
-        var orta = [], jam = 0;
-        for (var oi = 0; oi < val.length; oi++) { jam += val[oi]; orta.push(jam / (oi + 1)); }
-        if (wkChart) wkChart.destroy();
-        wkChart = new Chart(lEl, { type:'bar',
-        plugins:[badgePlugin],
-        data:{ labels:lab, datasets:[
-          { /* USTUNLAR — sarf */
-            data:val, backgroundColor:barG, hoverBackgroundColor:'#1d4ed8',
-            borderRadius:5, maxBarThickness:52, order:2,
-            label:"Haftalik sarf"
-          },
-          { /* TENDENSIYA CHIZIG'I — to'q sariq, oq nuqtali */
-            type:'line', data:orta, label:"Tendensiya",
-            borderColor:'#f97316', borderWidth:2.5,
-            tension:.4, fill:false, order:1,
-            pointRadius:4.5, pointBackgroundColor:'#fff', pointBorderColor:'#f97316', pointBorderWidth:2.5,
-            pointHoverRadius:7
-          }
-        ]},
-        options:{ responsive:true, maintainAspectRatio:false,
-          layout:{ padding:{ top:34, right:14, left:6 } },
-          interaction:{ mode:'index', intersect:false },
-          plugins:{ legend:{display:false},
-            tooltip:{
-              backgroundColor:'#213145', titleColor:'#b4c5ff', bodyColor:'#fff',
-              padding:12, cornerRadius:8, displayColors:false,
-              titleFont:{size:12, weight:'600'}, bodyFont:{size:14, weight:'700'},
-              callbacks:{
-                title:function(items){ return items[0].label; },
-                label:function(c){ return c.dataset.label + ': ' + nf(c.raw) + " so'm"; }
-              }
-            }
-          },
-          scales:{
-            y:{ beginAtZero:true, grace:'8%',
-                title:{ display:true, text:"Summa (mln so'm)", font:{size:11}, color:'#94a3b8' },
-                ticks:{ maxTicksLimit:5, callback:mln, font:{size:11}, color:'#64748b', padding:6 },
-                grid:{ color:'#eef2f7' }, border:{ display:false, dash:[4,4] } },
-            x:{ grid:{ display:false }, border:{ display:false },
-                title:{ display:true, text:'Sana', font:{size:11}, color:'#94a3b8' },
-                ticks:{ font:{size:11}, color:'#64748b', padding:4, autoSkip:true, maxRotation:0, maxTicksLimit:16 } }
-          } } });
+      function legend(rejim){
+        document.querySelectorAll('#wkLeg [data-r]').forEach(function(x){
+          x.style.display = (x.dataset.r.indexOf(rejim) >= 0) ? '' : 'none';
+        });
       }
-      chiz(wl, wv);
-      // Ҳафталик / Ойлик almashtirgich
+      function chiz(rejim){
+        var lab = wl, val = wv, tip = wt;
+        if (rejim === 'm'){
+          var mp = {}, tartib = [];
+          wm.forEach(function(ym, i){ if (!(ym in mp)){ mp[ym] = 0; tartib.push(ym); } mp[ym] += wv[i]; });
+          lab = tartib.map(function(ym){ return OY[ym.slice(5)] + ' ' + ym.slice(2,4); });
+          tip = tartib.map(function(ym){ return OYT[ym.slice(5)] + ' ' + ym.slice(0,4); });
+          val = tartib.map(function(ym){ return mp[ym]; });
+        }
+        var datasets, jam = 0;
+        if (rejim === 'c'){
+          var cum = wv.map(function(v){ jam += v; return jam; });
+          datasets = [{ type:'line', label:"Jamg'arma sarf", data:cum, borderColor:C1, borderWidth:2,
+                        backgroundColor:'rgba(42,120,214,.08)', fill:'origin', tension:0,
+                        pointRadius:cum.map(function(_, i){ return i === cum.length - 1 ? 4 : 0; }),
+                        pointBackgroundColor:C1, pointBorderColor:'#fff', pointBorderWidth:2,
+                        pointHoverRadius:5, order:1 }];
+          if (LIM > 0) datasets.push({ type:'line', label:'Umumiy limit', data:cum.map(function(){ return LIM; }),
+                        borderColor:CHEG, borderWidth:1.5, borderDash:[6,4], pointRadius:0, pointHoverRadius:0,
+                        fill:false, order:2 });
+        } else {
+          datasets = [{ type:'bar', label: rejim === 'm' ? 'Oylik sarf' : 'Haftalik sarf', data:val,
+                        backgroundColor:C1, hoverBackgroundColor:C1H,
+                        borderRadius:{ topLeft:4, topRight:4 }, borderSkipped:'bottom',
+                        maxBarThickness:40, categoryPercentage:.82, barPercentage:.92 }];
+        }
+        if (wkChart) wkChart.destroy();
+        legend(rejim);
+        wkChart = new Chart(lEl, { data:{ labels:lab, datasets:datasets },
+          plugins:[yorliqPlugin],
+          options:{ responsive:true, maintainAspectRatio:false, animation:{ duration:250 },
+            layout:{ padding:{ top:22, right:8, left:2 } },
+            interaction:{ mode:'index', intersect:false },
+            plugins:{ legend:{ display:false },
+              tooltip:{ backgroundColor:'#ffffff', titleColor:INK, bodyColor:INK2, borderColor:'#dedcd6', borderWidth:1,
+                padding:10, cornerRadius:8, displayColors:rejim === 'c', boxWidth:8, boxHeight:8, usePointStyle:true,
+                titleFont:{ size:12, weight:'600' }, bodyFont:{ size:13, weight:'600' },
+                callbacks:{
+                  title:function(it){ return tip[it[0].dataIndex] || it[0].label; },
+                  label:function(c){ return ' ' + c.dataset.label + ': ' + nf(c.raw) + " so'm"; },
+                  afterBody:function(it){
+                    var i = it[0].dataIndex;
+                    if (rejim === 'c'){
+                      if (LIM > 0){ return 'Limitdan: ' + Math.round(it[0].raw / LIM * 100) + '%'; }
+                      return '';
+                    }
+                    if (i > 0 && val[i-1] > 0){
+                      var p = Math.round((val[i] - val[i-1]) / val[i-1] * 100);
+                      return (p >= 0 ? '+' : '') + p + '% oldingisiga nisbatan';
+                    }
+                    return '';
+                  } } } },
+            scales:{
+              y:{ beginAtZero:true, grace:'6%',
+                  ticks:{ maxTicksLimit:5, callback:mln, font:{ size:12 }, color:INK2, padding:6 },
+                  grid:{ color:GRID }, border:{ display:false } },
+              x:{ grid:{ display:false }, border:{ color:'#d4d2cc' },
+                  ticks:{ font:{ size:12 }, color:INK2, padding:4, autoSkip:true, maxRotation:0, maxTicksLimit:12 } }
+            } } });
+      }
+      chiz('w');
       var seg = document.getElementById('wkSeg');
       if (seg) seg.querySelectorAll('button').forEach(function(b){
         b.addEventListener('click', function(){
-          seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===b); });
-          if (b.dataset.m === 'w'){ chiz(wl, wv); return; }
-          var OY = {'01':'Yanvar','02':'Fevral','03':'Mart','04':'Aprel','05':'May','06':'Iyun',
-                    '07':'Iyul','08':'Avgust','09':'Sentabr','10':'Oktabr','11':'Noyabr','12':'Dekabr'};
-          var mp = {}, tartib = [];
-          wl.forEach(function(lb, i){
-            var mm = (lb.split('.')[1] || lb);
-            if (!(mm in mp)){ mp[mm] = 0; tartib.push(mm); }
-            mp[mm] += wv[i];
-          });
-          chiz(tartib.map(function(m){ return OY[m] || m; }),
-               tartib.map(function(m){ return mp[m]; }));
+          seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          chiz(b.dataset.m);
         });
       });
     }
