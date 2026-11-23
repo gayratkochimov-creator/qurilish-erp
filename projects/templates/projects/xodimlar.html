@@ -1,0 +1,96 @@
+{% extends "base_site.html" %}
+{% block title %}Xodimlar — Qurilish ERP{% endblock %}
+{% block page_title %}Xodimlar nazorati{% endblock %}
+
+{% block extra_head %}
+<style>
+  .msg { border-radius:10px; padding:10px 14px; font-size:14px; margin-bottom:12px; font-weight:600; }
+  .msg.success { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+  .msg.error { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .xf { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .xf a { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border:1px solid var(--line); border-radius:999px;
+          background:var(--card); color:var(--ink); font-size:13px; font-weight:600; }
+  .xf a.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .xf a b { font-size:12px; padding:1px 7px; border-radius:999px; background:#eef2f7; color:var(--ink); }
+  .xf a.on b { background:#fff; color:var(--brand); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-sm); overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:#f8fafc; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); font-weight:600;
+       padding:9px 12px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:10px 12px; font-size:13px; border-bottom:1px solid #f1f5f9; vertical-align:top; }
+  tr.nofaol td { background:#fafafa; }
+  .nm { font-weight:700; } .nm small { display:block; font-weight:400; font-size:12px; color:var(--mut); }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .pill.ok { background:#dcfce7; color:#14532d; } .pill.no { background:#fee2e2; color:#7f1d1d; }
+  .pill.wait { background:#fef3c7; color:#78350f; } .pill.gr { background:#e5e7eb; color:#1f2937; }
+  .obj { font-size:12px; color:var(--mut); max-width:220px; }
+  .sabab { font-size:12px; color:var(--mut); margin-top:3px; max-width:260px; }
+  .amal { white-space:nowrap; }
+  .amal a, .amal button { font-size:12.5px; font-weight:600; border-radius:8px; padding:6px 11px; cursor:pointer; font-family:inherit; }
+  .amal a { border:1px solid var(--line); color:var(--ink); background:#fff; display:inline-block; }
+  .bosh-f { display:none; margin-top:8px; gap:6px; }
+  .bosh-f.ochiq { display:flex; }
+  .bosh-f input { border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:13px; font-family:inherit; width:210px; }
+  .b-red { background:#fff; border:1px solid #fecaca; color:#b91c1c; }
+  .b-red.to { background:#b91c1c; border-color:#b91c1c; color:#fff; }
+  .b-ok { background:#fff; border:1px solid #a7f3d0; color:#065f46; }
+  .izoh { font-size:12.5px; color:var(--mut); margin:12px 2px 0; line-height:1.6; }
+  .bo { padding:40px; text-align:center; color:var(--mut); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if messages %}{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
+
+<div class="xf">
+  {% for k, nom, son in filtrlar %}<a href="?h={{ k }}" class="{% if h == k %}on{% endif %}">{{ nom }} <b>{{ son }}</b></a>{% endfor %}
+</div>
+
+<div class="card">
+<table>
+  <thead><tr>
+    <th>Xodim</th><th>Lavozim</th><th>Firma / obyektlar</th><th>Telegram</th><th>Oxirgi kirish</th><th>Holat</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for q in qatorlar %}
+    <tr class="{% if not q.u.is_active %}nofaol{% endif %}">
+      <td class="nm">{{ q.u.username }}{% if q.ism %}<small>{{ q.ism }}</small>{% endif %}</td>
+      <td>{{ q.rol }}</td>
+      <td>{{ q.firma|default:"—" }}{% if q.obyektlar %}<div class="obj">{{ q.obyektlar|join:", " }}</div>{% endif %}</td>
+      <td>{% if q.tg %}<span class="pill ok">✓ Ulangan</span>{% elif q.kutish %}<span class="pill wait">Tasdiq kutmoqda</span>{% else %}<span class="pill no">Ulanmagan</span>{% endif %}</td>
+      <td>{% if q.u.last_login %}{{ q.u.last_login|date:"d.m.Y H:i" }}{% else %}<span class="pill gr">Hech kirmagan</span>{% endif %}
+          <div class="sabab">Qo'shilgan: {{ q.u.date_joined|date:"d.m.Y" }}</div></td>
+      <td>{% if q.u.is_active %}<span class="pill ok">Faol</span>{% else %}<span class="pill no">Bo'shatilgan</span>
+          {% if q.bosh_sana %}<div class="sabab">{{ q.bosh_sana|date:"d.m.Y" }}{% if q.bosh_sabab %} — {{ q.bosh_sabab }}{% endif %}</div>{% endif %}{% endif %}</td>
+      <td class="amal">
+        <a href="{% url 'xodim_faoliyat' q.u.pk %}">📋 Faoliyat</a>
+        {% if asosiy and q.u.pk != request.user.pk %}
+          {% if q.u.is_active %}
+            <button type="button" class="b-red" onclick="this.nextElementSibling.classList.toggle('ochiq'); this.nextElementSibling.querySelector('input').focus();">Bo'shatish</button>
+            <form method="post" action="{% url 'xodim_holat' q.u.pk %}" class="bosh-f"
+                  onsubmit="return confirm('«{{ q.u.username|escapejs }}» bo\'shatilsinmi? Tizimga kira olmaydi, Telegram uziladi.');">
+              {% csrf_token %}<input type="hidden" name="amal" value="bosh"><input type="hidden" name="h" value="{{ h }}">
+              <input name="sabab" maxlength="300" required placeholder="Sababi (masalan: o'z xohishi bilan)">
+              <button class="b-red to">Tasdiqlash</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'xodim_holat' q.u.pk %}" style="display:inline"
+                  onsubmit="return confirm('«{{ q.u.username|escapejs }}» qayta faollashtirilsinmi? Botda qaytadan ro\'yxatdan o\'tishi kerak bo\'ladi.');">
+              {% csrf_token %}<input type="hidden" name="amal" value="tikla"><input type="hidden" name="h" value="{{ h }}">
+              <button class="b-ok">Qayta tiklash</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="bo">Bu bo'limda xodim yo'q.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="izoh">
+  <b>Yangi xodim:</b> Admin panel → Foydalanuvchilar → qo'shish (login, parol, lavozim, firma/obyekt) → xodim botga /start yozadi → siz Telegramda ✅ bosasiz.<br>
+  <b>Bo'shatish:</b> xodim darhol tizimdan chiqadi, Telegram bog'lanishi uziladi, kiritgan ma'lumotlari saqlanadi («Faoliyat»). Bo'shatish va tiklash — faqat asosiy admin.
+</p>
+{% endblock %}

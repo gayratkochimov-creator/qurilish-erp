@@ -3,6 +3,7 @@ ombor/admin.py — Django admin interfeysi.
 """
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
+from django.template.response import TemplateResponse
 
 from . import services
 from .models import (
@@ -82,11 +83,32 @@ def action_post_receipt(modeladmin, request, queryset):
         messages.success(request, f"{ok} ta prixod qayd qilindi.")
 
 
-@admin.action(description="Qaydni bekor qilish")
+def _sabab_sora(modeladmin, request, queryset, amal_nomi, sarlavha):
+    """Qaydni bekor qilishdan oldin SABAB so'raladi (2026-11-23). Sabab bo'lsa — matnini,
+    bo'lmasa — sabab formasi (TemplateResponse) qaytaradi."""
+    sabab = " ".join((request.POST.get("sabab") or "").split())[:300]
+    if request.POST.get("sabab_yuborildi") and sabab:
+        return sabab, None
+    if request.POST.get("sabab_yuborildi"):
+        messages.error(request, "Bekor qilish sababini yozing.")
+    return None, TemplateResponse(request, "admin/ombor/bekor_sabab.html", {
+        **modeladmin.admin_site.each_context(request),
+        "title": sarlavha, "queryset": queryset, "amal": amal_nomi,
+        "opts": modeladmin.model._meta,
+        "action_checkbox_name": admin.helpers.ACTION_CHECKBOX_NAME,
+    })
+
+
+@admin.action(description="Qaydni bekor qilish (sabab bilan)")
 def action_unpost_receipt(modeladmin, request, queryset):
+    sabab, forma = _sabab_sora(modeladmin, request, queryset, "action_unpost_receipt",
+                               "Prixod qaydini bekor qilish")
+    if forma is not None:
+        return forma
     for receipt in queryset:
         try:
             services.unpost_receipt(receipt)
+            modeladmin.log_change(request, receipt, f"Qayd bekor qilindi: {sabab}")
         except ValidationError as e:
             messages.error(request, f"Prixod #{receipt.id}: {e.message}")
 
@@ -144,11 +166,16 @@ def action_post_issue(modeladmin, request, queryset):
         messages.success(request, f"{ok} ta rasxod qayd qilindi.")
 
 
-@admin.action(description="Qaydni bekor qilish")
+@admin.action(description="Qaydni bekor qilish (sabab bilan)")
 def action_unpost_issue(modeladmin, request, queryset):
+    sabab, forma = _sabab_sora(modeladmin, request, queryset, "action_unpost_issue",
+                               "Rasxod qaydini bekor qilish")
+    if forma is not None:
+        return forma
     for issue in queryset:
         try:
             services.unpost_issue(issue)
+            modeladmin.log_change(request, issue, f"Qayd bekor qilindi: {sabab}")
         except ValidationError as e:
             messages.error(request, f"Rasxod #{issue.id}: {e.message}")
 

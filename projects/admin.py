@@ -19,6 +19,10 @@ class FirmaAdmin(admin.ModelAdmin):
     list_display = ["name", "inn", "director", "phone", "obyektlar_soni"]
     search_fields = ["name", "inn", "director"]
 
+    def has_delete_permission(self, request, obj=None):
+        # Firma o'chsa obyektlari firmasiz qoladi — faqat ASOSIY admin (2026-11-23)
+        return _asosiy_adminmi(request.user)
+
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         if request.user.is_superuser:
@@ -68,6 +72,18 @@ class ProjectAdmin(FirmaScopedAdmin):
     list_filter = ["status", "firma"]
     search_fields = ["code", "name"]
     autocomplete_fields = ["firma"]
+
+    def has_delete_permission(self, request, obj=None):
+        # Obyekt o'chsa limit, haftalik, to'lov, grafik — HAMMASI birga o'chadi. Faqat ASOSIY admin;
+        # odatda o'chirish o'rniga holatini «yakunlangan»ga o'tkazish kerak (2026-11-23)
+        return _asosiy_adminmi(request.user)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        if self.has_delete_permission(request):
+            messages.warning(request, "Diqqat: obyekt bilan birga uning limitlari, haftalik so'rovlari, "
+                                      "to'lovlari va grafigi ham butunlay o'chadi. Odatda o'chirish o'rniga "
+                                      "obyekt holatini o'zgartiring.")
+        return super().delete_view(request, object_id, extra_context)
     readonly_fields = ["sarflangan_display", "qolgan_display", "limit_holati_badge", "created_at"]
 
     @admin.display(description="Umumiy limit")
@@ -337,9 +353,53 @@ def _asosiy_adminmi(user):
     return is_asosiy_admin(user)
 
 
+class TelegramFiltr(admin.SimpleListFilter):
+    title = "Telegram"
+    parameter_name = "tg"
+
+    def lookups(self, request, model_admin):
+        return (("ha", "Ulangan"), ("yoq", "Ulanmagan"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "ha":
+            return queryset.exclude(profile__telegram_chat_id="").filter(profile__isnull=False)
+        if self.value() == "yoq":
+            from django.db.models import Q
+            return queryset.filter(Q(profile__isnull=True) | Q(profile__telegram_chat_id=""))
+        return queryset
+
+
 class UserAdmin(DjangoUserAdmin):
     inlines = [UserProfileInline]
-    list_display = DjangoUserAdmin.list_display + ("firma_nomi", "sifatida_kirish_tugma", "faoliyat_tugma")
+    list_display = ("username", "toliq_ism", "lavozim", "firma_nomi", "is_active", "telegram_belgi",
+                    "last_login", "sifatida_kirish_tugma", "faoliyat_tugma")
+    list_filter = ("is_active", "profile__role", TelegramFiltr, "is_superuser")
+    list_select_related = ("profile", "profile__firma")
+    # «Guruhlar» va alohida huquqlar lavozimdan AVTOMATIK qo'yiladi (UserProfile.sync_groups) —
+    # qo'lda o'zgartirish chalkashlik keltirardi, formadan olib tashlandi (2026-11-23)
+    fieldsets = (
+        (None, {"fields": ("username", "password")}),
+        ("Shaxsiy ma'lumot", {"fields": ("first_name", "last_name", "email")}),
+        ("Huquqlar", {"fields": ("is_active", "is_staff", "is_superuser")}),
+        ("Sanalar", {"fields": ("last_login", "date_joined")}),
+    )
+    readonly_fields = ("last_login", "date_joined")
+
+    @admin.display(description="F.I.Sh.")
+    def toliq_ism(self, obj):
+        return obj.get_full_name() or "—"
+
+    @admin.display(description="Lavozim")
+    def lavozim(self, obj):
+        if obj.is_superuser:
+            return "Admin"
+        prof = getattr(obj, "profile", None)
+        return (prof.get_role_display() if prof and prof.role else "") or "—"
+
+    @admin.display(description="Telegram", boolean=True)
+    def telegram_belgi(self, obj):
+        prof = getattr(obj, "profile", None)
+        return bool(prof and (prof.telegram_chat_id or "").strip())
 
     # Eslatma: login/parol jonli tekshiruvi (admin_userform.js) endi jazzmin
     # "custom_js" orqali BARCHA admin sahifalariga ulanadi (settings.py) —
@@ -365,7 +425,7 @@ class UserAdmin(DjangoUserAdmin):
             # XAVFSIZLIK (2026-10-22): boshqa superuser'ning LOGINI ham o'zgarmaydi — aks holda
             # «admin» loginini o'ziga ko'chirib asosiy admin bo'lib olish mumkin edi
             if obj is not None and obj.is_superuser and obj.pk != request.user.pk:
-                ro += ["username", "first_name", "last_name", "email", "groups", "user_permissions"]
+                ro += ["username", "first_name", "last_name", "email"]
         return ro
 
     def save_model(self, request, obj, form, change):
@@ -456,3 +516,41 @@ def _admin_login_redirect(request, extra_context=None):
 
 admin.site.has_permission = _admin_ruxsat
 admin.site.login = _admin_login_redirect
+
+
+# ---------------------------------------------------------------------------
+# AMALLAR JURNALI (2026-11-23): adminkada va «Xodimlar» sahifasida kim, qachon, nimani
+# qo'shdi/o'zgartirdi/o'chirdi. Faqat ko'rish — yozuvni hech kim tahrirlay/o'chira olmaydi.
+# ---------------------------------------------------------------------------
+from django.contrib.admin.models import LogEntry  # noqa: E402
+
+
+@admin.register(LogEntry)
+class LogEntryAdmin(admin.ModelAdmin):
+    list_display = ["action_time", "user", "amal", "content_type", "object_repr", "izoh"]
+    list_filter = ["action_flag", "user", "content_type"]
+    search_fields = ["object_repr", "change_message", "user__username"]
+    date_hierarchy = "action_time"
+    list_select_related = ["user", "content_type"]
+
+    @admin.display(description="Amal", ordering="action_flag")
+    def amal(self, obj):
+        return {1: "➕ Qo'shdi", 2: "✏️ O'zgartirdi", 3: "🗑 O'chirdi"}.get(obj.action_flag, "—")
+
+    @admin.display(description="Tafsilot")
+    def izoh(self, obj):
+        return obj.get_change_message()
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+LogEntry._meta.verbose_name = "Amal"
+LogEntry._meta.verbose_name_plural = "Amallar jurnali"
+

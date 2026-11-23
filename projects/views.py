@@ -6216,3 +6216,115 @@ def xodim_faoliyat(request, pk):
         "obyektlar": list(prof.projects.all()) if prof else [],
         "jami": {"lim": len(lim_req), "hafta": len(haftalar), "tolov": len(tolovlar), "sorov": len(sorovlar)},
     })
+
+
+# ------------------------------------------------------------------ Xodimlar nazorati (2026-11-23)
+
+XODIM_FILTR = (("faol", "Faol"), ("tgsiz", "Botga ulanmagan"), ("kutish", "Tasdiq kutmoqda"),
+               ("bosh", "Bo'shatilgan"), ("hammasi", "Hammasi"))
+
+
+@login_required
+def xodimlar(request):
+    """FAQAT ADMIN: kim faol, kim bo'shatilgan, kim botga ulanmagan, oxirgi kirish.
+    Bo'shatish / qayta tiklash — faqat ASOSIY admin (adminkadagi «Faol» belgisi qoidasi bilan bir xil)."""
+    from django.contrib.auth import get_user_model
+    from .models import TelegramBindState
+    from .roles import is_asosiy_admin
+    if not is_admin(request.user):
+        raise PermissionDenied("Faqat admin ko'radi.")
+    U = get_user_model()
+    kutish_ids = set(TelegramBindState.objects.filter(pending_user__isnull=False)
+                     .values_list("pending_user_id", flat=True))
+    qatorlar = []
+    for u in (U.objects.select_related("profile", "profile__firma")
+              .prefetch_related("profile__projects").order_by("-is_active", "username")):
+        prof = getattr(u, "profile", None)
+        tg = bool(prof and (prof.telegram_chat_id or "").strip())
+        if u.is_superuser:
+            rol = "Admin"
+        else:
+            rol = (prof.get_role_display() if prof and prof.role else "") or "—"
+        qatorlar.append({
+            "u": u, "ism": u.get_full_name(), "rol": rol, "tg": tg,
+            "kutish": u.pk in kutish_ids,
+            "firma": (prof.firma.name if prof and prof.firma_id else ""),
+            "obyektlar": [p.code for p in prof.projects.all()] if prof else [],
+            "bosh_sana": prof.bosh_sana if prof else None,
+            "bosh_sabab": prof.bosh_sabab if prof else "",
+        })
+    sanoq = {
+        "faol": sum(1 for q in qatorlar if q["u"].is_active),
+        "tgsiz": sum(1 for q in qatorlar if q["u"].is_active and not q["tg"]),
+        "kutish": sum(1 for q in qatorlar if q["kutish"]),
+        "bosh": sum(1 for q in qatorlar if not q["u"].is_active),
+        "hammasi": len(qatorlar),
+    }
+    h = request.GET.get("h") or "faol"
+    if h not in sanoq:
+        h = "faol"
+    tanla = {
+        "faol": lambda q: q["u"].is_active,
+        "tgsiz": lambda q: q["u"].is_active and not q["tg"],
+        "kutish": lambda q: q["kutish"],
+        "bosh": lambda q: not q["u"].is_active,
+        "hammasi": lambda q: True,
+    }[h]
+    return render(request, "projects/xodimlar.html", {
+        "qatorlar": [q for q in qatorlar if tanla(q)],
+        "filtrlar": [(k, nom, sanoq[k]) for k, nom in XODIM_FILTR], "h": h,
+        "asosiy": is_asosiy_admin(request.user),
+    })
+
+
+@login_required
+def xodim_holat(request, pk):
+    """POST: amal=bosh (sabab majburiy) — nofaol + Telegram uziladi + sana/sabab yoziladi;
+    amal=tikla — qayta faol (Telegram bo'sh qoladi: botda qaytadan ro'yxatdan o'tadi)."""
+    from django.contrib.admin.models import CHANGE, LogEntry
+    from django.contrib.auth import get_user_model
+    from django.contrib.contenttypes.models import ContentType
+    from django.utils import timezone
+    from .models import TelegramBindState, UserProfile
+    from .roles import is_asosiy_admin
+    if request.method != "POST":
+        return redirect("xodimlar")
+    if not is_asosiy_admin(request.user):
+        raise PermissionDenied("Xodimni bo'shatish/tiklash — faqat asosiy admin.")
+    U = get_user_model()
+    u = get_object_or_404(U, pk=pk)
+    qayt = redirect(reverse("xodimlar") + "?h=" + (request.POST.get("h") or "faol"))
+    if u.pk == request.user.pk:
+        messages.error(request, "O'zingizni bo'shata olmaysiz.")
+        return qayt
+    amal = request.POST.get("amal")
+    prof, _ = UserProfile.objects.get_or_create(user=u)
+    if amal == "bosh":
+        sabab = " ".join((request.POST.get("sabab") or "").split())[:300]
+        if not sabab:
+            messages.error(request, f"«{u.username}»: bo'shatish sababini yozing.")
+            return qayt
+        with transaction.atomic():
+            u.is_active = False
+            u.save(update_fields=["is_active"])
+            prof.telegram_chat_id = ""
+            prof.bosh_sana = timezone.now()
+            prof.bosh_sabab = sabab
+            prof.save(update_fields=["telegram_chat_id", "bosh_sana", "bosh_sabab"])
+            TelegramBindState.objects.filter(pending_user=u).update(pending_user=None)
+        izoh = f"Ishdan bo'shatildi: {sabab}"
+        messages.success(request, f"«{u.username}» bo'shatildi — tizimga kira olmaydi, Telegram uzildi.")
+    elif amal == "tikla":
+        with transaction.atomic():
+            u.is_active = True
+            u.save(update_fields=["is_active"])
+            prof.bosh_sana = None
+            prof.bosh_sabab = ""
+            prof.save(update_fields=["bosh_sana", "bosh_sabab"])
+        izoh = "Qayta faollashtirildi (Telegram — qaytadan ro'yxatdan o'tadi)"
+        messages.success(request, f"«{u.username}» qayta faol. Kirishdan oldin botda /start bilan "
+                                  "qaytadan ro'yxatdan o'tishi kerak.")
+    else:
+        return qayt
+    LogEntry.objects.log_actions(request.user.pk, [u], CHANGE, change_message=izoh, single_object=True)
+    return qayt

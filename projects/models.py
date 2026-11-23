@@ -899,6 +899,9 @@ class UserProfile(models.Model):
                   "To'ldirilgan bo'lsa — kirishda shu chatga tasdiqlash kodi boradi. "
                   "Foydalanuvchi botga /start yozib login/parol bilan o'zi bog'lanadi.",
     )
+    # Ishdan bo'shatish izi (2026-11-23): «Xodimlar» sahifasidagi «Bo'shatish» tugmasi yozadi
+    bosh_sana = models.DateTimeField("Bo'shatilgan sana", null=True, blank=True)
+    bosh_sabab = models.CharField("Bo'shatish sababi", max_length=300, blank=True, default="")
 
     class Meta:
         verbose_name = "Foydalanuvchi biriktirish"

@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:640px;">
+  <p>Quyidagi hujjat(lar) qaydi bekor qilinadi — ombor qoldig'i qayta hisoblanadi:</p>
+  <ul>{% for o in queryset %}<li>#{{ o.pk }} — {{ o }}</li>{% endfor %}</ul>
+  <form method="post">
+    {% csrf_token %}
+    {% for o in queryset %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ o.pk }}">{% endfor %}
+    <input type="hidden" name="action" value="{{ amal }}">
+    <input type="hidden" name="sabab_yuborildi" value="1">
+    <p><label for="sabab"><b>Bekor qilish sababi</b> (majburiy, amallar jurnaliga yoziladi):</label><br>
+      <textarea id="sabab" name="sabab" rows="3" maxlength="300" required style="width:100%;"></textarea></p>
+    <button type="submit" class="btn btn-danger">Bekor qilish</button>
+    <a href="" class="btn btn-default">Ortga</a>
+  </form>
+</div>
+{% endblock %}

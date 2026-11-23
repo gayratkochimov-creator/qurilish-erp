@@ -361,6 +361,8 @@ BOT_BLOK = f"⛔ Juda ko'p xato urinish. {BIND_BLOK_DAQIQA} daqiqadan keyin /sta
 BOT_BOR = ("Siz ro'yxatdan o'tgansiz ✅\nKod saytga kirish paytida keladi.\n"
            "📦 Ombor (ostatka/prixod/rasxod): /ombor\nQayta bog'lash: /start")
 BOT_YOQ = "Ro'yxatdan o'tish uchun /start bosing."
+BOT_BAND = ("⚠️ Bu Telegram allaqachon boshqa xodimga bog'langan.\n"
+            "Bitta Telegram — bitta xodim. Admin bilan bog'laning.")
 BOT_KUTISH = ("⏳ So'rovingiz ADMIN tasdig'iga yuborildi.\n"
               "Admin tasdiqlagach shu yerda xabar olasiz — shundan keyin "
               "saytga kirishda kod kela boshlaydi.")
@@ -478,6 +480,13 @@ def telegram_hook(request, secret):
                 return javob(BOT_BLOK)
             state.save()
             return javob(BOT_XATO)
+        # Bitta Telegram — bitta faol xodim (2026-11-23): bo'shatilganning telefoni yangi xodimga
+        # berilsa ham kodlar boshqa odamga ketmasin
+        band = (UserProfile.objects.filter(telegram_chat_id=chat_id, user__is_active=True)
+                .exclude(user=user).select_related("user").first())
+        if band is not None:
+            state.save()
+            return javob(BOT_BAND)
         # Login/parol TO'G'RI — lekin darhol bog'lamaymiz: ADMIN tasdig'i kerak
         _adminlar2 = admin_chatlar()
         if not _adminlar2:
@@ -513,7 +522,7 @@ def telegram_hook(request, secret):
     # Suhbatdan tashqari istalgan matn
     if state.pending_user_id:
         return javob(BOT_KUTISH)
-    bogliq = UserProfile.objects.filter(telegram_chat_id=chat_id).exists()
+    bogliq = UserProfile.objects.filter(telegram_chat_id=chat_id, user__is_active=True).exists()
     return javob(BOT_BOR if bogliq else BOT_YOQ)
 
 
@@ -526,6 +535,16 @@ def _bind_qaror(state_id, tasdiq):
     if state is None or state.pending_user is None:
         return "⚠️ Bu so'rov topilmadi yoki allaqachon ko'rib chiqilgan."
     user = state.pending_user
+    if tasdiq and not user.is_active:
+        state.pending_user = None
+        state.save(update_fields=["pending_user", "updated_at"])
+        return f"⚠️ {user.username} — bo'shatilgan xodim, bog'lanmadi."
+    if tasdiq and (UserProfile.objects.filter(telegram_chat_id=state.chat_id, user__is_active=True)
+                   .exclude(user=user).exists()):
+        state.pending_user = None
+        state.save(update_fields=["pending_user", "updated_at"])
+        tg_send(state.chat_id, BOT_BAND)
+        return f"⚠️ Bu Telegram boshqa faol xodimga bog'langan — {user.username} bog'lanmadi."
     if tasdiq:
         prof, _ = UserProfile.objects.get_or_create(user=user)
         prof.telegram_chat_id = state.chat_id
