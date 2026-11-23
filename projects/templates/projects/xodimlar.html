@@ -65,6 +65,13 @@
       <td class="amal">
         <a href="{% url 'xodim_faoliyat' q.u.pk %}">📋 Faoliyat</a>
         {% if asosiy and q.u.pk != request.user.pk %}
+          {% if q.tg %}
+            <form method="post" action="{% url 'xodim_holat' q.u.pk %}" style="display:inline"
+                  onsubmit="return confirm('«{{ q.u.username|escapejs }}» Telegram bog\'lanishi uzilsinmi?');">
+              {% csrf_token %}<input type="hidden" name="amal" value="tg_uz"><input type="hidden" name="h" value="{{ h }}">
+              <button class="b-red">Telegramni uzish</button>
+            </form>
+          {% endif %}
           {% if q.u.is_active %}
             <button type="button" class="b-red" onclick="this.nextElementSibling.classList.toggle('ochiq'); this.nextElementSibling.querySelector('input').focus();">Bo'shatish</button>
             <form method="post" action="{% url 'xodim_holat' q.u.pk %}" class="bosh-f"

@@ -435,7 +435,31 @@ class UserAdmin(DjangoUserAdmin):
         if not _asosiy_adminmi(request.user) and obj.username == asosiy and eski_login != asosiy:
             # faqat asosiy admin «admin» loginini bera oladi
             raise PermissionDenied(f"«{asosiy}» loginini faqat asosiy admin beradi.")
+        eski_faol = type(obj).objects.filter(pk=obj.pk).values_list("is_active", flat=True).first() if change else None
         super().save_model(request, obj, form, change)
+        # «Active» o'zgardimi — profil inline'i saqlangandan KEYIN qo'llanadi (save_related),
+        # aks holda inline eski telegram_chat_id ni qaytarib yozib qo'yardi
+        request._faol_ozgardi = bool(change and eski_faol is not None and eski_faol != obj.is_active)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # «Active» belgisi adminkada olib tashlansa — «Xodimlar» sahifasidagi «Bo'shatish» bilan bir xil:
+        # Telegram uziladi, sana yoziladi; qayta qo'yilsa — bo'shatish izi tozalanadi (2026-11-23)
+        if not getattr(request, "_faol_ozgardi", False):
+            return
+        from django.utils import timezone
+        from .models import TelegramBindState
+        obj = form.instance
+        prof, _ = UserProfile.objects.get_or_create(user=obj)
+        if not obj.is_active:
+            prof.telegram_chat_id = ""
+            prof.bosh_sana = timezone.now()
+            prof.bosh_sabab = prof.bosh_sabab or "Adminkada nofaol qilindi"
+            TelegramBindState.objects.filter(pending_user=obj).update(pending_user=None)
+            messages.info(request, f"«{obj.username}» nofaol: Telegram bog'lanishi uzildi, sana yozildi.")
+        else:
+            prof.bosh_sana, prof.bosh_sabab = None, ""
+        prof.save(update_fields=["telegram_chat_id", "bosh_sana", "bosh_sabab"])
 
     def user_change_password(self, request, id, form_url=""):
         # Boshqa superuser'ning parolini faqat ASOSIY admin o'zgartiradi

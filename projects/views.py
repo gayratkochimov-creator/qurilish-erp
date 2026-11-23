@@ -6314,6 +6314,14 @@ def xodim_holat(request, pk):
             TelegramBindState.objects.filter(pending_user=u).update(pending_user=None)
         izoh = f"Ishdan bo'shatildi: {sabab}"
         messages.success(request, f"«{u.username}» bo'shatildi — tizimga kira olmaydi, Telegram uzildi.")
+    elif amal == "tg_uz":
+        # Telegram bog'lanishini uzish (telefon yo'qolgan/almashgan, yoki allaqachon nofaol xodim)
+        prof.telegram_chat_id = ""
+        prof.save(update_fields=["telegram_chat_id"])
+        TelegramBindState.objects.filter(pending_user=u).update(pending_user=None)
+        izoh = "Telegram bog'lanishi uzildi"
+        messages.success(request, f"«{u.username}»: Telegram uzildi."
+                         + (" Qayta kirish uchun botda /start bilan ro'yxatdan o'tadi." if u.is_active else ""))
     elif amal == "tikla":
         with transaction.atomic():
             u.is_active = True
