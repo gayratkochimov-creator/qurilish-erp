@@ -49,7 +49,7 @@
             <span class="tl">Амалдаги лимит</span>
             {% if lim_holat.mode == 'ok' %}<b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Тасдиқланган</b><span class="mt">{{ lim_holat.kim }}{% if lim_holat.vaqt %} · {{ lim_holat.vaqt }}{% endif %}</span>
             {% elif amaldagi_bor or eski_sum %}<b>Мавжуд</b><span class="mt">{% if eski_sum %}эски усулда — фақат сумма{% else %}занжирда янги сўров турибди{% endif %}</span>
-            {% else %}<b style="color:#6B7280;">Киритилмаган</b><span class="mt">Умумий устунни тўлдириб юборинг</span>{% endif %}
+            {% else %}<b style="color:#1f2937;">Киритилмаган</b><span class="mt">Умумий устунни тўлдириб юборинг</span>{% endif %}
           </div>
           {% if qoralama %}
           <div class="lh-tile warn"><span class="tl">Қоралама</span><b>{{ qoralama.soni }} қатор, ҳали юборилмаган</b><span class="mt">{{ qoralama.kim|default:"—" }}{% if qoralama.vaqt %} · {{ qoralama.vaqt }}{% endif %}</span></div>
@@ -58,7 +58,7 @@
           {% elif lim_ruxsat %}
           <div class="lh-tile warn"><span class="tl">Рухсат</span><b>🔓 Админ таҳрирга рухсат берган</b><span class="mt">Умумийни ўзгартириб «Юбориш»ни босинг (бир марталик)</span></div>
           {% else %}
-          <div class="lh-tile"><span class="tl">Ўзгариш</span><b style="color:#6B7280;">Қоралама йўқ</b><span class="mt">{% if lim_qosh_huquq %}Янги блок/қатор қўшиш мумкин — занжир орқали{% elif lim_holat.mode == 'ok' %}Мавжуд қаторлар қулф{% else %}—{% endif %}</span></div>
+          <div class="lh-tile"><span class="tl">Ўзгариш</span><b style="color:#1f2937;">Қоралама йўқ</b><span class="mt">{% if lim_qosh_huquq %}Янги блок/қатор қўшиш мумкин — занжир орқали{% elif lim_holat.mode == 'ok' %}Мавжуд қаторлар қулф{% else %}—{% endif %}</span></div>
           {% endif %}
         </div>
 
@@ -181,7 +181,7 @@
   <div class="lh-tools">
     <div class="lj-tabs" id="ljTabs"></div>
     <div class="r">
-      <label class="lh-search" id="lhSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="ljQidir" placeholder="Материал, иш ҳақи, масъул, бўлим, изоҳ…" aria-label="Жадвалдан излаш" autocomplete="off"><span id="ljQidirN" style="font-size:11.5px; color:#6B7280; white-space:nowrap;"></span><button type="button" class="cl" id="ljQidirCl" aria-label="Тозалаш">×</button></label>
+      <label class="lh-search" id="lhSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="ljQidir" placeholder="Материал, иш ҳақи, масъул, бўлим, изоҳ…" aria-label="Жадвалдан излаш" autocomplete="off"><span id="ljQidirN" style="font-size:11.5px; color:#1f2937; white-space:nowrap;"></span><button type="button" class="cl" id="ljQidirCl" aria-label="Тозалаш">×</button></label>
       <button type="button" class="lh-btn sm" id="btnHisobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>Нарх тарихи</button>
       <label class="lh-chopf" title="Белгиланган: чопда фақат танланган ҳафтада СЎРАЛГАН қаторлар чиқади. Олиб ташланса — тўлиқ жадвал."><input type="checkbox" id="chopFaqat" checked> Фақат сўралганлар</label>
       <button type="button" class="lh-btn sm" id="btnChop" title="Танланган ҳафта сўровини чоп этиш (тури ва ҳафталик изоҳи билан)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Чоп этиш</button>
@@ -203,7 +203,7 @@
 <datalist id="ljBolimList">{% for g in guruhlar %}{% if g.bolim %}<option value="{{ g.bolim }}"></option>{% endif %}{% endfor %}</datalist>
 
 <div class="turbar noprint" id="ljTurbar">
-  <span style="font-weight:700; color:#475569;">Тури бўйича:</span>
+  <span style="font-weight:700; color:#1f2937;">Тури бўйича:</span>
   <button type="button" class="tchipf on" data-k="all">Барчаси</button>
   <button type="button" class="tchipf" data-k="material"><span class="dotk" style="background:#1d4ed8;"></span>Материал</button>
   <button type="button" class="tchipf" data-k="labor"><span class="dotk" style="background:#15803d;"></span>Иш ҳақи</button>
@@ -230,7 +230,7 @@
   </tr></thead>
   <tbody id="ljBody">
   {% if not guruhlar and not taklif_edit %}
-    <tr><td colspan="16" style="text-align:center; color:#94a3b8; padding:26px;">
+    <tr><td colspan="16" style="text-align:center; color:#1f2937; padding:26px;">
       {% if lim_pending %}Занжирдаги сўровда қаторлар йўқ (эски усул — фақат сумма).
       {% else %}Умумий лимит ҳали киритилмаган.
       {% if lim_edit_huquq %}Пастдаги <b>«+ Янги блок (бўлим)»</b> тугмаси билан шу ерда киритинг{% if not is_adm %} — сақлашда снабжение → ПТО → директор → проверчик → админ занжирига сўров кетади{% endif %}.{% endif %}{% endif %}
@@ -247,7 +247,7 @@
         data-bq="{{ r.bq|unlocalize }}" data-bs="{{ r.bs|unlocalize }}" data-wq="{{ r.wq|unlocalize }}" data-ws="{{ r.ws|unlocalize }}"
         data-izoh="{{ r.izoh }}" data-sana="{{ r.sana }}" data-ruxsat="{% if r.ruxsat %}1{% endif %}">
       <td class="ctr rn">{{ forloop.counter }}</td>
-      <td title="{% if r.sana %}Киритилган: {{ r.sana }}{% endif %}">{{ r.name }}{% if r.kind_qisqa %} <span class="kbadge" title="Тури">{{ r.kind_qisqa }}</span>{% endif %}{% if r.sana %} <span class="qsana" style="font-size:10px; color:#94a3b8; white-space:nowrap;">{{ r.sana }}</span>{% endif %}{% if r.ozg == 'yangi' %} <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">янги</span>{% elif r.ozg == 'ozgardi' %} <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">ўзгарди</span>{% endif %}</td>
+      <td title="{% if r.sana %}Киритилган: {{ r.sana }}{% endif %}">{{ r.name }}{% if r.kind_qisqa %} <span class="kbadge" title="Тури">{{ r.kind_qisqa }}</span>{% endif %}{% if r.sana %} <span class="qsana" style="font-size:10px; color:#1f2937; white-space:nowrap;">{{ r.sana }}</span>{% endif %}{% if r.ozg == 'yangi' %} <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">янги</span>{% elif r.ozg == 'ozgardi' %} <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">ўзгарди</span>{% endif %}</td>
       <td class="c-izoh" style="font-size:13px; color:#333;">{{ r.izoh }}</td>
       <td class="ctr">{{ r.unit }}</td>
       <td class="num c-vol"></td><td class="num c-price"></td><td class="num c-total"></td>

@@ -44,12 +44,12 @@
           <td class="num">{{ it.f_qty }}</td><td class="num">{{ it.f_sum }}</td>
           <td class="num">{{ it.q_qty }}</td><td class="num">{{ it.q_sum }}</td>
           {% else %}
-          <td class="num" colspan="3" style="color:#c2c7cc; text-align:center;">{% if it.split %}—{% else %}лимитда йўқ{% endif %}</td>
-          <td class="num" colspan="2" style="color:#c2c7cc; text-align:center;">—</td>
-          <td class="num" colspan="2" style="color:#c2c7cc; text-align:center;">—</td>
+          <td class="num" colspan="3" style="color:#1f2937; text-align:center;">{% if it.split %}—{% else %}лимитда йўқ{% endif %}</td>
+          <td class="num" colspan="2" style="color:#1f2937; text-align:center;">—</td>
+          <td class="num" colspan="2" style="color:#1f2937; text-align:center;">—</td>
           {% endif %}
           <td class="num" style="background:#faf7fd;">{{ it.qty_str }}</td>
-          <td class="num" style="background:#faf7fd;">{{ it.price_str }}{% if it.holat == 'ozgargan' %}<span style="display:block; font-size:10.5px; color:#64748b;">лимит: {{ it.limit_narx_str }}</span>{% endif %}</td>
+          <td class="num" style="background:#faf7fd;">{{ it.price_str }}{% if it.holat == 'ozgargan' %}<span style="display:block; font-size:10.5px; color:#1f2937;">лимит: {{ it.limit_narx_str }}</span>{% endif %}</td>
           <td class="num" style="background:#faf7fd; font-weight:600;">{{ it.sum_str }}</td>
           <td>{% if it.holat == 'yangi' %}<span class="pi-chip new" title="{{ it.eski_str }}">YANGI</span>{% elif it.holat == 'ozgargan' %}<span class="pi-chip chg" title="{{ it.eski_str }}">BOSHQA NARX{% if it.foiz_str %} {{ it.foiz_str }}{% endif %}</span><span style="display:block; font-size:10.5px; font-weight:700; margin-top:2px; color:{% if '+' in it.farq_str %}#b91c1c{% else %}#15803d{% endif %};">{{ it.farq_str }}</span>{% else %}<span class="pi-chip old">—</span>{% endif %}</td>
           <td><form method="post" action="{% url 'weekly_action' w.obj.id %}" onsubmit="return confirm('«{{ it.name|escapejs }}» qatori so\'rovdan o\'chirilsinmi?');"><input type="hidden" name="action" value="delitem"><input type="hidden" name="item_id" value="{{ it.id }}"><input type="hidden" name="next" value="tasdiqlar">{% csrf_token %}<button class="pi-del" title="Qatorni o'chirish">×</button></form></td>
@@ -81,7 +81,7 @@
     <div class="l">So'rov summasi</div>
     <div class="new">{{ w.jami_str }}</div>
     {% if w.narx_soni %}
-    <div style="margin-top:6px; font-size:12px; color:{% if w.narx_farq_pos %}#b91c1c{% else %}#15803d{% endif %}; font-weight:700; white-space:nowrap;" title="Limit narxiga nisbatan: (so'ralgan narx − limit narxi) × miqdor">Narx farqi: {{ w.narx_farq_str }}<span style="display:block; font-weight:500; color:#64748b;">{{ w.narx_soni }} qator narxi o'zgargan</span></div>
+    <div style="margin-top:6px; font-size:12px; color:{% if w.narx_farq_pos %}#b91c1c{% else %}#15803d{% endif %}; font-weight:700; white-space:nowrap;" title="Limit narxiga nisbatan: (so'ralgan narx − limit narxi) × miqdor">Narx farqi: {{ w.narx_farq_str }}<span style="display:block; font-weight:500; color:#1f2937;">{{ w.narx_soni }} qator narxi o'zgargan</span></div>
     {% endif %}
   </div>
   <div class="tacts">

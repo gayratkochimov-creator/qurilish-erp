@@ -1,5 +1,5 @@
   .lj-top h2 { font-size:18px; margin:0 0 4px; }
-  .lj-sub { color:#666; font-size:12px; margin-bottom:10px; }
+  .lj-sub { color:#1f2937; font-size:12px; margin-bottom:10px; }
   .lj-tabs { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; }
   .lj-tabs button { padding:6px 14px; border:none; border-radius:6px 6px 0 0; cursor:pointer; background:#d5d9de; font-size:12.5px; font-family:inherit; }
   .lj-tabs button.active { background:#1a5fb4; color:#fff; font-weight:700; }
@@ -8,7 +8,7 @@
   .lj-bar { margin-bottom:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .lj-bar button { padding:6px 14px; border:none; border-radius:4px; cursor:pointer; color:#fff; font-size:12.5px; font-family:inherit; }
   .b-blue { background:#1a5fb4; } .b-green { background:#26a269; font-weight:700; } .b-gray { background:#5e5c64; }
-  .lj-bar label { font-size:12px; color:#666; }
+  .lj-bar label { font-size:12px; color:#1f2937; }
   .lj-bar input[type=date] { padding:4px 6px; border:1px solid #c8ccd0; border-radius:4px; font-size:12px; }
   #ljErr { margin-bottom:8px; display:none; border-radius:6px; overflow:hidden; }
   #ljErr.show { display:block; }
@@ -89,7 +89,7 @@
   .turbar .dotk { width:8px; height:8px; border-radius:50%; display:inline-block; }
   .turbar .tchipf.on .dotk { background:#fff !important; }
   .lj td textarea.yb-wi { min-width:70px; font-size:11.5px; }
-  .dim { color:#bbb; }
+  .dim { color:#1f2937; }
   .lj-modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; }
   .lj-modal-bg.show { display:flex; align-items:center; justify-content:center; }
   .lj-modal { background:#fff; border-radius:8px; padding:20px; min-width:360px; max-width:460px; }
@@ -157,7 +157,7 @@
   body.chop-faol table.lj thead tr:first-child > th:last-child,
   body.chop-faol table.lj tbody tr > td:last-child:not(:first-child) { display:none !important; }
   body.chop-faol .lj-print-only, body.chop-faol .chop-hafta-nom { font-family:"Times New Roman", Times, serif !important; }
-  .lh-chopf { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#4B5563; cursor:pointer; user-select:none; white-space:nowrap; }
+  .lh-chopf { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#1f2937; cursor:pointer; user-select:none; white-space:nowrap; }
   .lh-chopf input { width:15px; height:15px; accent-color:#7E3AF2; cursor:pointer; }
   /* Server xabarlari — xato QIZIL quti bo'lib ko'rinsin (oldin oddiy matn edi, «Сақланмади» ko'rinmasdi) */
   .msg { border-radius:8px; padding:10px 14px; font-size:14px; font-weight:600; margin-bottom:8px; border:1px solid; }
@@ -168,10 +168,10 @@
   .msg.error::before { content:"⛔ "; }
   /* ===== Саҳифа тепаси — икки карта (Умумий лимит · Ҳафталик лимит) ===== */
   .lh { --lb:#1E5BB8; --lb-soft:#F3F7FD; --lb-line:#DCE6F5; --lv:#7E3AF2; --lv-ink:#5B21B6; --lv-soft:#F8F5FE; --lv-line:#E6DCF8;
-        --ln:#E3E6EB; --ln2:#EEF0F3; --ink:#1A1D23; --mut:#6B7280; --amb:#92400E; --amb-bg:#FFFBEB; --amb-ln:#F3D9A4; --ok:#166534; --ok-bg:#ECFDF5; --ok-ln:#A7F3D0;
+        --ln:#E3E6EB; --ln2:#EEF0F3; --ink:#1A1D23; --mut:#1f2937; --amb:#92400E; --amb-bg:#FFFBEB; --amb-ln:#F3D9A4; --ok:#166534; --ok-bg:#ECFDF5; --ok-ln:#A7F3D0;
         color:var(--ink); font-size:14px; line-height:1.45; display:flex; flex-direction:column; gap:16px; margin-bottom:14px; }
   .lh-crumb { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--mut); flex-wrap:wrap; }
-  .lh-crumb a { display:inline-flex; align-items:center; gap:6px; color:#4B5563; font-weight:500; }
+  .lh-crumb a { display:inline-flex; align-items:center; gap:6px; color:#1f2937; font-weight:500; }
   .lh-crumb a:hover { color:var(--lb); }
   .lh-head { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; }
   .lh-head h1 { margin:0; font-size:22px; font-weight:600; letter-spacing:-.01em; }
@@ -223,11 +223,11 @@
   .lh-card.wk .lh-step.ok .n { border-color:var(--lv); background:var(--lv); } .lh-card.wk .lh-step.joriy .n { border-color:var(--lv); color:var(--lv-ink); box-shadow:0 0 0 4px rgba(126,58,242,.14); } .lh-card.wk .lh-step.joriy .mt { color:var(--lv-ink); }
   .lh-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--ln); border-radius:8px; flex-wrap:wrap; font-size:13px; }
   .lh-row .t { font-weight:500; } .lh-row .m { font-size:12px; color:var(--mut); } .lh-row .r { margin-left:auto; display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .lh-row svg { width:16px; height:16px; color:#4B5563; flex:none; }
+  .lh-row svg { width:16px; height:16px; color:#1f2937; flex:none; }
   .lh-row.warn { border-color:var(--amb-ln); background:var(--amb-bg); color:var(--amb); } .lh-row.warn .m { color:#78350F; }
   .lh-row.chain { border-color:#DDD6FE; background:#F5F3FF; }
   .lh-row.bad { border-color:#FCA5A5; background:#FEF2F2; color:#991B1B; }
-  .lh-note { display:flex; align-items:center; gap:8px; font-size:12px; color:#4B5563; flex-wrap:wrap; }
+  .lh-note { display:flex; align-items:center; gap:8px; font-size:12px; color:#1f2937; flex-wrap:wrap; }
   .lh-note svg { width:14px; height:14px; flex:none; }
   .lh-note a, .lh-row a { font-weight:500; }
   .lh-badge { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; }
@@ -237,7 +237,7 @@
   .lh-ft .acts { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .lh-ft .acts form { margin:0; display:inline-flex; gap:6px; align-items:center; }
   .lh-ft .acts select, .lh-ft .acts input[type=text] { height:34px; padding:0 8px; border:1px solid #D5D9E0; border-radius:6px; font:inherit; font-size:12.5px; background:#fff; }
-  .lh-ft .hint { font-size:12px; color:#4B5563; }
+  .lh-ft .hint { font-size:12px; color:#1f2937; }
   .lh-ft .lj-sec, .lh-ft .lj-pri, .lh-ft .lj-dng, .lh-ft .lj-ok { display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; border-radius:8px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
   .lh-ft .lj-sec { border:1px solid var(--lb); background:#fff; color:var(--lb); } .lh-ft .lj-sec:hover { background:#EFF6FF; }
   .lh-ft .lj-pri { border:none; background:var(--lb); color:#fff; } .lh-ft .lj-pri:hover { background:#174A96; }
@@ -274,7 +274,7 @@
   #ljAuto .tx b { font-size:14px; font-weight:600; color:var(--amb); } #ljAuto .tx span { font-size:13px; color:#78350F; }
   #ljOk { display:none; align-items:center; gap:8px; font-size:13px; color:var(--ok); background:transparent; padding:0; margin-bottom:10px; font-weight:400; }
   #ljOk.show { display:flex; }
-  #ljOk b { font-weight:600; } #ljOk span { color:#4B5563; } #ljOk svg { width:16px; height:16px; flex:none; }
+  #ljOk b { font-weight:600; } #ljOk span { color:#1f2937; } #ljOk svg { width:16px; height:16px; flex:none; }
   #ljErr { border:1px solid #FCA5A5; border-radius:10px; }
   #ljErr .hdr { background:#FEF2F2; color:#991B1B; border-bottom:1px solid #FECACA; padding:8px 14px; font-size:13px; }
   #ljErr ul { border:none; }
@@ -306,7 +306,7 @@
   .lj-wrap.toliq-faqat tr.block.toliq-yoq, .lj-wrap.toliq-faqat tr.subtotal.toliq-yoq,
   .lj-wrap.toliq-faqat tr.pblock.toliq-yoq, .lj-wrap.toliq-faqat tr.psubtotal.toliq-yoq { display:none !important; }
   .lj-wrap.toliq-faqat tr.ish.toliq td { background:#F0FDF4; }
-  .lj-toliq-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#6B7280; font-size:13px; text-align:center; }
+  .lj-toliq-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.toliq-faqat.toliq-nol .lj-toliq-bosh { display:block; }
   .lh-ft .acts button:disabled { opacity:.45; cursor:not-allowed; }
   .lj-print-only { display:none; }
@@ -319,9 +319,9 @@
   .blk-avans:hover { background:#99f6e4; }
 
   /* Tur belgisi — nomdan KEYIN, rangsiz (foydalanuvchi, 2026-10-24) */
-  .kbadge { display:inline-block; font-size:10px; font-weight:500; line-height:14px; padding:0 5px; border-radius:4px; margin-left:4px; vertical-align:middle; color:#64748b; background:#f1f5f9; border:1px solid #e2e8f0; white-space:nowrap; }
+  .kbadge { display:inline-block; font-size:10px; font-weight:500; line-height:14px; padding:0 5px; border-radius:4px; margin-left:4px; vertical-align:middle; color:#1f2937; background:#f1f5f9; border:1px solid #e2e8f0; white-space:nowrap; }
   /* Qatorga admin ruxsati */
   .qr-btn { border:1px solid #e2e8f0; background:#fff; border-radius:6px; font-size:12px; line-height:18px; padding:0 4px; cursor:pointer; margin-left:3px; }
   .qr-btn.on { background:#fef9c3; border-color:#eab308; }
   #ljBody tr.qr-on td { background:#fefce8; }
-  #ljBody tr.qr-qulf .wkin:disabled { background:#f1f5f9; color:#64748b; }
+  #ljBody tr.qr-qulf .wkin:disabled { background:#f1f5f9; color:#1f2937; }

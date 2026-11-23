@@ -41,7 +41,7 @@
           <td class="num">{{ it.f_sum }}</td>
           <td class="num">{{ it.q_qty }}</td>
           <td class="num">{{ it.q_sum }}</td>
-          <td>{% if it.holat == 'yangi' %}<span class="pi-chip new">YANGI</span>{% elif it.holat == 'ozgargan' %}<span class="pi-chip chg" title="{{ it.eski_str }}">O'ZGARGAN</span><span style="display:block; font-size:10px; color:#64748b; margin-top:2px;">{{ it.eski_str }}</span>{% else %}<span class="pi-chip old">—</span>{% endif %}</td>
+          <td>{% if it.holat == 'yangi' %}<span class="pi-chip new">YANGI</span>{% elif it.holat == 'ozgargan' %}<span class="pi-chip chg" title="{{ it.eski_str }}">O'ZGARGAN</span><span style="display:block; font-size:10px; color:#1f2937; margin-top:2px;">{{ it.eski_str }}</span>{% else %}<span class="pi-chip old">—</span>{% endif %}</td>
           <td><form method="post" action="{% url 'limit_request_action' r.obj.id %}" onsubmit="return confirm('«{{ it.name|escapejs }}» qatori so\'rovdan o\'chirilsinmi?');"><input type="hidden" name="action" value="delitem"><input type="hidden" name="item_id" value="{{ it.id }}">{% csrf_token %}<button class="pi-del" title="Qatorni o'chirish">×</button></form></td>
         </tr>
         {% endfor %}

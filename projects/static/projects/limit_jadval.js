@@ -227,13 +227,13 @@
       e.href = TARIX_URL || '#'; e.className = 'eski';
       e.textContent = '… эски ' + yashirin.length + ' ҳафта';
       e.title = 'Эски ҳафталар «Ҳафталик тарих»да. Шу ерда очиш учун босинг (ўнг тугма — тарихга ўтиш)';
-      e.style.cssText = 'font-size:12px; color:#6B7280; text-decoration:none; padding:0 8px; align-self:center; white-space:nowrap;';
+      e.style.cssText = 'font-size:12px; color:#1f2937; text-decoration:none; padding:0 8px; align-self:center; white-space:nowrap;';
       e.onclick = function(ev){ ev.preventDefault(); eskiOchiq = true; renderTabs(); };
       t.appendChild(e);
     } else if (eskiOchiq && HAFTA.length > TAB_SONI){
       var y = document.createElement('a');
       y.href = '#'; y.textContent = '‹ фақат охирги ' + TAB_SONI + ' та';
-      y.style.cssText = 'font-size:12px; color:#6B7280; text-decoration:none; padding:0 8px; align-self:center; white-space:nowrap;';
+      y.style.cssText = 'font-size:12px; color:#1f2937; text-decoration:none; padding:0 8px; align-self:center; white-space:nowrap;';
       y.onclick = function(ev){ ev.preventDefault(); eskiOchiq = false; renderTabs(); };
       t.appendChild(y);
     }
@@ -624,7 +624,7 @@
         var liveQ = wEdit ? (x.wq||0) : 0, liveS = wEdit ? (x.wq||0)*((x.wp||0)||(x.price||0)) : 0;
         r.innerHTML = '<td class="ctr"></td>'+
           '<td><textarea class="wkin tx yb-n" rows="1" placeholder="иш номи..."'+(x.sana ? ' title="Киритилган: '+esc(x.sana)+'"' : '')+'>'+esc(x.name||'')+'</textarea>'+
-          (x.sana ? '<span style="font-size:10px; color:#94a3b8; white-space:nowrap; margin-left:4px;">'+esc(x.sana)+'</span>' : '')+
+          (x.sana ? '<span style="font-size:10px; color:#1f2937; white-space:nowrap; margin-left:4px;">'+esc(x.sana)+'</span>' : '')+
           '<select class="ksel yb-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select></td>'+
           '<td><textarea class="wkin tx yb-i" rows="1" placeholder="изоҳ...">'+esc(x.izoh||'')+'</textarea></td>'+
           '<td class="ctr"><input class="wkin kichik yb-u" value="'+esc(x.unit||'')+'" placeholder="бирл."></td>'+
@@ -1012,7 +1012,7 @@
           nomHtml = '<b style="color:#0f766e;">💵 '+esc(avNom(bolim, a.qator))+'</b><span class="mute" style="font-size:10.5px; margin-left:6px;">'+(a.qator ? 'қаторга' : 'блокка')+'</span>';
         }
         r.innerHTML = '<td class="ctr">💵</td><td>'+nomHtml+'</td>'+
-          '<td>'+(edit ? '<textarea class="wkin tx av-i" rows="1" placeholder="изоҳ (кимга, нима учун)">'+esc(a.izoh||'')+'</textarea>' : '<span style="font-size:11.5px; color:#666;">'+esc(a.izoh||'')+'</span>')+'</td>'+
+          '<td>'+(edit ? '<textarea class="wkin tx av-i" rows="1" placeholder="изоҳ (кимга, нима учун)">'+esc(a.izoh||'')+'</textarea>' : '<span style="font-size:11.5px; color:#1f2937;">'+esc(a.izoh||'')+'</span>')+'</td>'+
           '<td class="ctr">сўм</td><td class="num dim">—</td><td class="num dim">—</td>'+
           '<td class="num av-old" title="Олдинги (ёпиқ) ҳафталарда берилган аванс">'+((edit && oldin) ? '<span class="mute" style="font-size:11px;">олдин '+fmt(oldin)+'</span>' : '')+'</td>'+
           '<td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td>'+
@@ -1080,8 +1080,8 @@
         });
       } else {
         r.innerHTML = '<td class="ctr">+</td>'+
-          '<td>'+esc(x.name)+' <span class="kbadge" title="Тури">'+esc(KIND_NOMLARI[x.kind||'material']||(x.kind==='avans'?'Аванс':''))+'</span>'+(x.bolim?(' <span style="font-size:10.5px; color:#64748b;">📁 '+esc(x.bolim)+'</span>'):'')+'</td>'+
-          '<td style="font-size:11.5px; color:#666;">'+esc(x.izoh||'')+'</td>'+
+          '<td>'+esc(x.name)+' <span class="kbadge" title="Тури">'+esc(KIND_NOMLARI[x.kind||'material']||(x.kind==='avans'?'Аванс':''))+'</span>'+(x.bolim?(' <span style="font-size:10.5px; color:#1f2937;">📁 '+esc(x.bolim)+'</span>'):'')+'</td>'+
+          '<td style="font-size:11.5px; color:#1f2937;">'+esc(x.izoh||'')+'</td>'+
           '<td class="ctr dim">—</td><td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td>'+
           '<td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td><td class="num dim">—</td>'+
           '<td class="ctr">'+esc(x.unit)+'</td>'+
@@ -1879,7 +1879,7 @@
       html += '<tr'+(r.izoh?' class="split"':'')+'><td>'+esc(r.ish)+'</td><td class="ctr">'+r.hafta+'-ҳафта '+(r.locked?'🔒':'✏️')+'</td><td class="num">'+fmt(r.vol)+' '+esc(r.unit)+'</td><td class="num">'+fmt(r.narx)+'</td><td class="num">'+fmt(r.summa)+'</td><td style="font-size:11.5px;">'+esc(r.izoh||'')+'</td></tr>';
     });
     if (joriy!==null) html += jamiSatr();
-    if (!rows.length) html += '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">Ҳали ҳафталик сўровлар йўқ.</td></tr>';
+    if (!rows.length) html += '<tr><td colspan="6" style="text-align:center; color:#1f2937; padding:20px;">Ҳали ҳафталик сўровлар йўқ.</td></tr>';
     html += '</tbody>';
     document.getElementById('hisobotTbl').innerHTML = html;
     document.getElementById('jadvalWrap').style.display='none';

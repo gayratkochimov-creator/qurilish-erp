@@ -18,11 +18,11 @@
   .cats .cat { font-size:12.5px; }
   .cats .cat .n { color:var(--mut); }
   .cats .cat .v { font-weight:700; }
-  .cats .cat .arr { color:#94a3b8; margin:0 4px; }
+  .cats .cat .arr { color:#1f2937; margin:0 4px; }
   .cats .cat .new { color:#4338ca; }
   .totbox { text-align:right; }
   .totbox .l { font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
-  .totbox .old { font-size:13px; color:#94a3b8; text-decoration:line-through; }
+  .totbox .old { font-size:13px; color:#1f2937; text-decoration:line-through; }
   .totbox .new { font-size:20px; font-weight:800; color:var(--ink); }
   .acts { display:flex; gap:8px; }
   .acts form { display:inline; }
@@ -34,7 +34,7 @@
   .pitems td { font-size:12.5px; padding:6px 10px; border-bottom:1px solid #f4f6fa; }
   .pitems .num { text-align:right; font-variant-numeric:tabular-nums; }
   .plink { color:var(--brand); font-weight:700; font-size:12.5px; }
-  .empty { background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:40px; text-align:center; color:#94a3b8; font-size:14px; }
+  .empty { background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:40px; text-align:center; color:#1f2937; font-size:14px; }
   .empty .big { font-size:38px; margin-bottom:8px; }
 </style>
 {% endblock %}
@@ -92,7 +92,7 @@
         <div class="l">So'rov summasi</div>
         <div class="new">{{ w.jami_str }}</div>
         {% if w.narx_soni %}
-        <div style="margin-top:6px; font-size:12px; font-weight:700; color:{% if w.narx_farq_pos %}#b91c1c{% else %}#15803d{% endif %};" title="Limit narxiga nisbatan: (so'ralgan narx − limit narxi) × miqdor">Narx farqi: {{ w.narx_farq_str }}<span style="display:block; font-weight:500; color:#64748b;">{{ w.narx_soni }} qator narxi o'zgargan</span></div>
+        <div style="margin-top:6px; font-size:12px; font-weight:700; color:{% if w.narx_farq_pos %}#b91c1c{% else %}#15803d{% endif %};" title="Limit narxiga nisbatan: (so'ralgan narx − limit narxi) × miqdor">Narx farqi: {{ w.narx_farq_str }}<span style="display:block; font-weight:500; color:#1f2937;">{{ w.narx_soni }} qator narxi o'zgargan</span></div>
         {% endif %}
       </div>
       <div class="acts">
