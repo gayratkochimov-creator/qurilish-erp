@@ -184,6 +184,10 @@
   /* «Tasdiqlar» tab — scoped */
   .tabbar .tbadge { background:var(--bad); color:#fff; font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 7px; margin-left:6px; }
   #pane-tasdiqlar .sec { margin-bottom:26px; }
+  #pane-tasdiqlar .tas-boshqa-btn { display:flex; align-items:center; gap:8px; margin:6px 0 18px; padding:10px 16px; border:1px dashed #94a3b8;
+    border-radius:12px; background:#f8fafc; color:#1f2937; font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit; }
+  #pane-tasdiqlar .tas-boshqa-btn b { background:#e5e7eb; color:#1f2937; border-radius:999px; padding:1px 9px; font-size:12px; }
+  #pane-tasdiqlar .tas-boshqa-btn:hover { border-color:var(--brand); color:var(--brand); }
   #pane-tasdiqlar .sec h3 { font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#1f2937; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
   #pane-tasdiqlar .sec h3 .c { background:var(--bad); color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:1px 8px; }
   #pane-tasdiqlar .tcard { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-sm); padding:18px 20px; margin-bottom:14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
@@ -517,6 +521,32 @@
 
   {% if tas_show %}
   <div class="pane" id="pane-tasdiqlar" {% if active_tab != 'tasdiqlar' %}style="display:none"{% endif %}>
+    {% if request.user.is_superuser %}
+    {# ===== ADMIN NAVBATI (direktordan o'tganlar) ===== #}
+    <div class="stage-head adm">Admin tasdig'ida <span class="sh-note">— direktordan o'tgan, yakuniy tasdiqlash</span></div>
+    <div class="sec">
+      <h3>Limit o'zgartirish so'rovlari {% if tas_lim2 %}<span class="c">{{ tas_lim2|length }}</span>{% endif %}</h3>
+      {% for r in tas_lim2 %}{% include "projects/_tas_lim_card.html" with r=r stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
+    </div>
+    <div class="sec">
+      <h3>Haftalik so'rovlar {% if tas_wk2 %}<span class="c">{{ tas_wk2|length }}</span>{% endif %}</h3>
+      {% for w in tas_wk2 %}{% include "projects/_tas_wk_card.html" with w=w stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan haftalik so'rov yo'q.</div>{% endfor %}
+    </div>
+    {% if graf_adm %}
+    <div class="sec">
+      <h3>Grafik ishlar <span class="c">{{ graf_adm|length }}</span></h3>
+      {% for g in graf_adm %}{% include "projects/_tas_graf_card.html" with g=g stage='adm' %}{% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if request.user.is_superuser %}
+    {# Boshqa bosqichdagi so'rovlar — admin ishiga tegishli emas, chalg'itmasin: yashirin, kerak bo'lsa ochiladi #}
+    <button type="button" id="tasBoshqaBtn" class="tas-boshqa-btn" aria-expanded="false" aria-controls="tasBoshqa">
+      <span class="tb-t">Boshqa bosqichlardagi so'rovlarni ko'rsatish</span> <b>{{ tas_boshqa }}</b>
+    </button>
+    <div id="tasBoshqa" style="display:none">
+    {% endif %}
 
     {% if tas_lim_s or tas_wk_s %}
     {# ===== SNABJENIYE NAVBATI (narxlash) ===== #}
@@ -575,30 +605,30 @@
     </div>{% endif %}
     {% endif %}
 
-    {% if request.user.is_superuser %}
-    {# ===== ADMIN NAVBATI (direktordan o'tganlar) ===== #}
-    <div class="stage-head adm">Admin tasdig'ida <span class="sh-note">— direktordan o'tgan, yakuniy tasdiqlash</span></div>
-    <div class="sec">
-      <h3>Limit o'zgartirish so'rovlari {% if tas_lim2 %}<span class="c">{{ tas_lim2|length }}</span>{% endif %}</h3>
-      {% for r in tas_lim2 %}{% include "projects/_tas_lim_card.html" with r=r stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
-    </div>
-    <div class="sec">
-      <h3>Haftalik so'rovlar {% if tas_wk2 %}<span class="c">{{ tas_wk2|length }}</span>{% endif %}</h3>
-      {% for w in tas_wk2 %}{% include "projects/_tas_wk_card.html" with w=w stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan haftalik so'rov yo'q.</div>{% endfor %}
-    </div>
-    {% if graf_adm %}
-    <div class="sec">
-      <h3>Grafik ishlar <span class="c">{{ graf_adm|length }}</span></h3>
-      {% for g in graf_adm %}{% include "projects/_tas_graf_card.html" with g=g stage='adm' %}{% endfor %}
-    </div>
-    {% endif %}
-    {% endif %}
+    {% if request.user.is_superuser %}</div>{% endif %}
 
   </div>{# /pane-tasdiqlar #}
   {% endif %}
 </div>
 
 <script>
+  // Admin: boshqa bosqichdagi so'rovlarni ko'rsatish/yashirish (holat brauzerda eslab qolinadi)
+  (function(){
+    var b = document.getElementById('tasBoshqaBtn'), box = document.getElementById('tasBoshqa');
+    if (!b || !box) return;
+    function T(s){ return window.qerpTil ? window.qerpTil(s) : s; }
+    function qoy(och){
+      box.style.display = och ? '' : 'none';
+      b.setAttribute('aria-expanded', och ? 'true' : 'false');
+      b.querySelector('.tb-t').textContent = T(och ? "Boshqa bosqichlardagi so'rovlarni yashirish"
+                                                   : "Boshqa bosqichlardagi so'rovlarni ko'rsatish");
+      try { localStorage.setItem('tas_boshqa_ochiq', och ? '1' : '0'); } catch (e) {}
+    }
+    var och = false;
+    try { och = localStorage.getItem('tas_boshqa_ochiq') === '1'; } catch (e) {}
+    if (och) qoy(true);
+    b.addEventListener('click', function(){ qoy(box.style.display === 'none'); });
+  })();
   // Tab almashtirish
   (function(){
     var field = document.getElementById('tabField');

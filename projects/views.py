@@ -590,9 +590,14 @@ def dashboard(request):
         "is_director": _dir, "is_snab": _snb, "is_prov": _prv, "tas_show": tas_show,
         "prov_asosiy": is_asosiy_prov(request.user),
         "graf_dir": graf_dir, "graf_adm": graf_adm,    # grafik tasdiqlash navbatlari
-        "tas_count": (len(tas_lim) + len(tas_wk) + len(tas_lim2) + len(tas_wk2)
-                      + len(tas_lim_s) + len(tas_lim_p2) + len(tas_lim_pr) + len(graf_dir) + len(graf_adm)
-                      + len(tas_wk_s) + len(tas_wk_p2) + len(tas_wk_pr)),
+        # ADMIN uchun (2026-11-26, foydalanuvchi talabi): «Tasdiqlar»da faqat ADMINga kelganlar sanaladi va
+        # ko'rinadi; boshqa bosqichdagilar (snab/PTO/direktor/proverchik) — yashirin, tugma bilan ochiladi
+        "tas_count": ((len(tas_lim2) + len(tas_wk2) + len(graf_adm)) if _adm else
+                      (len(tas_lim) + len(tas_wk) + len(tas_lim2) + len(tas_wk2)
+                       + len(tas_lim_s) + len(tas_lim_p2) + len(tas_lim_pr) + len(graf_dir) + len(graf_adm)
+                       + len(tas_wk_s) + len(tas_wk_p2) + len(tas_wk_pr))),
+        "tas_boshqa": (len(tas_lim) + len(tas_wk) + len(graf_dir) + len(tas_lim_s) + len(tas_wk_s)
+                       + len(tas_lim_p2) + len(tas_wk_p2) + len(tas_lim_pr) + len(tas_wk_pr)),
         "greeting": greeting,
         "qatorlar": qatorlar,
         "cat_values": cat_values,
@@ -1549,7 +1554,7 @@ def tasdiqlar(request):
     """Asosiy admin uchun tasdiqlash markazi (endi asosan «Limitlar» tab ichida)."""
     if not is_admin(request.user):
         raise PermissionDenied("Faqat asosiy admin.")
-    lim_list, wk_list = _tasdiqlar_data()
+    lim_list, wk_list = _tasdiqlar_data("adm", user=request.user)   # faqat ADMIN bosqichi (2026-11-26)
     return render(request, "projects/tasdiqlar.html", {"lim_list": lim_list, "wk_list": wk_list})
 
 
