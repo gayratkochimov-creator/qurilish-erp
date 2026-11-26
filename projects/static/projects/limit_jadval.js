@@ -1223,6 +1223,10 @@
           } else if (w.q > 0.0001 && w.q > lq + 0.001){
             errs.push('"'+tr.dataset.name+'"'+(tr.dataset.bolim?(' ('+tr.dataset.bolim+')'):'')+': сўралган '+fmt(w.q)+' '+tr.dataset.unit+' — қолган '+fmt(lq)+' дан ортиқ');
             xatoBor = true;
+          } else if (w.s > 0.0001 && price > 0 && fsJ > vol*price + 0.5){
+            // Қатор суммаси (2026-11-26): нарх қиммат бўлса хато эмас, лекин қатор ўз умумий суммасидан ошмасин
+            errs.push('"'+tr.dataset.name+'"'+(tr.dataset.bolim?(' ('+tr.dataset.bolim+')'):'')+': қатор суммаси '+fmt(vol*price)+' — бажарилган (шу ҳафта билан) '+fmt(fsJ)+', '+fmt(fsJ - vol*price)+' ортиқ. Кўпи билан '+fmt(Math.max(vol*price - fs, 0))+' ёзиш мумкин');
+            xatoBor = true;
           }
           // Қаторга боғланган АВАНС: бажарилган + сўралган + аванс ≤ қатор лимити (дастур ўзи айиради)
           if (tr.dataset.id){
@@ -1382,9 +1386,6 @@
         if (tahrir[k]) errs.push(matn); else warns.push(matn);
       });
     })();
-    // Умумий лимит суммаси (2026-11-26): қаторда сумма ошса хато эмас, лекин ЖАМИ бажарилган умумий лимитдан ошмасин
-    if (edit && gW > 0 && gT > 0 && gF > gT + 0.5)
-      errs.push('Умумий лимит суммаси '+fmt(gT)+' — бажарилган (шу ҳафта билан) '+fmt(gF)+', лимитдан '+fmt(gF-gT)+' ортиқ.');
     window._ljErr = errs.length>0;
     if (errs.length){
       setT(document.getElementById('ljErrHdr'), '⛔ '+errs.length+' та хато');

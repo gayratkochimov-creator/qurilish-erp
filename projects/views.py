@@ -5208,28 +5208,41 @@ def limit_jadval(request, pk):
                         f"({_money(jami)}) блок лимитидан ({_money(T_blok[b0])}) ортиқ. "
                         f"Кўпи билан {_money(max(mumkin, Decimal('0')))} ёзиш мумкин. Сақланмади.")
                     return _qayt()
-        # ---- UMUMIY LIMIT SUMMASI (2026-11-26, foydalanuvchi qarori): qatorda haftalik summa limit
-        # qatoridagidan ko'p bo'lsa XATO EMAS (narx qimmatlashgan bo'lishi mumkin), lekin limitning
-        # JAMI bajarilgani (boshlang'ich + rad etilmagan haftaliklar + shu so'rov) umumiy limit
-        # summasidan oshmasin. Avans kirmaydi (byudjetga kirmaydi). Admin — ogohlantirish bilan o'tadi.
-        if li_map_:
-            T_jami = sum((li.total for li in li_map_.values() if li.kind != "avans"), Decimal("0"))
-            F_jami = sum(((li.boshlangich_sum or Decimal("0")) for li in li_map_.values() if li.kind != "avans"),
-                         Decimal("0"))
-            for w in haftalar:
-                if _otkaz(w):
-                    continue
-                F_jami += sum((it.total for it in w.items.all() if it.kind != "avans"), Decimal("0"))
-            R_jami = sum((y.total for y in yangi_items if y.kind != "avans"), Decimal("0"))
-            if R_jami > 0 and F_jami + R_jami > T_jami + Decimal("0.5"):
-                _mumkin = max(T_jami - F_jami, Decimal("0"))
-                _matn = (f"Умумий лимит суммаси {_money(T_jami)} — бажарилган {_money(F_jami)} + шу ҳафта "
-                         f"{_money(R_jami)} = {_money(F_jami + R_jami)}, лимитдан {_money(F_jami + R_jami - T_jami)} "
-                         f"ортиқ. Бу ҳафтага кўпи билан {_money(_mumkin)} ёзиш мумкин.")
-                if not request.user.is_superuser:
-                    messages.error(request, _matn + " Сақланмади.")
-                    return _qayt()
-                messages.warning(request, "ДИҚҚАТ (админ): " + _matn)
+        # ---- QATOR SUMMASI (2026-11-26, foydalanuvchi qarori): haftalik narx limit narxidan qimmat bo'lsa
+        # XATO EMAS, lekin har bir ish turi (qator) o'z umumiy limit SUMMASIDAN oshmasin:
+        # boshlang'ich + rad etilmagan haftaliklar + shu hafta ≤ qator summasi. Bir qator boshqasiga
+        # ta'sir qilmaydi. Limit narxi 0 (narxlanmagan) qator — summa chegarasi yo'q. Admin — ogohlantirish bilan.
+        T_q, F_q, nom_q = {}, {}, {}
+        for li in li_map_.values():
+            if li.kind == "avans":
+                continue
+            k0 = _lj_key(li.name, li.bolim, li.kind)
+            T_q[k0] = T_q.get(k0, Decimal("0")) + li.total
+            F_q[k0] = F_q.get(k0, Decimal("0")) + (li.boshlangich_sum or Decimal("0"))
+            nom_q[k0] = li.name + (f" ({li.bolim})" if (li.bolim or "").strip() else "")
+        for w in haftalar:
+            if _otkaz(w):
+                continue
+            for it in w.items.all():
+                k0 = _lj_key(it.name, it.bolim, it.kind)
+                if k0 in F_q:
+                    F_q[k0] += it.total
+        R_q = {}
+        for y in yangi_items:
+            k0 = _lj_key(y.name, y.bolim, y.kind)
+            if k0 in T_q:
+                R_q[k0] = R_q.get(k0, Decimal("0")) + y.total
+        _oshgan_q = []
+        for k0, r0 in R_q.items():
+            if r0 > 0 and T_q[k0] > 0 and F_q[k0] + r0 > T_q[k0] + Decimal("0.5"):
+                _oshgan_q.append(f"«{nom_q[k0]}»: қатор суммаси {_money(T_q[k0])} — бажарилган {_money(F_q[k0])} + "
+                                 f"шу ҳафта {_money(r0)} = {_money(F_q[k0] + r0)}, {_money(F_q[k0] + r0 - T_q[k0])} ортиқ. "
+                                 f"Кўпи билан {_money(max(T_q[k0] - F_q[k0], Decimal('0')))} ёзиш мумкин")
+        if _oshgan_q:
+            if not request.user.is_superuser:
+                messages.error(request, "; ".join(_oshgan_q) + ". Сақланмади.")
+                return _qayt()
+            messages.warning(request, "ДИҚҚАТ (админ): " + "; ".join(_oshgan_q))
         # Qolgandan oshmasin (shu sahifaning qat'iy nazorati)
         for k, jq in sorov.items():
             d = qoldiq.get(k)
