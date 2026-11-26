@@ -5208,6 +5208,24 @@ def limit_jadval(request, pk):
                         f"({_money(jami)}) блок лимитидан ({_money(T_blok[b0])}) ортиқ. "
                         f"Кўпи билан {_money(max(mumkin, Decimal('0')))} ёзиш мумкин. Сақланмади.")
                     return _qayt()
+        # Qolgandan oshmasin (shu sahifaning qat'iy nazorati)
+        for k, jq in sorov.items():
+            d = qoldiq.get(k)
+            if d is None:
+                continue
+            if d.get("kind") == "avans":
+                # Avans — SUMMA bo'yicha (bo'lib-bo'lib beriladi: miqdor 1 bo'lsa ham)
+                js = sorov_sum.get(k, Decimal("0"))
+                if js > d["sum"] + Decimal("0.01"):
+                    messages.error(request,
+                        f"«{d['nom']}» (avans): so'ralgan summa {_money(js)} — qolgan "
+                        f"{_money(d['sum'])} dan ORTIQ. Saqlanmadi.")
+                    return _qayt()
+            elif jq > d["qty"] + Decimal("0.001"):
+                messages.error(request,
+                    f"«{d['nom']}»: so'ralgan {_qty(jq)} {d['unit']} — qolgan "
+                    f"{_qty(d['qty'])} {d['unit']} dan ORTIQ. Saqlanmadi.")
+                return _qayt()
         # ---- QATOR SUMMASI (2026-11-26, foydalanuvchi qarori): haftalik narx limit narxidan qimmat bo'lsa
         # XATO EMAS, lekin har bir ish turi (qator) o'z umumiy limit SUMMASIDAN oshmasin:
         # boshlang'ich + rad etilmagan haftaliklar + shu hafta ≤ qator summasi. Bir qator boshqasiga
@@ -5243,24 +5261,6 @@ def limit_jadval(request, pk):
                 messages.error(request, "; ".join(_oshgan_q) + ". Сақланмади.")
                 return _qayt()
             messages.warning(request, "ДИҚҚАТ (админ): " + "; ".join(_oshgan_q))
-        # Qolgandan oshmasin (shu sahifaning qat'iy nazorati)
-        for k, jq in sorov.items():
-            d = qoldiq.get(k)
-            if d is None:
-                continue
-            if d.get("kind") == "avans":
-                # Avans — SUMMA bo'yicha (bo'lib-bo'lib beriladi: miqdor 1 bo'lsa ham)
-                js = sorov_sum.get(k, Decimal("0"))
-                if js > d["sum"] + Decimal("0.01"):
-                    messages.error(request,
-                        f"«{d['nom']}» (avans): so'ralgan summa {_money(js)} — qolgan "
-                        f"{_money(d['sum'])} dan ORTIQ. Saqlanmadi.")
-                    return _qayt()
-            elif jq > d["qty"] + Decimal("0.001"):
-                messages.error(request,
-                    f"«{d['nom']}»: so'ralgan {_qty(jq)} {d['unit']} — qolgan "
-                    f"{_qty(d['qty'])} {d['unit']} dan ORTIQ. Saqlanmadi.")
-                return _qayt()
         if not yangi_items:
             if (lim_ozgardi or lim_ozgarish) and payload.get("action") != "submit":
                 # Faqat Умумий tahrirlandi (natija xabari yuqorida) — haftalikka tegilmaydi
