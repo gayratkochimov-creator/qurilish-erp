@@ -67,6 +67,19 @@ AVANS_BLOK = "Аванс (умумий лимитга кирмайди)"
 LIM_JARAYON = ["snab", "pto2", "dir", "prov", "adm"]
 
 
+def _limit_tasdiq_holati(lim):
+    """Haftalikni keyingi bosqichga YUBORISH sharti (foydalanuvchi qarori, 2026-11-26):
+    umumiy limit TO'LIQ tasdiqlangan bo'lishi kerak. Aks holda haftalik faqat qoralama
+    bo'lib saqlanadi. (True, "") yoki (False, sabab)."""
+    if lim is None:
+        return True, ""
+    if lim.requests.filter(status__in=LIM_JARAYON).exists():
+        return False, "Умумий лимит ўзгариши ҳали тасдиқ занжирида"
+    if not lim.items.exists() and (lim.project.budget_total or Decimal("0")) <= 0:
+        return False, "Умумий лимит ҳали тасдиқланмаган"
+    return True, ""
+
+
 def _provlar():
     """Barcha faol proverchiklar (firmalararo — har qanday firma obyektini tekshiradi)."""
     from django.contrib.auth import get_user_model
@@ -1934,8 +1947,12 @@ def _weekly_action_asl(request, pk):
             # PTO qoralamani zanjirga yuboradi (snab bo'lsa — snabga, bo'lmasa to'g'ri direktorga)
             if not is_pto(u):
                 raise PermissionDenied("Faqat PTO yuboradi.")
+            _lt_ok, _lt_sabab = _limit_tasdiq_holati(req.limit)
             if req.status != WS.DRAFT:
                 messages.error(request, "Faqat qoralama holatidagi so'rov yuboriladi.")
+            elif not _lt_ok:
+                messages.error(request, f"{_lt_sabab} — haftalik faqat qoralama bo'lib turadi. "
+                                        "Umumiy limit to'liq tasdiqlangach yuboring.")
             else:
                 _oldinga(WS.DRAFT, None, None, "So'rov yuborildi")
         elif action == "recall":
@@ -5247,6 +5264,11 @@ def limit_jadval(request, pk):
                 messages.success(request, f"{ruxsat_hafta.week_start:%d.%m}–{ruxsat_hafta.week_end:%d.%m} "
                                           f"haftasi tahrirlandi ({len(yangi_items)} qator). Ruxsat yopildi.")
             return _qayt()
+        _lt_ok, _lt_sabab = _limit_tasdiq_holati(lim)
+        if payload.get("action") == "submit" and not _lt_ok:
+            payload["action"] = "save"
+            messages.warning(request, f"{_lt_sabab} — ҳафталик кейинги юсерга ЮБОРИЛМАДИ, "
+                                      "фақат қоралама бўлиб сақланди. Умумий лимит тўлиқ тасдиқлангач юборинг.")
         with transaction.atomic():
             if draft is None:
                 draft = WeeklyRequest.objects.create(
@@ -5572,6 +5594,8 @@ def limit_jadval(request, pk):
         "lim_holat": lim_holat,
         "is_adm": is_admin(request.user),
         "lim_pending": bool(lim_pend_obj),
+        "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
+        "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
         "draft_id": draft.id if draft else None,
         "taklif_ws": t_ws.isoformat(), "taklif_we": t_we.isoformat(),

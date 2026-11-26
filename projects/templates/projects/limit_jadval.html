@@ -170,8 +170,9 @@
       <div class="lh-ft">
         <div class="acts">
           <button type="button" class="lj-sec" id="btnSaqla" title="Ҳафталик — қоралама; Умумий ўзгаришлар — қоралама (занжирга юборилмайди)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>Сақлаш</button>
-          <button type="button" class="lj-pri" id="btnYopish" title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>
+          <button type="button" class="lj-pri" id="btnYopish" {% if not wk_yubor_ok %}disabled style="opacity:.55; cursor:not-allowed;" title="{{ wk_yubor_sabab }} — юбориб бўлмайди, фақат «Сақлаш»"{% else %}title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>
         </div>
+        {% if not wk_yubor_ok %}<span class="hint" style="color:#b91c1c; font-weight:700;">⚠ {{ wk_yubor_sabab }}. Ҳафталик фақат сақланади — умумий лимит тўлиқ тасдиқлангач юборилади.</span>{% endif %}
         <span class="hint" id="wkFtHint">Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги юсерга ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади.</span>
       </div>
       {% endif %}
