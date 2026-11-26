@@ -21,7 +21,8 @@ class TelegramMajburiyMiddleware:
     yuboriladi va botda ro'yxatdan o'tish yo'riqnomasi chiqadi.
     Istisno: admin «boshqa nomdan ko'rish» (impersonatsiya) paytida; login/logout/webhook sahifalari."""
 
-    MUSTASNO = ("/login/", "/logout/", "/telegram/hook/", "/static/", "/media/")
+    # /holat/ — har daqiqalik fon tekshiruvi: sessiyani yozmasin (ochiq oyna sessiyani cheksiz cho'zmasin)
+    MUSTASNO = ("/login/", "/logout/", "/telegram/hook/", "/static/", "/media/", "/holat/")
     TEKSHIRUV_ORALIGI = 300     # soniya — profilga har so'rovda emas, 5 daqiqada bir murojaat
 
     def __init__(self, get_response):

@@ -6360,3 +6360,49 @@ def xodim_holat(request, pk):
         return qayt
     LogEntry.objects.log_actions(request.user.pk, [u], CHANGE, change_message=izoh, single_object=True)
     return qayt
+
+
+# ------------------------------------------------------------------ Doimiy yangilik nazorati (2026-11-26)
+# Foydalanuvchi talabi: «nima o'zgarish qilsam, hamma o'ziga tegishli userda ko'rinishi kerak — doimiy
+# audit qilib tur». Ochiq sahifa har daqiqada /holat/ ga so'rov yuboradi: dastur versiyasi va
+# foydalanuvchi ko'radigan obyekt(lar) ma'lumotining «izi» (imzo). O'zgarsa — «yangilang» yozuvi chiqadi.
+
+def _holat_imzo(projs):
+    """Obyekt(lar) ma'lumotining qisqa izi: haftalik/limit so'rovlari holati va vaqtlari, limit
+    qatorlari, to'lovlar, grafik. Birortasi o'zgarsa — imzo o'zgaradi (arzon aggregate so'rovlar)."""
+    import hashlib
+    from django.db.models import Count, Max, Q
+    from .models import GrafikRow, LimitChangeRequest, Moliya, WeeklyRequest, WeeklyRequestItem
+    qism = []
+    wr = WeeklyRequest.objects.filter(project__in=projs)
+    qism.append(wr.aggregate(n=Count("id"), m=Max("id"), e=Max("edited_at"), a=Max("approved_at"),
+                             d=Max("director_at"), s=Max("snab_at"), p=Max("prov_at"), t=Max("pto2_at")))
+    qism.append(sorted(wr.values_list("status").annotate(n=Count("id"))))
+    qism.append(WeeklyRequestItem.objects.filter(request__project__in=projs)
+                .aggregate(n=Count("id"), m=Max("id")))
+    lr = LimitChangeRequest.objects.filter(project__in=projs)
+    qism.append(lr.aggregate(n=Count("id"), m=Max("id"), e=Max("edited_at"), d=Max("decided_at"),
+                             r=Max("director_at"), p=Max("prov_at"), s=Max("snab_at")))
+    qism.append(sorted(lr.values_list("status").annotate(n=Count("id"))))
+    qism.append(LimitItem.objects.filter(project__in=projs).aggregate(n=Count("id"), u=Max("updated_at")))
+    mq = Moliya.objects.filter(Q(item__request__project__in=projs) | Q(limit_item__project__in=projs))
+    qism.append(mq.aggregate(n=Count("id"), m=Max("id"), t=Max("tahrir_at"), b=Max("bekor_at")))
+    qism.append(GrafikRow.objects.filter(project__in=projs).aggregate(n=Count("id"), m=Max("id")))
+    return hashlib.md5(repr(qism).encode("utf-8")).hexdigest()[:16]
+
+
+@login_required
+def holat(request):
+    """JSON: {"v": dastur versiyasi, "s": ma'lumot izi}. ?p=<obyekt> — faqat o'sha obyekt (ruxsat bo'lsa)."""
+    from django.http import JsonResponse
+    from .context_processors import kod_versiya
+    from .roles import can_access_project
+    projs = visible_projects(request.user)
+    pid = request.GET.get("p") or ""
+    if pid.isdigit():
+        pr = Project.objects.filter(pk=int(pid)).first()
+        if pr is not None and can_access_project(request.user, pr):
+            projs = Project.objects.filter(pk=pr.pk)
+    r = JsonResponse({"v": kod_versiya(), "s": _holat_imzo(projs)})
+    r["Cache-Control"] = "no-store"
+    return r

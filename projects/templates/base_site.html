@@ -330,5 +330,46 @@
   })();
   </script>
   {% block extra_js %}{% endblock %}
+{% if request.user.is_authenticated %}
+<div id="qerpYangi" role="status" aria-live="polite" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%);
+     z-index:999; background:#0d1b30; color:#fff; border-radius:12px; padding:10px 12px 10px 16px; box-shadow:0 12px 30px -8px rgba(0,0,0,.45);
+     font-size:14px; font-weight:600; align-items:center; gap:12px; max-width:calc(100vw - 32px);">
+  <span id="qerpYangiT"></span>
+  <button type="button" onclick="location.reload()" style="border:0; background:#2563eb; color:#fff; border-radius:8px; padding:7px 14px;
+          font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap;" id="qerpYangiB"></button>
+</div>
+<script>
+/* Doimiy yangilik nazorati (2026-11-26): har daqiqada dastur versiyasi va shu sahifa ma'lumoti tekshiriladi.
+   O'zgarsa — sahifa O'ZI qayta yuklanmaydi (kiritilayotgan ma'lumot yo'qolmasin), faqat «yangilang» yozuvi. */
+(function(){
+  var P = "{% if request.resolver_match.url_name == 'limit_jadval' or request.resolver_match.url_name == 'project_detail' or request.resolver_match.url_name == 'grafik_web' %}{{ request.resolver_match.kwargs.pk }}{% endif %}";
+  var URL = "{% url 'holat' %}" + (P ? "?p=" + P : "");
+  var asl = null, korsatildi = false;
+  function T(s){ return window.qerpTil ? window.qerpTil(s) : s; }
+  function chiq(matn){
+    if (korsatildi) return;
+    korsatildi = true;
+    document.getElementById('qerpYangiT').textContent = T(matn);
+    document.getElementById('qerpYangiB').textContent = T('🔄 Yangilash');
+    document.getElementById('qerpYangi').style.display = 'flex';
+  }
+  function tekshir(){
+    if (document.hidden || korsatildi) return;
+    fetch(URL, {credentials: 'same-origin', cache: 'no-store'}).then(function(r){
+      return r.ok && (r.headers.get('content-type') || '').indexOf('json') >= 0 ? r.json() : null;
+    }).then(function(d){
+      if (!d) return;
+      if (asl === null){ asl = d; return; }
+      if (d.v && asl.v && d.v !== asl.v) chiq('Dastur yangilandi — sahifani yangilang');
+      else if (d.s !== asl.s) chiq(P ? "Bu obyektda yangi o'zgarish bor — sahifani yangilang"
+                                     : "Yangi o'zgarish bor — sahifani yangilang");
+    }).catch(function(){});
+  }
+  tekshir();
+  setInterval(tekshir, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) tekshir(); });
+})();
+</script>
+{% endif %}
 </body>
 </html>
