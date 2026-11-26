@@ -1382,6 +1382,9 @@
         if (tahrir[k]) errs.push(matn); else warns.push(matn);
       });
     })();
+    // Умумий лимит суммаси (2026-11-26): қаторда сумма ошса хато эмас, лекин ЖАМИ бажарилган умумий лимитдан ошмасин
+    if (edit && gW > 0 && gT > 0 && gF > gT + 0.5)
+      errs.push('Умумий лимит суммаси '+fmt(gT)+' — бажарилган (шу ҳафта билан) '+fmt(gF)+', лимитдан '+fmt(gF-gT)+' ортиқ.');
     window._ljErr = errs.length>0;
     if (errs.length){
       setT(document.getElementById('ljErrHdr'), '⛔ '+errs.length+' та хато');
