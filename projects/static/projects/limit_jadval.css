@@ -311,7 +311,8 @@
   .lj-wrap.sor-faqat tr.ish:not(.soralgan), .lj-wrap.sor-faqat tr.split:not(.soralgan),
   .lj-wrap.sor-faqat tr.block.sor-yoq, .lj-wrap.sor-faqat tr.subtotal.sor-yoq,
   .lj-wrap.sor-faqat tr.pblock.sor-yoq, .lj-wrap.sor-faqat tr.psubtotal.sor-yoq,
-  .lj-wrap.sor-faqat tr.lim-addrow { display:none !important; }
+  .lj-wrap.sor-faqat tr.lim-addrow, .lj-wrap.sor-faqat tr.yb-addrow,
+  .lj-wrap.sor-faqat tr.extra:not(.soralgan), .lj-wrap.sor-faqat tr.exhdr.sor-yoq { display:none !important; }
   .lj-sor-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.sor-faqat.sor-nol .lj-sor-bosh { display:block; }
   #btnSoralgan.on { background:#2563eb; border-color:#2563eb; color:#fff; }

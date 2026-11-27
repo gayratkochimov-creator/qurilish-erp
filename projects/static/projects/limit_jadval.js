@@ -1384,22 +1384,32 @@
       });
       var wrp = document.getElementById('jadvalWrap'); if (wrp) wrp.classList.toggle('toliq-nol', toliqN === 0);
     })();
-    (function(){   // «Фақат сўралганлар»: сўралган қатори (ёки аванси) йўқ блок сарлавҳаси ва якуни ҳам яширилади
-      var blk = [], bor = false;
+    (function(){   // «Фақат сўралганлар»: ҳамма бўлимлар — оддий қаторлар, ТАКЛИФ/ҚОРАЛАМА қаторлари (yangiBody,
+      // x.wq), «лимитда йўқ» ишлар; сўралган қатори йўқ блок сарлавҳаси/якуни/«+ Қатор» ҳам яширилади
+      var blk = [], bor = false, jami = 0;
       function yop(){ blk.forEach(function(t){ t.classList.toggle('sor-yoq', !bor); }); blk = []; bor = false; }
-      Array.prototype.forEach.call(body.rows, function(tr){
-        if (tr.classList.contains('block')){ yop(); blk.push(tr); return; }
-        if (tr.classList.contains('subtotal')){ blk.push(tr); return; }
-        if (tr.classList.contains('ish') && tr.classList.contains('soralgan') && !rowDel(tr)) bor = true;
-        if (tr.classList.contains('avans') && ((tr._av||{}).sum||0) > 0) bor = true;
+      ['ljBody', 'yangiBody', 'boshqaBody'].forEach(function(id){
+        var tb = document.getElementById(id); if (!tb) return;
+        Array.prototype.forEach.call(tb.rows, function(tr){
+          var c = tr.classList;
+          if (c.contains('block') || c.contains('exhdr') || c.contains('pblock')){ yop(); blk.push(tr); return; }
+          if (c.contains('subtotal') || c.contains('yb-addrow') || c.contains('lim-addrow')){ blk.push(tr); return; }
+          var s = false;
+          if (c.contains('ish')) s = c.contains('soralgan') && !rowDel(tr);
+          else if (c.contains('extra')){
+            s = tr._ybx ? ((tr._ybx.wq||0) > 0.0001) : (tr.dataset.ei !== undefined);   // лимитда йўқ иш — доим сўров
+            c.toggle('soralgan', s);
+          } else if (c.contains('avans')) s = ((tr._av||{}).sum||0) > 0;
+          if (s){ bor = true; jami++; }
+        });
+        yop();
       });
-      yop();
       otaGuruhlar().forEach(function(g){
         var yoq = !g.bloklar.some(function(b){ return !b.classList.contains('sor-yoq'); });
         g.p.classList.toggle('sor-yoq', yoq); if (g.s) g.s.classList.toggle('sor-yoq', yoq);
       });
       var wrp = document.getElementById('jadvalWrap');
-      if (wrp) wrp.classList.toggle('sor-nol', sorN === 0 && !extralar.length);
+      if (wrp) wrp.classList.toggle('sor-nol', jami === 0);
     })();
     setT(document.getElementById('gTotal'), fmt(gT));
     setT(document.getElementById('gFsum'), fmt(gF));
