@@ -76,7 +76,7 @@
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="snab_return">{% csrf_token %}<button class="btn-ok">Narxlandi — PTOga qaytarish</button></form>
     {% elif stage == 'pto2' %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="pto_send_dir">{% csrf_token %}<button class="btn-ok">Direktorga yuborish</button></form>
-      {% if r.obj.snab_by %}
+      {% if r.snab_bor %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
         <input type="hidden" name="action" value="orqaga"><input type="hidden" name="target" value="snab">{% csrf_token %}
         <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
@@ -115,7 +115,7 @@
           <option value="pto2">PTOga (tahrirga)</option>
           <option value="dir">Direktorga</option>
           {% if r.obj.prov_by %}<option value="prov">Proverchikga</option>{% endif %}
-          {% if r.obj.snab_by %}<option value="snab">Snabjeniyega</option>{% endif %}
+          {% if r.snab_bor %}<option value="snab">Snabjeniyega</option>{% endif %}
         </select>
         <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
         <button class="btn-no">↩ Orqaga yuborish</button>

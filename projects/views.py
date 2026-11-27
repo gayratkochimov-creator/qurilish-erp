@@ -1424,6 +1424,9 @@ def _tasdiqlar_data(status="dir", user=None):
                             "q_str": _money(g_["u"] - g_["f"])})
         lim_list.append({
             "obj": r,
+            # PTO xulosasida «Snabga qaytarish» — snabjeniye imzolamagan bo'lsa ham, obyektga snab biriktirilgan
+            # bo'lsa ko'rinadi (2026-11-27: admin to'g'ri PTOga qaytargan so'rovni PTO snabga qaytara olmadi)
+            "snab_bor": bool(r.snab_by_id) or _snab_bor(r.project),
             "old_str": _money(r.old_total), "new_str": _money(r.new_total),
             "cats": [
                 ("Material", _money(r.old_material), _money(r.new_material)),
@@ -5484,7 +5487,7 @@ def limit_jadval(request, pk):
             _amal = {"oldinga": ("snab_return", "✓ Нархланди — ПТОга юбориш"), "orqaga": []}
         elif _st == "pto2" and (is_pto(_u) or is_admin(_u)):
             _amal = {"oldinga": ("pto_send_dir", "▶ Директорга юбориш"),
-                     "orqaga": [("snab", "Снабжениега")] if r0.snab_by_id else []}
+                     "orqaga": [("snab", "Снабжениега")] if (r0.snab_by_id or _snab_bor(p)) else []}
         elif _st == "dir" and _dir_actor:
             _amal = {"oldinga": ("dir_approve", "✓ Тасдиқлаш (директор)" + (" — проверчикга" if _prov_bor(p.firma) else "")),
                      "orqaga": [("pto2", "ПТОга")]}
