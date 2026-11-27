@@ -161,7 +161,28 @@
   function nomKengayHammasi(){
     document.querySelectorAll('#ljBody textarea, #yangiBody textarea, #boshqaBody textarea').forEach(function(t){ if (kengayNavbat.indexOf(t) < 0) kengayNavbat.push(t); });
     kengayIshla();
+    sarlKengayHammasi();
   }
+  // Блок/блокча САРЛАВҲАСИ ва масъул катаги ёзилган номга қараб ЁНГА кенгаяди (2026-11-27):
+  // бошланғич кенглик — энг кичик, матн узун бўлса катак ўсади (сатр ичида, max — катак кенглиги)
+  var SARL_SEL = 'input.lim-bn, input.lim-bm, input.yb-bolim, input.yb-masul', sarlCtx = null;
+  function sarlKengay(inp){
+    if (!inp) return;
+    var min = parseInt(inp.dataset.minw || '', 10);
+    if (!min){ min = parseInt(inp.style.width, 10) || 200; inp.dataset.minw = min; }
+    try {
+      if (!sarlCtx) sarlCtx = document.createElement('canvas').getContext('2d');
+      var cs = getComputedStyle(inp);
+      sarlCtx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      var w = Math.ceil(sarlCtx.measureText(inp.value || inp.placeholder || '').width) + 34;
+      inp.style.width = Math.max(min, w) + 'px';
+      inp.style.maxWidth = '100%';
+    } catch(e){}
+  }
+  function sarlKengayHammasi(){ document.querySelectorAll(SARL_SEL).forEach(sarlKengay); }
+  document.addEventListener('input', function(e){
+    var t = e.target; if (t && t.matches && t.matches(SARL_SEL)) sarlKengay(t);
+  });
   window.addEventListener('load', nomKengayHammasi);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(nomKengayHammasi);
   // Katta summa yozilsa raqam katagi YONGA kengayadi (qiymat ko'rinib turadi)
@@ -1160,6 +1181,7 @@
   function matnMaydonmi(k){ return k === 'name' || k === 'izoh' || k === 'unit' || k === 'wi' || k === 'masul' || k === 'bolim'; }
   function setT(el, v){ if (el && el.textContent !== v) el.textContent = v; }   // DOM o'zgarmasa yozmaydi (observer yuki kam)
   function hisobla(){
+    sarlKengayHammasi();   // qayta chizilgan blok sarlavhalari ham nomiga qarab kengaysin
     if (hisoblaT){ clearTimeout(hisoblaT); hisoblaT = null; }
     var errs = [];
     var warns = [];
