@@ -1571,15 +1571,32 @@ def _kim(u):
 
 
 def _bosqich_hamkasblar(req, status):
-    """Shu bosqichda ishlay oladigan BARCHA faol xodimlar: snabjeniye — obyektga biriktirilganlar,
-    direktor — firmadagilar. Boshqa bosqichlar — bo'sh ro'yxat."""
+    """Shu bosqichda ishlay oladigan BARCHA faol xodimlar: snabjeniye va PTO (qoralama / PTO xulosasi) —
+    obyektga biriktirilganlar, direktor — firmadagilar. Boshqa bosqichlar — bo'sh ro'yxat."""
     from django.contrib.auth import get_user_model
     qs = get_user_model().objects.filter(is_active=True, is_superuser=False)
+    if status in ("draft", "pto2"):
+        return list(qs.filter(profile__role="pto", profile__projects=req.project).order_by("username"))
     if status == "snab":
         return list(qs.filter(profile__role="snab", profile__projects=req.project).order_by("username"))
     if status == "dir":
         return list(qs.filter(profile__role="director", profile__firma=req.project.firma).order_by("username"))
     return []
+
+
+def _tz_now():
+    from django.utils import timezone as _tz
+    return _tz.now()
+
+
+def _wk_draft_token(draft):
+    """Haftalik QORALAMA holati belgisi: har saqlashda qatorlar qayta yaratiladi (yangi id) —
+    belgi o'zgaradi. Qoralama yo'q — «yoq»."""
+    if draft is None:
+        return "yoq"
+    import hashlib
+    ids = ",".join(str(i) for i in sorted(it.pk for it in draft.items.all()))
+    return hashlib.md5(f"{draft.pk}|{draft.week_start}|{draft.week_end}|{ids}".encode()).hexdigest()[:16]
 
 
 def _faol(u):
@@ -1885,8 +1902,9 @@ def _wk_xabar(request, req, status, matn):
     oluvchi = _wk_bosqich_egasi(req, status)
     link = request.build_absolute_uri(_lj_url(req.limit or req.project.joriy_limit(), hafta=req.id))
     # Bosqichni hali hech kim imzolamagan bo'lsa (snab/dir) — shu bosqichdagi HAMMAGA (2026-11-27)
-    imzo = {"snab": req.snab_by_id, "dir": req.director_by_id}.get(status)
-    hamma = _bosqich_hamkasblar(req, status) if (status in ("snab", "dir") and not imzo) else []
+    imzo = {"snab": req.snab_by_id, "dir": req.director_by_id, "pto2": req.pto2_by_id}.get(status)
+    hamma = (_bosqich_hamkasblar(req, status)
+             if (status in ("snab", "dir", "pto2", "draft") and not imzo) else [])
     oluvchilar = [x for x in (hamma or ([oluvchi] if oluvchi else [])) if x.pk != request.user.pk]
     natija = []
     for x in oluvchilar:
@@ -1938,7 +1956,7 @@ def _weekly_action_asl(request, pk):
             setattr(req, at_field, timezone.now())
             fields += [by_field, at_field]
         req.save(update_fields=fields)
-        if kutilgan in ("snab", "dir"):
+        if kutilgan in ("snab", "dir", "pto2", "draft"):
             _hamkasbga_xabar(request, req, kutilgan,
                              f"✓ {hafta_nom} so'rovini {_kim(u)} bajardi ({ok_matn}) — sizdan amal kerak emas.")
         xabar = _wk_xabar(request, req, keyingi,
@@ -4898,6 +4916,16 @@ def limit_jadval(request, pk):
                                  and w.tahrir_ruxsat), None)
             if ruxsat_hafta is not None:
                 _qayt_hafta.append(ruxsat_hafta.id)
+        # Bir obyektda IKKI PTO (2026-11-27): sahifa ochilgandan keyin qoralamani BOSHQA xodim saqlagan
+        # bo'lsa — ustidan yozilmaydi; sahifa yangilanadi, kiritilganlar brauzerda tiklanadi (?ziddiyat=1)
+        if (not faqat_limit and ruxsat_hafta is None and "wk_token" in payload
+                and str(payload.get("wk_token") or "") != _wk_draft_token(draft)):
+            kim_ = _kim(draft.edited_by or draft.created_by) if draft else "бошқа ходим"
+            messages.error(request, f"Бу ҳафталик қораламани сиз саҳифани очгандан кейин {kim_} ўзгартирди. "
+                                    "Унинг маълумоти ўчиб кетмаслиги учун СИЗНИКИ САҚЛАНМАДИ. Саҳифа янгиланди — "
+                                    "сиз киритган қийматлар қайта қўйилди: текшириб, қайта сақланг.")
+            _qs = (_qs + "&" if _qs else "?") + "ziddiyat=1"
+            return _qayt()
         ws_ = we_ = None
         if not faqat_limit:
             try:
@@ -5350,6 +5378,8 @@ def limit_jadval(request, pk):
             # hafta qoralama bo'lib qoladi — keyin to'ldiriladi yoki o'chiriladi
             with transaction.atomic():
                 draft.items.all().delete()
+                draft.edited_by, draft.edited_at = request.user, _tz_now()
+                draft.save(update_fields=["edited_by", "edited_at"])
                 if ws_ and we_:          # faqat_limit rejimida sanalar o'qilmagan bo'lishi mumkin
                     draft.week_start, draft.week_end = ws_, we_
                     draft.save(update_fields=["week_start", "week_end"])
@@ -5391,10 +5421,12 @@ def limit_jadval(request, pk):
             if draft is None:
                 draft = WeeklyRequest.objects.create(
                     project=p, limit=lim, week_start=ws_, week_end=we_,
-                    status="draft", created_by=request.user)
+                    status="draft", created_by=request.user,
+                    edited_by=request.user, edited_at=_tz_now())
             else:
                 draft.week_start, draft.week_end = ws_, we_
-                draft.save(update_fields=["week_start", "week_end"])
+                draft.edited_by, draft.edited_at = request.user, _tz_now()
+                draft.save(update_fields=["week_start", "week_end", "edited_by", "edited_at"])
                 draft.items.all().delete()   # qoralama — unga to'lov yozilmaydi
             for it in yangi_items:
                 it.request = draft
@@ -5403,9 +5435,12 @@ def limit_jadval(request, pk):
                 draft.status = _wk_keyingi(p, "draft")
                 draft.save(update_fields=["status"])
         if payload.get("action") == "submit":
+            _hamkasbga_xabar(request, draft, "draft",
+                             f"✓ {p.code} — {draft.week_start:%d.%m}–{draft.week_end:%d.%m} haftalik so'rovini "
+                             f"{_kim(request.user)} yubordi — sizdan amal kerak emas.")
             _xb = _wk_xabar(request, draft, draft.status,
                             f"📋 {p.code} — {draft.week_start:%d.%m}–{draft.week_end:%d.%m} haftalik so'rovi "
-                            f"sizga keldi ({WK_BOSQICH_NOM.get(draft.status, draft.status)} bosqichi). Yubordi: {request.user.username}.")
+                            f"sizga keldi ({WK_BOSQICH_NOM.get(draft.status, draft.status)} bosqichi). Yubordi: {_kim(request.user)}.")
             messages.success(request, f"Hafta yopildi — so'rov {WK_BOSQICH_NOM.get(draft.status, draft.status)}ga yuborildi." + _xb)
         else:
             messages.success(request, f"Qoralama saqlandi ({len(yangi_items)} qator).")
@@ -5723,6 +5758,7 @@ def limit_jadval(request, pk):
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
         "draft_id": draft.id if draft else None,
+        "wk_token": _wk_draft_token(draft),
         "taklif_ws": t_ws.isoformat(), "taklif_we": t_we.isoformat(),
     })
 

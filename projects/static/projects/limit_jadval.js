@@ -32,6 +32,7 @@
   var WK_SNAB_ACTOR = C.WK_SNAB_ACTOR;
   var WK_PROV_ACTOR = C.WK_PROV_ACTOR;
   var DRAFT_ID = C.DRAFT_ID;
+  var WK_TOKEN = C.WK_TOKEN || '';
   var HAFTA = JSON.parse(document.getElementById('haftaJson').textContent);
   var AV_FAKT = (function(){ try { return JSON.parse(document.getElementById('avfaktJson').textContent); } catch(e){ return {blok:{}, qator:{}}; } })();
   // Умумийni ZANJIRNING HAR BIR ishtirokchisi (PTO/snab/direktor/admin) shu
@@ -1614,6 +1615,9 @@
     if (action==='submit' && !confirm('Ҳафта ёпилади — сўров тасдиқлаш занжирига (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилади. Давом этамизми?')) return;
     // Forma ketgach kechikkan avtosaqlash eski holatni QAYTA yozib qo'ymasin
     yuborilmoqda = true; clearTimeout(autoT);
+    payload.wk_token = WK_TOKEN;
+    // Boshqa PTO shu orada saqlagan bo'lsa server rad etadi — kiritilganlar shu nusxadan tiklanadi
+    try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){}
     try { localStorage.removeItem(autoKey()); } catch(e){}
     document.getElementById('ljPayload').value = JSON.stringify(payload);
     document.getElementById('ljForm').submit();
@@ -2058,5 +2062,15 @@
     } catch(e){}
   })();
   renderAll(); requestAnimationFrame(nomKengayHammasi); setTimeout(nomKengayHammasi, 300);
+  // Ikki PTO ziddiyati: server saqlamadi (?ziddiyat=1) — yuborilgan nusxa qaytadan qo'yiladi
+  try {
+    var _u = new URL(location.href);
+    if (_u.searchParams.get('ziddiyat') === '1'){
+      var _rad = localStorage.getItem('rad_' + AUTO_PREF);
+      if (_rad) localStorage.setItem(autoKey(), _rad);
+      _u.searchParams.delete('ziddiyat'); history.replaceState(null, '', _u.toString());
+    }
+    localStorage.removeItem('rad_' + AUTO_PREF);
+  } catch(e){}
   autoTikla();
 })();
