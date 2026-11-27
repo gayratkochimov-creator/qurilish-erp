@@ -4397,6 +4397,11 @@ def _lj_narx_faqat(user, req):
         return False
     if is_admin(user) or is_pto(user):
         return False
+    # Snabjeniye o'z bosqichida — TO'LIQ tahrir: nom, narx, miqdor, tur, qator qo'shish/o'chirish
+    # (foydalanuvchi qarori, 2026-11-27). Direktor/proverchik — hamon faqat narx.
+    from .roles import is_snab
+    if req.status == "snab" and is_snab(user):
+        return False
     return True
 
 
