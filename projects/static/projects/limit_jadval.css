@@ -219,6 +219,7 @@
   .lh-step .nm { font-size:11px; color:var(--mut); line-height:1.2; }
   .lh-step .mt { font-size:10px; color:var(--mut); line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .lh-step.ok .n { border-color:var(--lb); background:var(--lb); color:#fff; } .lh-step.ok .nm { color:var(--ink); font-weight:600; }
+  .lh-step.otkaz .n { border-style:dashed; color:#64748b; background:#f8fafc; } .lh-step.otkaz .mt { color:#64748b; font-style:italic; }
   .lh-step.joriy .n { border-color:var(--lb); color:var(--lb); box-shadow:0 0 0 4px rgba(30,91,184,.14); } .lh-step.joriy .nm { color:var(--ink); font-weight:600; } .lh-step.joriy .mt { color:var(--lb); font-weight:600; }
   .lh-card.wk .lh-step.ok .n { border-color:var(--lv); background:var(--lv); } .lh-card.wk .lh-step.joriy .n { border-color:var(--lv); color:var(--lv-ink); box-shadow:0 0 0 4px rgba(126,58,242,.14); } .lh-card.wk .lh-step.joriy .mt { color:var(--lv-ink); }
   .lh-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--ln); border-radius:8px; flex-wrap:wrap; font-size:13px; }

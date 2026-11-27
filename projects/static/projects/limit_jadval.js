@@ -280,7 +280,7 @@
       var NOM = {draft:'ПТО', snab:'Снабжения', pto2:'ПТО хулосаси', dir:'Директор', prov:'Проверчик', submitted:'Админ'};
       var KUT = {snab:'Снабжения нархлашида', pto2:'ПТО хулосасида', dir:'Директор тасдиғида', prov:'Проверчик текширувида', submitted:'Админ тасдиғида'};
       function step(i, nom, holat, meta){
-        return '<div class="lh-step '+holat+'"><span class="n">'+(holat==='ok' ? '✓' : i)+'</span><span class="nm">'+esc(nom)+'</span>'+
+        return '<div class="lh-step '+holat+'"><span class="n">'+(holat==='ok' ? '✓' : (holat==='otkaz' ? '—' : i))+'</span><span class="nm">'+esc(nom)+'</span>'+
                (meta ? '<span class="mt" title="'+esc(meta)+'">'+esc(meta)+'</span>' : '')+'</div>';
       }
       function zanjir(status, meta){
@@ -289,6 +289,9 @@
         if (ji < 0) ji = 0;
         return TARTIB.map(function(st, i){
           var holat = i < ji ? 'ok' : (i === ji ? 'joriy' : 'keyin');
+          // Ходими йўқ босқич ўтказиб юборилган — «✓» эмас, «ўтказилди» (2026-11-27)
+          if (holat === 'ok' && ((st === 'snab' && !meta.snab) || (st === 'pto2' && !meta.pto2 && !meta.snab) || (st === 'prov' && !meta.prov)))
+            return step(i + 1, NOM[st], 'otkaz', 'ўтказилди');
           return step(i + 1, NOM[st], holat, holat === 'joriy' ? (status === 'draft' ? (meta.draft || 'ҳозир') : 'кутилмоқда') : (meta[st] || ''));
         }).join('');
       }

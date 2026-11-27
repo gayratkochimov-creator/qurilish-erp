@@ -5553,7 +5553,13 @@ def limit_jadval(request, pk):
         for i_, (k, n) in enumerate(_nomlar):
             holat = "ok" if i_ < ji else ("joriy" if i_ == ji else "keyin")
             kim, vaqt = meta.get(k, ("", ""))
-            lj_qadamlar.append({"nom": n, "holat": holat, "kim": kim if holat == "ok" else "",
+            # Xodimi yo'q bosqich (snabjeniye/proverchik biriktirilmagan) o'tkazib yuborilgan — «✓ bajarildi»
+            # emas, «ўтказилди» ko'rinsin (2026-11-27: PTO yuborganda «birdan direktorga o'tdi» deb o'yladi)
+            if holat == "ok" and ((k == "snab" and not r0_.snab_by_id)
+                                  or (k == "pto2" and not r0_.pto2_by_id and not r0_.snab_by_id)
+                                  or (k == "prov" and not r0_.prov_by_id)):
+                holat, kim, vaqt = "otkaz", "ўтказилди", ""
+            lj_qadamlar.append({"nom": n, "holat": holat, "kim": kim if holat in ("ok", "otkaz") else "",
                                 "vaqt": vaqt if holat == "ok" else ""})
         _jnom = dict(_nomlar).get(r0_.status, r0_.get_status_display())
         lj_pill = {"tur": "chain", "matn": "Занжирда · " + _jnom}
@@ -5635,6 +5641,7 @@ def limit_jadval(request, pk):
         "is_adm": is_admin(request.user),
         "lim_pending": bool(lim_pend_obj),
         "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
+        "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
         "draft_id": draft.id if draft else None,
