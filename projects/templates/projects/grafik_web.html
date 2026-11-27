@@ -108,8 +108,8 @@
         {% if g_tasdiq %}
         <span class="gstat s-{{ g_tasdiq.status }}">
           {% if g_tasdiq.status == 'dir' %}⏳ Direktor tasdig'ida · yubordi: {{ g_tasdiq.yubordi.username|default:"—" }}
-          {% elif g_tasdiq.status == 'adm' %}⏳ Admin tasdig'ida{% if g_tasdiq.director_by %} · direktor: {{ g_tasdiq.director_by.username }}{% endif %}
-          {% elif g_tasdiq.status == 'approved' %}✓ Tasdiqlangan{% if g_tasdiq.director_by %} · dir: {{ g_tasdiq.director_by.username }}{% endif %}{% if g_tasdiq.decided_by %} · adm: {{ g_tasdiq.decided_by.username }} · {{ g_tasdiq.decided_at|date:"d.m.Y H:i" }}{% endif %}
+          {% elif g_tasdiq.status == 'adm' %}⏳ Admin tasdig'ida{% if g_tasdiq.director_by %} · direktor: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}
+          {% elif g_tasdiq.status == 'approved' %}✓ Tasdiqlangan{% if g_tasdiq.director_by %} · dir: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}{% if g_tasdiq.decided_by %} · adm: {{ g_tasdiq.decided_by.get_full_name|default:g_tasdiq.decided_by.username }} · {{ g_tasdiq.decided_at|date:"d.m.Y H:i" }}{% endif %}
           {% else %}✕ Rad etilgan{% if g_tasdiq.decision_note %}: {{ g_tasdiq.decision_note }}{% endif %}{% endif %}
         </span>
         {% endif %}

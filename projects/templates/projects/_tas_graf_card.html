@@ -2,7 +2,7 @@
 <div class="tcard">
   <div class="tmain">
     <div class="pname">{{ g.project.code }} — {{ g.project.name }} · GRAFIK</div>
-    <div class="tmeta">Yubordi: <b>{{ g.yubordi.username|default:"—" }}</b> · {{ g.created_at|date:"d.m.Y H:i" }}{% if stage == 'adm' and g.director_by %}<br>✓ Direktor tasdiqladi: <b>{{ g.director_by.username }}</b> · {{ g.director_at|date:"d.m.Y H:i" }}{% endif %}<br><a class="plink" href="{% url 'grafik_web' g.project_id %}">Grafikni ko'rish →</a></div>
+    <div class="tmeta">Yubordi: <b>{{ g.yubordi.username|default:"—" }}</b> · {{ g.created_at|date:"d.m.Y H:i" }}{% if stage == 'adm' and g.director_by %}<br>✓ Direktor tasdiqladi: <b>{{ g.director_by.get_full_name|default:g.director_by.username }}</b> · {{ g.director_at|date:"d.m.Y H:i" }}{% endif %}<br><a class="plink" href="{% url 'grafik_web' g.project_id %}">Grafikni ko'rish →</a></div>
   </div>
   <div class="tacts">
     {% if stage == 'dir' %}

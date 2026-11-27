@@ -1561,6 +1561,27 @@ def tasdiqlar(request):
     return render(request, "projects/tasdiqlar.html", {"lim_list": lim_list, "wk_list": wk_list})
 
 
+def _kim(u):
+    """Imzo uchun ko'rinadigan ism: «Ism Familiya (login)» — bir bosqichda ikki xodim (masalan ikki
+    direktor) bo'lsa kim tasdiqlagani aniq bilinsin (2026-11-27)."""
+    if u is None:
+        return ""
+    t = (u.get_full_name() or "").strip()
+    return f"{t} ({u.username})" if t else u.username
+
+
+def _bosqich_hamkasblar(req, status):
+    """Shu bosqichda ishlay oladigan BARCHA faol xodimlar: snabjeniye — obyektga biriktirilganlar,
+    direktor — firmadagilar. Boshqa bosqichlar — bo'sh ro'yxat."""
+    from django.contrib.auth import get_user_model
+    qs = get_user_model().objects.filter(is_active=True, is_superuser=False)
+    if status == "snab":
+        return list(qs.filter(profile__role="snab", profile__projects=req.project).order_by("username"))
+    if status == "dir":
+        return list(qs.filter(profile__role="director", profile__firma=req.project.firma).order_by("username"))
+    return []
+
+
 def _faol(u):
     """Bo'shatilgan (is_active=False) xodim bosqich egasi bo'lmaydi — None (2026-10-22):
     uning o'rniga obyektga biriktirilgan faol xodim davom ettiradi."""
@@ -1862,11 +1883,23 @@ def _wk_xabar(request, req, status, matn):
         link = request.build_absolute_uri(_lj_url(req.limit or req.project.joriy_limit(), hafta=req.id))
         return _provlarga_xabar(request, matn + f"\nJadval: {link}")
     oluvchi = _wk_bosqich_egasi(req, status)
-    if oluvchi is None or oluvchi.pk == request.user.pk:
-        return ""
     link = request.build_absolute_uri(_lj_url(req.limit or req.project.joriy_limit(), hafta=req.id))
-    _, tg = _lj_xabar_yubor(matn + f"\nJadval: {link}", oluvchi, request.user)
-    return f" {oluvchi.username}ga Telegram" + (" yuborildi." if tg else " bog'lanmagan — xabar ketmadi.")
+    # Bosqichni hali hech kim imzolamagan bo'lsa (snab/dir) — shu bosqichdagi HAMMAGA (2026-11-27)
+    imzo = {"snab": req.snab_by_id, "dir": req.director_by_id}.get(status)
+    hamma = _bosqich_hamkasblar(req, status) if (status in ("snab", "dir") and not imzo) else []
+    oluvchilar = [x for x in (hamma or ([oluvchi] if oluvchi else [])) if x.pk != request.user.pk]
+    natija = []
+    for x in oluvchilar:
+        _, tg = _lj_xabar_yubor(matn + f"\nJadval: {link}", x, request.user)
+        natija.append(f"{x.username}" + (" ✓" if tg else " (bog'lanmagan)"))
+    return (" Telegram: " + ", ".join(natija) + ".") if natija else ""
+
+
+def _hamkasbga_xabar(request, req, status, matn):
+    """Bosqichni bittasi bajardi — shu bosqichdagi qolgan hamkasblarga «kim bajardi» xabari."""
+    for x in _bosqich_hamkasblar(req, status):
+        if x.pk != request.user.pk:
+            _lj_xabar_yubor(matn, x, request.user)
 
 
 def _wk_qayt(request, req):
@@ -1905,9 +1938,12 @@ def _weekly_action_asl(request, pk):
             setattr(req, at_field, timezone.now())
             fields += [by_field, at_field]
         req.save(update_fields=fields)
+        if kutilgan in ("snab", "dir"):
+            _hamkasbga_xabar(request, req, kutilgan,
+                             f"✓ {hafta_nom} so'rovini {_kim(u)} bajardi ({ok_matn}) — sizdan amal kerak emas.")
         xabar = _wk_xabar(request, req, keyingi,
                           f"📋 {hafta_nom} so'rovi sizga keldi ({WK_BOSQICH_NOM.get(keyingi, keyingi)} bosqichi). "
-                          f"Yubordi: {u.username}.")
+                          f"Yubordi: {_kim(u)}.")
         messages.success(request, ok_matn + f" — {WK_BOSQICH_NOM.get(keyingi, keyingi)}ga o'tdi." + xabar)
 
     if request.method == "POST":
@@ -5461,14 +5497,14 @@ def limit_jadval(request, pk):
             "ruxsat": bool(w.tahrir_ruxsat),
             "number": w.number or "", "items": items_map, "boshqa": boshqa, "avans": avans_,
             # Zanjir holati banneri uchun imzolar
-            "kiritdi": w.created_by.username if w.created_by_id else "",
+            "kiritdi": _kim(w.created_by) if w.created_by_id else "",
             "kiritdi_at": f"{_lt0(w.created_at):%d.%m %H:%M}" if w.created_at else "",
-            "snab_by": w.snab_by.username if w.snab_by_id else "",
-            "pto2_by": w.pto2_by.username if w.pto2_by_id else "",
-            "dir_by": w.director_by.username if w.director_by_id else "",
+            "snab_by": _kim(w.snab_by) if w.snab_by_id else "",
+            "pto2_by": _kim(w.pto2_by) if w.pto2_by_id else "",
+            "dir_by": _kim(w.director_by) if w.director_by_id else "",
             "dir_at": f"{_lt0(w.director_at):%d.%m %H:%M}" if w.director_at else "",
-            "prov_by": w.prov_by.username if w.prov_by_id else "",
-            "adm_by": w.approved_by.username if w.approved_by_id else "",
+            "prov_by": _kim(w.prov_by) if w.prov_by_id else "",
+            "adm_by": _kim(w.approved_by) if w.approved_by_id else "",
             "adm_at": f"{_lt0(w.approved_at):%d.%m %H:%M}" if w.approved_at else "",
             "qaytarish": (w.reject_note or "") if (w.reject_note or "").startswith("↩") and w.status != "approved" else "",
         })
@@ -5568,8 +5604,7 @@ def limit_jadval(request, pk):
                     "soni": qoralama_obj.proposed_items.count(),
                     "huquq": taklif_huquq, "apply": is_admin(request.user) and taklif_huquq}
     # ---- Sahifa tepasidagi KARTALAR: zanjir qadamlari, keyingi qabul qiluvchi, holat ----
-    def _ism(u):
-        return u.username if u else ""
+    _ism = _kim
 
     def _rol_user(rol, firma_boyicha=False):
         from django.contrib.auth import get_user_model
