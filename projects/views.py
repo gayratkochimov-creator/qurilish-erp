@@ -1701,9 +1701,10 @@ def _limit_request_action_asl(request, pk):
                 raise PermissionDenied("Bu bosqichda qaytarish huquqi yo'q.")
             elif target not in targetlar:
                 messages.error(request, "Qaytariladigan bosqich noto'g'ri.")
-            elif not sabab:
-                messages.error(request, "Qaytarish sababini yozing.")
             else:
+                # Sabab IXTIYORIY (2026-11-27, foydalanuvchi talabi). Qaytarish faqat BOSQICHNI
+                # o'zgartiradi — taklif qatorlari (proposed_items) o'chirilmaydi.
+                sabab = sabab or "сабаб кўрсатилмаган"
                 req.status = target
                 req.decision_note = (f"↩ ORQAGA QAYTARILDI ({request.user.username}): "
                                      f"{sabab}")[:500]
@@ -2017,9 +2018,9 @@ def _weekly_action_asl(request, pk):
                 raise PermissionDenied("Bu bosqichda qaytarish huquqi yo'q.")
             elif target not in targetlar:
                 messages.error(request, "Qaytariladigan bosqich noto'g'ri.")
-            elif not sabab:
-                messages.error(request, "Qaytarish sababini yozing.")
             else:
+                # Sabab IXTIYORIY (2026-11-27); qatorlar o'chirilmaydi — faqat bosqich o'zgaradi
+                sabab = sabab or "сабаб кўрсатилмаган"
                 req.status = target
                 req.reject_note = (f"↩ ORQAGA QAYTARILDI ({u.username}): {sabab}")[:500]
                 req.edited_by = u

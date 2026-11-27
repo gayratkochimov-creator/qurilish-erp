@@ -46,7 +46,7 @@
   function wkForma(id, action, label, rang, sababKerak){
     var f = '<form method="post" action="'+WK_ACT_TMPL.replace('123456789', id)+'" class="'+(sababKerak?'wk-sabab-f':'')+'" style="margin:0; display:inline-flex; gap:5px; align-items:center;">'+
       '<input type="hidden" name="csrfmiddlewaretoken" value="'+CSRF_T+'"><input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="'+action+'">'+
-      (sababKerak ? '<input type="text" name="reject_note" placeholder="сабаб..." style="padding:3px 6px; border:1px solid #c8ccd0; border-radius:4px; font-size:12px; width:140px;">' : '')+
+      (sababKerak ? '<input type="text" name="reject_note" placeholder="сабаб (ихтиёрий)..." style="padding:3px 6px; border:1px solid #c8ccd0; border-radius:4px; font-size:12px; width:140px;">' : '')+
       '<button type="submit" style="border:none; border-radius:5px; background:'+rang+'; color:#fff; padding:4px 13px; font-weight:700; font-size:12px; cursor:pointer;">'+label+'</button></form>';
     return f;
   }
@@ -55,7 +55,7 @@
     var f = e.target;
     if (f.classList && f.classList.contains('wk-sabab-f')){
       var s2 = f.querySelector('[name=reject_note]');
-      if (s2 && !s2.value.trim()){ e.preventDefault(); alert('Қайтариш сабабини ёзинг.'); s2.focus(); }
+      /* сабаб ихтиёрий (2026-11-27) */
     }
   });
   var yangiBloklar = [];   // admin qo'shgan yangi limit bloklari (saqlanmagan)
@@ -304,7 +304,7 @@
         return '<form method="post" action="'+WK_ACT_TMPL.replace('123456789', id)+'" class="wk-sabab-f" style="margin:0; display:inline-flex; gap:5px; align-items:center;">'+
           '<input type="hidden" name="csrfmiddlewaretoken" value="'+CSRF_T+'"><input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="orqaga">'+
           '<select name="target" style="height:34px; padding:0 6px; border:1px solid #D5D9E0; border-radius:6px; font-size:12px;">'+opts+'</select>'+
-          '<input type="text" name="reject_note" placeholder="сабаб..." style="width:140px;">'+
+          '<input type="text" name="reject_note" placeholder="сабаб (ихтиёрий)..." style="width:140px;">'+
           '<button type="submit" style="border:none; border-radius:8px; background:#B45309; color:#fff; padding:0 14px; height:34px; font-weight:700; font-size:12.5px; cursor:pointer;">↩ Орқага қайтариш</button></form>';
       }
       var tasdiq = HAFTA.filter(function(x){ return x.status === 'approved'; }).length;

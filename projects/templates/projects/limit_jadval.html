@@ -135,9 +135,9 @@
           {% if lim_holat.amal %}
             <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="{{ lim_holat.amal.oldinga.0 }}"><button type="submit" class="lj-ok">{{ lim_holat.amal.oldinga.1 }}</button></form>
             {% if lim_holat.amal.orqaga %}
-            <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}" onsubmit="var s=this.querySelector('[name=sabab]'); if(!s.value.trim()){ alert('Қайтариш сабабини ёзинг.'); s.focus(); return false; }">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="orqaga">
+            <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="orqaga">
               <select name="target">{% for tg in lim_holat.amal.orqaga %}<option value="{{ tg.0 }}">{{ tg.1 }}</option>{% endfor %}</select>
-              <input type="text" name="sabab" placeholder="сабаб..." style="width:150px;">
+              <input type="text" name="sabab" placeholder="сабаб (ихтиёрий)..." style="width:150px;">
               <button type="submit" class="lj-wrn">↩ Орқага қайтариш</button>
             </form>
             {% endif %}
