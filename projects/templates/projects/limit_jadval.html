@@ -184,8 +184,9 @@
     <div class="lj-tabs" id="ljTabs"></div>
     <div class="r">
       <label class="lh-search" id="lhSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="ljQidir" placeholder="Материал, иш ҳақи, масъул, бўлим, изоҳ…" aria-label="Жадвалдан излаш" autocomplete="off"><span id="ljQidirN" style="font-size:11.5px; color:#1f2937; white-space:nowrap;"></span><button type="button" class="cl" id="ljQidirCl" aria-label="Тозалаш">×</button></label>
+      <button type="button" class="lh-btn sm" id="btnSoralgan" aria-pressed="false" title="Фақат танланган ҳафтада СЎРАЛГАН қаторлар кўринади (Умумий, Бажарилган, Қолган, Ҳафталик устунлари билан). Қайта босилса — тўлиқ жадвал. Ҳисобга таъсир қилмайди."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Фақат сўралганлар</button>
       <button type="button" class="lh-btn sm" id="btnHisobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>Нарх тарихи</button>
-      <label class="lh-chopf" title="Белгиланган: чопда фақат танланган ҳафтада СЎРАЛГАН қаторлар чиқади. Олиб ташланса — тўлиқ жадвал."><input type="checkbox" id="chopFaqat" checked> Фақат сўралганлар</label>
+      <label class="lh-chopf" title="Белгиланган: чопда фақат танланган ҳафтада СЎРАЛГАН қаторлар чиқади. Олиб ташланса — тўлиқ жадвал."><input type="checkbox" id="chopFaqat" checked> Чопда: фақат сўралганлар</label>
       <button type="button" class="lh-btn sm" id="btnChop" title="Танланган ҳафта сўровини чоп этиш (тури ва ҳафталик изоҳи билан)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Чоп этиш</button>
       <button type="button" class="lh-btn sm" id="btnExcel" title="Excel: тўлиқ лимит (формулали) — танланган ҳафтада сўралган қаторлар очиқ, қолганлари ва эски ҳафталар яширин («+» билан очилади)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Эксел</button>
     </div>
@@ -214,6 +215,7 @@
 </div>
 <div class="lj-wrap" id="jadvalWrap">
   <div class="lj-toliq-bosh">Бу лимитда ҳали тўлиқ олинган (қолган = 0) қатор йўқ.</div>
+  <div class="lj-sor-bosh">Бу ҳафтада ҳали ҳеч бир қаторга миқдор ёзилмаган. Тўлиқ жадвални кўриш учун «Фақат сўралганлар» тугмасини қайта босинг.</div>
 <table class="lj" id="ljTbl">
   <thead><tr>
     <th class="g-main" rowspan="2" style="width:34px;">№</th>

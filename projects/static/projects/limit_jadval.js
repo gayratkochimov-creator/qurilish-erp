@@ -961,6 +961,20 @@
       var tR0 = 0; try { tR0 = parseInt(localStorage.getItem(tKey) || '0', 10) || 0; } catch(e){}
       tQoy(tR0);
     }
+    // «Фақат сўралганлар» — танланган ҳафтада сўралган қаторлар (ҳар объект/лимит учун эслаб қолинади)
+    var sBtn = document.getElementById('btnSoralgan'), sWrap = document.getElementById('jadvalWrap');
+    if (sBtn && sWrap){
+      var sKey = 'ljsoralgan_' + C.PK + '_' + C.LIM_RAQAM;
+      function sQoy(on){
+        sWrap.classList.toggle('sor-faqat', on);
+        sBtn.classList.toggle('on', on); sBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        try { localStorage.setItem(sKey, on ? '1' : '0'); } catch(e){}
+        nomKengayHammasi();
+      }
+      sBtn.onclick = function(){ sQoy(!sWrap.classList.contains('sor-faqat')); };
+      var sR0 = false; try { sR0 = localStorage.getItem(sKey) === '1'; } catch(e){}
+      sQoy(sR0);
+    }
     // «Жараён қандай ишлайди» — очиш/ёпиш
     var hBtn = document.getElementById('lhHelpBtn'), hBox = document.getElementById('lhHelp');
     if (hBtn && hBox) hBtn.onclick = function(){
@@ -1154,6 +1168,7 @@
     var sT=0,sF=0,sL=0,sW=0,nrk=0;
     var body = document.getElementById('ljBody');
     var toliqN = 0, lastToliq = false;
+    var sorN = 0, lastSor = false;   // «Фақат сўралганлар»: шу ҳафтада миқдори бор қаторлар
     var curBolim = '', sAv = 0;    // жорий блок ва унинг шу ҳафтадаги аванслари
     var pT=0,pF=0,pL=0,pW=0;       // асосий блок (блокчалар йиғиндиси)
     Array.prototype.forEach.call(body.rows, function(tr){
@@ -1184,7 +1199,7 @@
         }
         return;
       }
-      if (tr.classList.contains('split')){ tr.classList.toggle('toliq', lastToliq); return; }
+      if (tr.classList.contains('split')){ tr.classList.toggle('toliq', lastToliq); tr.classList.toggle('soralgan', lastSor); return; }
       if (tr.classList.contains('ish')){
         if (rowDel(tr)) return;
         var vol=rowVol(tr), price=rowPrice(tr), fs=pf(tr.dataset.fsum), fq=pf(tr.dataset.fqty);
@@ -1193,6 +1208,9 @@
         if (lastToliq) toliqN++;
         if (LIM_EDIT && tr.dataset.id){ var lx0 = limRow(tr); fq = pf(tr.dataset.wq) + (lx0.bq||0); fs = pf(tr.dataset.ws) + (lx0.bs||0); }
         var w = rowWeek(tr);
+        lastSor = w.q > 0.0001 || Math.abs(w.s) > 0.0001;
+        tr.classList.toggle('soralgan', lastSor);
+        if (lastSor) sorN++;
         // Жорий (таҳрирланаётган) ҳафта қиймати Бажарилганга ЖОНЛИ қўшилади
         var fqJ = fq + (edit ? w.q : 0), fsJ = fs + (edit ? w.s : 0);
         // Умумий тахрирланса — Сумма ва Қолган жонли янгиланади
@@ -1365,6 +1383,23 @@
         g.p.classList.toggle('toliq-yoq', yoq); if (g.s) g.s.classList.toggle('toliq-yoq', yoq);
       });
       var wrp = document.getElementById('jadvalWrap'); if (wrp) wrp.classList.toggle('toliq-nol', toliqN === 0);
+    })();
+    (function(){   // «Фақат сўралганлар»: сўралган қатори (ёки аванси) йўқ блок сарлавҳаси ва якуни ҳам яширилади
+      var blk = [], bor = false;
+      function yop(){ blk.forEach(function(t){ t.classList.toggle('sor-yoq', !bor); }); blk = []; bor = false; }
+      Array.prototype.forEach.call(body.rows, function(tr){
+        if (tr.classList.contains('block')){ yop(); blk.push(tr); return; }
+        if (tr.classList.contains('subtotal')){ blk.push(tr); return; }
+        if (tr.classList.contains('ish') && tr.classList.contains('soralgan') && !rowDel(tr)) bor = true;
+        if (tr.classList.contains('avans') && ((tr._av||{}).sum||0) > 0) bor = true;
+      });
+      yop();
+      otaGuruhlar().forEach(function(g){
+        var yoq = !g.bloklar.some(function(b){ return !b.classList.contains('sor-yoq'); });
+        g.p.classList.toggle('sor-yoq', yoq); if (g.s) g.s.classList.toggle('sor-yoq', yoq);
+      });
+      var wrp = document.getElementById('jadvalWrap');
+      if (wrp) wrp.classList.toggle('sor-nol', sorN === 0 && !extralar.length);
     })();
     setT(document.getElementById('gTotal'), fmt(gT));
     setT(document.getElementById('gFsum'), fmt(gF));
