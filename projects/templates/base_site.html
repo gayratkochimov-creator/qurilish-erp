@@ -106,6 +106,9 @@
       .userbox { justify-content:center; } .main { margin-left:64px; }
       .navbar .search, .sidebar .siluet, .navbar .tchip { display:none; }
     }
+    /* Сон катакларидаги ↑↓ стрелкалар ёзишга халақт беради — ҳамма жойда яширилган (2026-11-28) */
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    input[type=number] { -moz-appearance:textfield; appearance:textfield; }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
