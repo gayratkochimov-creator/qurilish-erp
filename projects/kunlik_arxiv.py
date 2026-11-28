@@ -6,6 +6,10 @@ fon oqimida (threadda) admin chatiga yuboriladi:
   1) Baza zaxirasi (db.sqlite3 nusxasi)
   2) Hisobotlar ZIP — har obyekt: UMUMIY LIMIT ICHI (tarkibi) +
      HAFTALIK SO'ROVLAR + ombor qoldig'i
+  3) HAR FIRMA va HAR OBYEKT limit Excel'i — saytdagi «Эксел» tugmasi bilan bir xil
+
+Aniq 00:00 da: `python manage.py kunlik_arxiv` — PythonAnywhere «Tasks» (UTC 19:00 = Toshkent 00:00)
+yoki tashqi ping (cron-job.org) 00:00 da saytni ochadi -> ish vaqtidan tashqari -> darhol yuboriladi.
 
 Oxirgi yuborilgan sana BASE_DIR/.kunlik_arxiv.txt da saqlanadi.
 Lokal (DEBUG) rejimda ishlamaydi — faqat serverda.
@@ -91,6 +95,46 @@ def disk_holati():
     return {"used_mb": used_mb, "quota_mb": quota, "pct": pct, "free_mb": free_mb, "matn": matn, "ogoh": pct >= 80}
 
 
+def obyekt_exceller():
+    """Кунлик архив учун ҲАР ФИРМА ва ҲАР ОБЪЕКТ лимит Excel'и — сайтдаги «Эксел» тугмаси билан
+    АЙНАН бир хил файл (lim_excel_fayl). Қайтаради: [(firma_nomi, [(Project, bytes, fayl_nomi), ...]), ...]
+    Лимити ҳам, ҳафталиги ҳам йўқ (бўш) объектлар ўтказиб юборилади."""
+    from projects.models import Project
+    from projects.views import lim_excel_fayl
+    guruh = {}
+    for p in Project.objects.select_related("firma").order_by("code"):
+        lim = p.joriy_limit(yarat=False)
+        if lim is None or not (lim.items.exists() or p.weekly_requests.filter(limit=lim).exists()):
+            continue
+        data, fn, _ = lim_excel_fayl(p, lim)
+        firma = p.firma.name if p.firma_id else "Фирмасиз"
+        guruh.setdefault(firma, []).append((p, data, fn))
+    return sorted(guruh.items(), key=lambda x: x[0].lower())
+
+
+def _exceller_yubor(token, chatlar, now):
+    """Ҳар фирма: сарлавҳа хабари + ҳар объект Excel'и алоҳида ҳужжат бўлиб (2026-11-28)."""
+    import time as _t
+
+    from projects.auth2fa import _log_xato
+    from projects.management.commands.telegram_backup import _api
+    for firma, obyektlar in obyekt_exceller():
+        for chat in chatlar:
+            try:
+                _api(token, "sendMessage", fields={"chat_id": chat, "text": (
+                    f"🏢 {firma} — {len(obyektlar)} та объект\n📊 Лимит жадвали (Excel) · {now}")})
+            except Exception as e:
+                _log_xato("kunlik_arxiv_excel", f"{firma}: {e}")
+            for p, data, fn in obyektlar:
+                try:
+                    _api(token, "sendDocument",
+                         fields={"chat_id": chat, "caption": f"🏢 {firma}\n📍 {p.code} · {p.name}\n{now}"},
+                         files={"document": (fn, data)})
+                except Exception as e:
+                    _log_xato("kunlik_arxiv_excel", f"{p.code}: {e}")
+                _t.sleep(1.2)   # Telegram чеклови: бир чатга дақиқасига ~20 хабар
+
+
 def kunlik_yubor():
     """Fonda: baza zaxirasi + hisobotlar ZIP -> admin (arxiv) chatiga. Xabarda server diski ham."""
     import os
@@ -145,6 +189,11 @@ def kunlik_yubor():
                      files={"document": (f"hisobotlar_{stamp}.zip", z)})
         except Exception as e:
             _log_xato("kunlik_arxiv_zip", str(e))
+        # 2b) Har firma va har obyekt limit Excel'i — «Эксел» tugmasidagidek (2026-11-28)
+        try:
+            _exceller_yubor(token, chatlar, now)
+        except Exception as e:
+            _log_xato("kunlik_arxiv_excel", str(e))
         # 3) Disk to'lib borayotgan bo'lsa — alohida ogohlantirish
         try:
             if disk.get("ogoh"):

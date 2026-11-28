@@ -5819,7 +5819,21 @@ def limit_jadval_export(request, pk):
     p = get_object_or_404(Project, pk=pk)
     _firma_yoki_403(request, p)
     lim = _lj_joriy(p, request)
+    data, fn, zaxira = lim_excel_fayl(p, lim, request.GET.get("hafta") or "",
+                                      request.GET.get("haftasiz") == "1")
+    resp = HttpResponse(
+        data,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    from urllib.parse import quote as _q
+    resp["Content-Disposition"] = (
+        f'attachment; filename="{zaxira}"; ' + f"filename*=UTF-8''{_q(fn)}")
+    return resp
 
+
+def lim_excel_fayl(p, lim, hid="", haftasiz=False):
+    """«Эксел» тугмасидаги файл: (bytes, кирилча ном, лотинча захира ном).
+    Сайтдаги юклаш ҳам, кунлик архив боти ҳам ШУ функцияни ишлатади — иккаласи бир хил (2026-11-28)."""
     import openpyxl
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter as _L
@@ -5829,7 +5843,7 @@ def limit_jadval_export(request, pk):
     # --- BARCHA haftalar (saytdagidek); tanlangani ochiq, qolganlari YASHIRIN ---
     haftalar = list(WeeklyRequest.objects.filter(limit=lim)
                     .order_by("week_start", "id"))
-    hid = request.GET.get("hafta") or ""
+    hid = str(hid or "")
     vis_id = int(hid) if hid.isdigit() else None
     if haftalar:
         if vis_id not in {w.pk for w in haftalar}:
@@ -5861,7 +5875,7 @@ def limit_jadval_export(request, pk):
     # 2026-11-18, foydalanuvchi talabi: «ўша ҳафтага сўралган материаллар қатори кўринсин, қолганлари
     # скритда турсин». Hafta bo'sh yoki haftasiz=1 (saqlanmagan yangi hafta) — hamma qator ochiq.
     vi = len(haftalar) - 1 if hafta is not None else None
-    sorov_rejim = (vi is not None and request.GET.get("haftasiz") != "1"
+    sorov_rejim = (vi is not None and not haftasiz
                    and (any(v[0] > 0 or v[1] > 0 for v in hmaps[vi].values())
                         or any(havans[vi].values())))
     yashir = set()
@@ -6220,13 +6234,8 @@ def limit_jadval_export(request, pk):
     import io as _io
     buf = _io.BytesIO()
     xl_saqla(wb, buf)
-    resp = HttpResponse(
-        buf.getvalue(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
     # Fayl nomi: Лимит_<obyekt nomi>_<hafta sanasi>.xlsx (kirillcha nom RFC 5987)
     import re as _re
-    from urllib.parse import quote as _q
     sana = ""
     ox = hafta or (WeeklyRequest.objects.filter(limit=lim)
                    .order_by("-week_start", "-id").first())
@@ -6236,9 +6245,7 @@ def limit_jadval_export(request, pk):
     toza = "_".join(toza.split())
     fn = f"Лимит_{toza}{sana}.xlsx"
     zaxira = f"limit_{p.code}{sana}.xlsx".replace(" ", "_")
-    resp["Content-Disposition"] = (
-        f'attachment; filename="{zaxira}"; ' + f"filename*=UTF-8''{_q(fn)}")
-    return resp
+    return buf.getvalue(), fn, zaxira
 
 
 @login_required
