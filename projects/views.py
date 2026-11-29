@@ -552,16 +552,20 @@ def dashboard(request):
     tas_lim, tas_wk, tas_lim2, tas_wk2 = [], [], [], []
     tas_lim_s, tas_lim_p2, tas_lim_pr = [], [], []
     tas_wk_s, tas_wk_p2, tas_wk_pr = [], [], []
-    if _prv or _adm:
-        tas_lim_pr, tas_wk_pr = _tasdiqlar_data("prov", user=request.user)
-    if _dir:
-        tas_lim, tas_wk = _tasdiqlar_data("dir", user=request.user)
-    if _adm:
-        tas_lim2, tas_wk2 = _tasdiqlar_data("adm", user=request.user)
-    if _snb or _adm:
-        tas_lim_s, tas_wk_s = _tasdiqlar_data("snab", user=request.user)
-    if _pto_f:
-        tas_lim_p2, tas_wk_p2 = _tasdiqlar_data("pto2", user=request.user)
+    # TEZLIK (2026-11-29): barcha kerakli bosqichlar BITTA chaqiruvda, keyin holat bo'yicha ajratiladi
+    _kerak = ([("prov")] if (_prv or _adm) else []) + (["dir"] if _dir else []) + (["adm"] if _adm else [])         + (["snab"] if (_snb or _adm) else []) + (["pto2"] if _pto_f else [])
+    _tl, _tw = _tasdiqlar_data(_kerak, user=request.user) if _kerak else ([], [])
+
+    def _ajrat(st):
+        if st not in _kerak:
+            return [], []
+        ws = "submitted" if st == "adm" else st
+        return ([x for x in _tl if x["obj"].status == st], [x for x in _tw if x["obj"].status == ws])
+    tas_lim_pr, tas_wk_pr = _ajrat("prov")
+    tas_lim, tas_wk = _ajrat("dir")
+    tas_lim2, tas_wk2 = _ajrat("adm")
+    tas_lim_s, tas_wk_s = _ajrat("snab")
+    tas_lim_p2, tas_wk_p2 = _ajrat("pto2")
     # Grafik tasdiqlash navbatlari (limit zanjiriga o'xshash)
     from .models import GrafikTasdiq
     graf_dir, graf_adm = [], []
@@ -1047,7 +1051,25 @@ def haftalik_tarix(request):
     rows = []
     t_jami = Decimal("0")
     lim_cache, fakt_cache = {}, {}
-    for w in qs[:200]:
+    ws_ = list(qs[:200])
+    # TEZLIK (2026-11-29): har limit uchun 2 ta so'rov o'rniga — barcha limitlar qatorlari va
+    # tasdiqlangan (bajarilgan) qatorlari 2 ta so'rovda oldindan keshga
+    _lids = {w.limit_id for w in ws_ if w.limit_id}
+    if _lids:
+        for lid in _lids:
+            lim_cache[lid], fakt_cache[lid] = {}, {}
+        for li in LimitItem.objects.filter(limit_id__in=_lids).order_by("id"):
+            d = lim_cache[li.limit_id].setdefault(_lj_key(li.name, li.bolim, li.kind),
+                                                  {"qty": Decimal("0"), "sum": Decimal("0"), "price": li.unit_price})
+            d["qty"] += li.quantity - (li.boshlangich_qty or 0)
+            d["sum"] += li.total
+        for lid, nm, bo, kd, q, pr in (WeeklyRequestItem.objects
+                                       .filter(request__limit_id__in=_lids, request__status="approved")
+                                       .values_list("request__limit_id", "name", "bolim", "kind", "quantity", "unit_price")):
+            d = fakt_cache[lid].setdefault(_lj_key(nm, bo, kd), {"qty": Decimal("0"), "sum": Decimal("0")})
+            d["qty"] += q
+            d["sum"] += (q * pr).quantize(Decimal("0.01"))
+    for w in ws_:
         s = {k: Decimal("0") for k in KINDS}
         cnt = 0
         for it in w.items.all():
@@ -1342,15 +1364,35 @@ def _tasdiqlar_data(status="dir", user=None):
     """Tasdiqlash markazi ma'lumoti: limit o'zgarishlari + haftalik so'rovlar.
     status='dir' — direktor navbati; status='adm' (limit) / 'submitted' (haftalik) — admin navbati.
     user berilsa — faqat o'sha foydalanuvchi firmasidagi so'rovlar (admin=hammasi)."""
-    wk_status = "submitted" if status == "adm" else status
+    # status — bitta holat yoki holatlar ro'yxati (dashboard hammasini BITTA chaqiruvda oladi, 2026-11-29)
+    _sts = [status] if isinstance(status, str) else list(status)
+    _wk_sts = ["submitted" if x == "adm" else x for x in _sts]
     _proj_qs = visible_projects(user) if user is not None else None
-    lreqs = LimitChangeRequest.objects.filter(status=status)
+    lreqs = LimitChangeRequest.objects.filter(status__in=_sts)
     if _proj_qs is not None:
         lreqs = lreqs.filter(project__in=_proj_qs)
     lreqs = (lreqs.select_related("project", "project__firma", "limit", "requested_by", "director_by",
-                                  "snab_by", "pto2_by", "prov_by", "decided_by")
+                                  "snab_by", "pto2_by", "prov_by", "decided_by", "edited_by")
              .prefetch_related("proposed_items", "limit__items").order_by("-created_at"))
     LI_CLS = {"material": "mat", "labor": "lab", "machinery": "mach", "other": "oth", "avans": "av"}
+    wreqs = WeeklyRequest.objects.filter(status__in=_wk_sts)
+    if _proj_qs is not None:
+        wreqs = wreqs.filter(project__in=_proj_qs)
+    wreqs = list(wreqs.select_related("project", "project__firma", "limit", "created_by", "director_by",
+                                      "snab_by", "pto2_by", "prov_by", "approved_by", "edited_by")
+                 .prefetch_related("items", "limit__items").order_by("-week_start"))
+    lreqs = list(lreqs)
+    # TEZLIK (2026-11-29): har karta uchun alohida so'rov o'rniga — barcha limitlarning
+    # tasdiqlangan (bajarilgan) qatorlari BITTA so'rovda: {limit_id: {kalit: {qty, sum}}}
+    fakt_lim = {}
+    _lids = {x.limit_id for x in lreqs} | {x.limit_id for x in wreqs}
+    if _lids:
+        for lid, nm, bo, kd, q, pr in (WeeklyRequestItem.objects
+                                       .filter(request__limit_id__in=_lids, request__status="approved")
+                                       .values_list("request__limit_id", "name", "bolim", "kind", "quantity", "unit_price")):
+            d = fakt_lim.setdefault(lid, {}).setdefault(_lj_key(nm, bo, kd), {"qty": Decimal("0"), "sum": Decimal("0")})
+            d["qty"] += q
+            d["sum"] += (q * pr).quantize(Decimal("0.01"))   # WeeklyRequestItem.total bilan bir xil
     lim_list = []
     for r in lreqs:
         # Joriy tarkib bilan solishtirish — tasdiqlashdagi juftlash bilan BIR XIL tartibda,
@@ -1384,13 +1426,7 @@ def _tasdiqlar_data(status="dir", user=None):
                 "_qty": it.quantity, "_price": it.unit_price, "_sum": it.total,
             })
         # Limit jadvali ko'rinishi: TAKLIF (umumiy) | BAJARILGAN | QOLGAN, bo'limlab
-        lfakt = {}
-        for fi in WeeklyRequestItem.objects.filter(request__limit=r.limit,
-                                                   request__status="approved"):
-            k = _lj_key(fi.name, fi.bolim, fi.kind)
-            d = lfakt.setdefault(k, {"qty": Decimal("0"), "sum": Decimal("0")})
-            d["qty"] += fi.quantity
-            d["sum"] += fi.total
+        lfakt = fakt_lim.get(r.limit_id, {})
         lkor = set()
         for it_ in items:
             k = _lj_key(it_["name"], it_["bolim"], it_["kind"])
@@ -1438,12 +1474,6 @@ def _tasdiqlar_data(status="dir", user=None):
             "u_jami_str": _money(lu_j), "f_jami_str": _money(lf_j),
             "q_jami_str": _money(lu_j - lf_j),
         })
-    wreqs = WeeklyRequest.objects.filter(status=wk_status)
-    if _proj_qs is not None:
-        wreqs = wreqs.filter(project__in=_proj_qs)
-    wreqs = (wreqs.select_related("project", "project__firma", "limit", "created_by", "director_by",
-                                  "snab_by", "pto2_by", "prov_by", "approved_by")
-             .prefetch_related("items", "limit__items").order_by("-week_start"))
     wk_list = []
     for w in wreqs:
         # Qatorlar — umumiy limit tarkibi bilan solishtiriladi.
@@ -1460,13 +1490,7 @@ def _tasdiqlar_data(status="dir", user=None):
                                        "price": li.unit_price})
             d["qty"] += li.quantity - (li.boshlangich_qty or 0)
             d["sum"] += li.total
-        fakt_key = {}
-        for fi in WeeklyRequestItem.objects.filter(request__limit=w.limit,
-                                                   request__status="approved"):
-            k = _lj_key(fi.name, fi.bolim, fi.kind)
-            d = fakt_key.setdefault(k, {"qty": Decimal("0"), "sum": Decimal("0")})
-            d["qty"] += fi.quantity
-            d["sum"] += fi.total
+        fakt_key = fakt_lim.get(w.limit_id, {})
         witems = []
         kor_key = set()
         narx_farq, narx_soni = Decimal("0"), 0   # so'rov bo'yicha narx farqi jami
