@@ -26,9 +26,11 @@ def _fayl():
     return settings.BASE_DIR / ".kunlik_arxiv.txt"
 
 
-def _oxirgi_sana():
+def _oxirgi_sana(yangila=False):
+    """yangila=True — faylдан қайта ўқийди: бир неча web ishchi (pullik tarif) ва Tasks
+    (manage.py kunlik_arxiv) сана ёзган бўлса, эски кеш туфайли архив ИККИ марта кетмасин (2026-11-29)."""
     global _BELGI
-    if _BELGI is not None:
+    if _BELGI is not None and not yangila:
         return _BELGI
     try:
         _BELGI = _fayl().read_text().strip()
@@ -230,7 +232,7 @@ def _kutib_yubor(bugun):
             if not (ISH_BOSHI <= now.hour < ISH_OXIRI):
                 break
             _t.sleep(60)
-        if _oxirgi_sana() == bugun:                    # boshqa oqim allaqachon yubordi
+        if _oxirgi_sana(yangila=True) == bugun:        # boshqa oqim / Tasks allaqachon yubordi
             return
         _saqla(bugun)
         kunlik_yubor()
@@ -249,7 +251,7 @@ class KunlikArxivMiddleware:
         if not settings.DEBUG:  # faqat serverda (lokal sinovda emas)
             now = timezone.localtime()
             bugun = now.strftime("%Y-%m-%d")
-            if _oxirgi_sana() != bugun and not _KUTMOQDA:
+            if _oxirgi_sana() != bugun and _oxirgi_sana(yangila=True) != bugun and not _KUTMOQDA:
                 if ISH_BOSHI <= now.hour < ISH_OXIRI:
                     _KUTMOQDA = True
                     threading.Thread(target=_kutib_yubor, args=(bugun,), daemon=True).start()
