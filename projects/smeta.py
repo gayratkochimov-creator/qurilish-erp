@@ -34,6 +34,7 @@ KALIT = {
 }
 JAMI = ("блок якуни", "жами", "итого", "всего", "jami", "blok yakuni")
 MAX_QATOR = 6000
+BLOKCHA_BELGI = ("↳", ">", "-", "–", "—", "»")   # bo'lim sarlavhasi shu belgi bilan boshlansa — blokcha
 MAX_HAJM = 8 * 1024 * 1024
 
 
@@ -158,8 +159,10 @@ def smeta_oqi(fayl, sukut_tur="material"):
             m = re.split(r"\s*·\s*Масъул:\s*", nom, maxsplit=1)
             sarl = m[0].strip()
             masul = m[1].strip()[:120] if len(m) > 1 else ""
-            if sarl.startswith("↳"):
-                bolim = (f"{ota} › {sarl.lstrip('↳ ').strip()}" if ota else sarl.lstrip("↳ ").strip())[:200]
+            if sarl.startswith(BLOKCHA_BELGI):
+                # blokcha: «↳ Номи» — klaviaturada oson: «> Номи» yoki «- Номи» ham (2026-11-30)
+                ich = sarl.lstrip("".join(BLOKCHA_BELGI) + " ").strip()
+                bolim = (f"{ota} › {ich}" if ota else ich)[:200]
             else:
                 ota = bolim = sarl[:200]
             continue
@@ -420,7 +423,7 @@ def qolip_wb():
     ws["A2"] = "Объект:"
     ws["A2"].font = Font(name=SH, size=14, bold=True)
     ws.merge_cells("A3:H3")
-    ws["A3"] = ("Сариқ қатор — БЛОК (номи «Иш тури» устунида, масъул: « · Масъул: Исм»); «↳ ...» — блокча. "
+    ws["A3"] = ("Сариқ қатор — БЛОК (номи «Иш тури» устунида, масъул: « · Масъул: Исм»); «> ...» (ёки «↳») — блокча. "
                 "Нархи бўш бўлса ҳам бўлади (снабжения нархлайди). «Сумма» ўзи ҳисобланади. "
                 "Намуна қаторлари ўрнига ўзингизникини ёзинг.")
     ws["A3"].font = Font(name=SH, size=14, italic=True, color="6B7280")
@@ -441,7 +444,7 @@ def qolip_wb():
         ("ish", "Қўл билан грунт қазиш", "Иш ҳақи", "м3", 80, 25000, ""),
         ("yakun",),
         ("blok", "2-блок. Пардоз ишлари"),
-        ("blok", "↳ Ички пардоз (2-қават)"),
+        ("blok", "> Ички пардоз (2-қават)"),
         ("ish", "Шпатлёвка", "Материал", "кг", 500, None, "нархини снабжения қўяди"),
         ("ish", "Девор бўяш", "Иш ҳақи", "м2", 900, 18000, ""),
         ("yakun",),
@@ -466,7 +469,7 @@ def qolip_wb():
                 x.alignment = Alignment(vertical="top", wrap_text=(c in (2, 8)),
                                         horizontal="center" if c in (1, 3, 4) else None)
                 if c in (5, 6, 7):
-                    x.number_format = "#,##0.###" if c == 5 else "#,##0"
+                    x.number_format = "General" if c == 5 else "#,##0"   # «1 200,» kabi ortiqcha vergul chiqmasin
         else:
             ws.cell(r, 2, "Блок якуни:").font = Font(name=SH, size=14, bold=True)
             x = ws.cell(r, 7, f"=SUM(G{yak_bosh}:G{r - 1})")
@@ -502,7 +505,8 @@ def qolip_wb():
         ("ҚОЛИПНИ ҚАНДАЙ ТЎЛДИРИШ", True),
         ("1. «Лимит» варағида ишлайсиз. Намуна қаторлари ўрнига ўзингизникини ёзинг (сарлавҳа қаторини ўзгартирманг).", False),
         ("2. БЛОК: «Иш тури» устунига блок номини ёзинг, Объём ва Нархи бўш қолсин. Масъул: «1-блок · Масъул: Исм».", False),
-        ("3. БЛОКЧА: блок ичида «↳ Номи» деб ёзинг (масалан «↳ Ички пардоз»).", False),
+        ("3. БЛОКЧА: блок ичида номи олдига «>» белгисини қўйинг: «> Ички пардоз» («↳» ёки «-» ҳам бўлади). "
+         "Блокча ўзидан олдинги БЛОКка тегишли бўлади. Янги блок — белгисиз ёзилган сариқ қатор.", False),
         ("4. ҚАТОР: Иш тури, Тури (рўйхатдан), Бирл., Объём — шарт. Нархи — ихтиёрий (бўш бўлса снабжения нархлайди).", False),
         ("5. Тури: Материал / Иш ҳақи / Машина части / Кўзда тутилмаган. Бўш бўлса — юклашда танланган тур.", False),
         ("6. «Блок якуни» ва «ЖАМИ» қаторлари фақат кўриш учун — дастур уларни ўқимайди.", False),
