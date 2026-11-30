@@ -6234,7 +6234,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False):
         ws["A3"].font = Font(name=AR, bold=True, size=12, color="5B21B6")
 
     # Kengliklar (Times New Roman 14): ЖАМИ sig'ishi uchun summa 22, nom 55 (wrap), «Тури» to'liq so'z
-    kengliklar = [6, 55, 22, 30, 10, 14, 17, 22, 14, 22, 14, 22] + \
+    kengliklar = [6, 55, 22, 40, 10, 14, 17, 22, 14, 22, 14, 22] + \
         [10, 14, 17, 22, 36] * len(haftalar)
     for i, w_ in enumerate(kengliklar, start=1):
         ws.column_dimensions[_L(i)].width = w_

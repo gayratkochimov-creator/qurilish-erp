@@ -70,6 +70,17 @@
   .wi-tgl { border:1px solid #d3b8e0; background:#fff; color:#813d9c; border-radius:4px; padding:1px 6px; cursor:pointer; font-size:11px; flex:none; align-self:center; }
   .wi-tgl:hover { background:#813d9c; color:#fff; }
   .wi-tgl.has { background:#fde68a; border-color:#f59e0b; color:#92400e; }
+  /* Изоҳ устуни ✎ орқасида (2026-11-30): майдон/матн катак УСТИДА очилади, устун тор қолади */
+  td.iz-td { position:relative; text-align:center; vertical-align:middle; }
+  td.iz-td .iz-pop { position:absolute; left:2px; top:2px; width:300px; z-index:30; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.22); text-align:left; }
+  td.iz-td .iz-txt { display:none; position:absolute; left:2px; top:26px; width:300px; z-index:30; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:6px 8px; text-align:left; white-space:pre-wrap; font-size:12.5px; color:#1f2937; box-shadow:0 6px 18px rgba(15,23,42,.18); }
+  td.iz-td.ochiq .iz-txt { display:block; }
+  .iz-hafta { margin-top:4px; padding-top:3px; border-top:1px dashed #d3b8e0; color:#5c2a73; }
+  .iz-tgl:disabled { opacity:.5; cursor:default; }
+  /* Чоп: изоҳ тўлиқ матн, устун кенг */
+  body.chop-faol #thIzoh { width:auto !important; min-width:220px !important; }
+  body.chop-faol td.iz-td { text-align:left; }
+  body.chop-faol td.iz-td .iz-txt { display:block !important; position:static !important; width:auto !important; box-shadow:none !important; border:0 !important; background:none !important; padding:0 !important; }
   /* Tur chipi — yozib bo'lingach jadvalda KO'RINMAYDI; qator ustiga borilganda
      chiqadi, bosilsa select qayta ochiladi */
   .k-chip { display:none; font-size:10.5px; font-weight:700; border-radius:999px; padding:0 9px; cursor:pointer; border:1px solid transparent; line-height:16px; position:absolute; right:6px; top:50%; transform:translateY(-50%); box-shadow:0 1px 3px rgba(0,0,0,.12); }

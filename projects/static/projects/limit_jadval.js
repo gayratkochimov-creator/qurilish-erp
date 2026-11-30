@@ -120,7 +120,7 @@
     if (!btn || !ta) return;
     var bor = !!(ta.value||'').trim();
     btn.classList.toggle('has', bor);
-    btn.title = bor ? ('Изоҳ: '+ta.value.trim()+' (очиш/ёпиш)') : 'Ҳафталикка изоҳ ёзиш';
+    btn.title = bor ? ('Изоҳ: '+ta.value.trim()+' (очиш/ёпиш)') : (btn.classList.contains('iz-tgl') ? 'Изоҳ ёзиш' : 'Ҳафталикка изоҳ ёзиш');
   }
   function wiUla(btn, ta){
     if (!btn || !ta) return;
@@ -510,7 +510,12 @@
         wp.textContent = items.length ? fmt(items[0].price) : '';
         ws.textContent = items.length ? fmt(items[0].sum) : '';
         am.textContent = '';
-        iz.textContent = items.length && items[0].izoh ? items[0].izoh : (tr.dataset.izoh||'');
+        // Umumiy izoh doim ko'rinadi; haftalik izoh farqli bo'lsa — ostida alohida (2026-11-30)
+        iz.textContent = tr.dataset.izoh || '';
+        var hz0 = items.length && items[0].izoh ? items[0].izoh : '';
+        if (hz0 && hz0 !== (tr.dataset.izoh||'')){
+          var hzd = document.createElement('div'); hzd.className = 'iz-hafta'; hzd.textContent = 'Ҳафталик: ' + hz0; iz.appendChild(hzd);
+        }
         if (items.length>1){
           bolaklar[key] = items.slice(1).map(function(x){ return { qty:x.qty, price:x.price, izoh:x.izoh }; });
           chizBolaklar(tr, key, false);
@@ -1180,8 +1185,46 @@
   function hisoblaKechik(ms){ clearTimeout(hisoblaT); hisoblaT = setTimeout(function(){ hisoblaT = null; hisobla(); }, ms || 120); }
   function matnMaydonmi(k){ return k === 'name' || k === 'izoh' || k === 'unit' || k === 'wi' || k === 'masul' || k === 'bolim'; }
   function setT(el, v){ if (el && el.textContent !== v) el.textContent = v; }   // DOM o'zgarmasa yozmaydi (observer yuki kam)
+  // ИЗОҲ УСТУНИ ✎ ТУГМАСИ ОРҚАСИДА (2026-11-30, фойдаланувчи): ҳафталик изоҳ каби — жадвал ихчам,
+  // «Иш тури» кенг. Ёзиладиган майдон ✎ босилганда катак устида очилади; матн — ✎ босилганда кўринади.
+  // Чоп ва Excelда изоҳлар ТЎЛИҚ матн бўлиб чиқади. Ҳамма қатор турлари (оддий, таклиф, лимитда йўқ,
+  // аванс, бўлак) учун битта жой — 3-катак.
+  function izohUstun(){
+    ['ljBody', 'yangiBody', 'boshqaBody'].forEach(function(id){
+      var tb = document.getElementById(id); if (!tb) return;
+      Array.prototype.forEach.call(tb.rows, function(tr){
+        if (tr.cells.length < 10) return;                 // блок сарлавҳаси / якун
+        var td = tr.cells[2];
+        if (!td || td.querySelector(':scope > .iz-tgl')) return;
+        td.classList.add('iz-td');
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'wi-tgl iz-tgl'; btn.textContent = '✎';
+        var f = td.querySelector('textarea.tx, input.tx');
+        if (f){
+          f.classList.add('iz-pop');
+          td.insertBefore(btn, td.firstChild);
+          if (f.disabled){ btn.disabled = true; }
+          wiUla(btn, f);
+          btn.title = (f.value||'').trim() ? ('Изоҳ: ' + f.value.trim()) : 'Изоҳ ёзиш';
+          return;
+        }
+        var matn = (td.textContent || '').trim();
+        if (!matn){ td.textContent = ''; return; }
+        var box = document.createElement('div'); box.className = 'iz-txt';
+        while (td.firstChild) box.appendChild(td.firstChild);
+        btn.classList.add('has'); btn.title = 'Изоҳ: ' + matn;
+        btn.onclick = function(e){ e.stopPropagation(); td.classList.toggle('ochiq'); };
+        td.appendChild(btn); td.appendChild(box);
+      });
+    });
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('.iz-td')) return;
+    document.querySelectorAll('.iz-td.ochiq').forEach(function(t){ t.classList.remove('ochiq'); });
+  });
   function hisobla(){
     sarlKengayHammasi();   // qayta chizilgan blok sarlavhalari ham nomiga qarab kengaysin
+    izohUstun();
     if (hisoblaT){ clearTimeout(hisoblaT); hisoblaT = null; }
     var errs = [];
     var warns = [];
@@ -1894,7 +1937,7 @@
     // Матнли катаклар: input/textarea ўрнига тўлиқ матн (чопда кесилиб қолмасин)
     document.querySelectorAll('#ljTbl input.wkin.tx, #ljTbl textarea.wkin.tx').forEach(function(el){
       if (el.classList.contains('in-i') || el.classList.contains('yb-wi')) { el.classList.add('chop-yashir'); return; }
-      if (el.offsetParent === null) return;          // яширин майдон
+      if (el.offsetParent === null && !el.classList.contains('iz-pop')) return;   // яширин майдон (изоҳ — чопда кўринади)
       var sp = document.createElement('span'); sp.className = 'chop-val'; sp.textContent = el.value || '';
       el.parentNode.insertBefore(sp, el.nextSibling); el.classList.add('chop-yashir');
     });
@@ -1905,7 +1948,7 @@
       if (edit){ var ta = tr.querySelector('.in-i'); matn = ta ? (ta.value||'').trim() : ''; }
       else { var its = (h && h.items[tr.dataset.key]) || []; matn = its.length ? (its[0].izoh||'').trim() : ''; }
       var iz = tr.querySelector('.c-izoh');
-      if (!matn || !iz) return;
+      if (!matn || !iz || iz.querySelector('.iz-hafta')) return;   // ҳафталик изоҳ аллақачон устунда
       var ta2 = iz.querySelector('textarea');
       var mavjud = (ta2 ? ta2.value : iz.textContent).trim();
       if (mavjud === matn) return;                   // ёпиқ ҳафтада изоҳ устунида шундоқ ҳам турибди
