@@ -403,7 +403,7 @@ QOLIP_TURLAR = ("Материал", "Иш ҳақи", "Машина части", 
 
 def qolip_wb():
     """Dasturga MOS Excel qolipi (2026-11-30): «📥 Смета юклаш» shu faylni to'g'ridan o'qiydi.
-    Ustunlar: № | Иш тури | Тури | Бирл. | Объём | Нархи | Сумма (formula) | Изоҳ.
+    Shrift: Times New Roman 14 (foydalanuvchi talabi). Ustunlar: № | Иш тури | Тури | Бирл. | Объём | Нархи | Сумма (formula) | Изоҳ.
     Sariq qator — blok (« · Масъул: » bilan), «↳ ...» — blokcha; «Блок якуни / ЖАМИ» o'qilmaydi."""
     import openpyxl
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -416,21 +416,21 @@ def qolip_wb():
     ws.title = "Лимит"
     ws.merge_cells("A1:H1")
     ws["A1"] = "УМУМИЙ ЛИМИТ — СМЕТА ҚОЛИПИ"
-    ws["A1"].font = Font(name=SH, size=16, bold=True)
+    ws["A1"].font = Font(name=SH, size=14, bold=True)
     ws["A2"] = "Объект:"
-    ws["A2"].font = Font(name=SH, size=12, bold=True)
+    ws["A2"].font = Font(name=SH, size=14, bold=True)
     ws.merge_cells("A3:H3")
     ws["A3"] = ("Сариқ қатор — БЛОК (номи «Иш тури» устунида, масъул: « · Масъул: Исм»); «↳ ...» — блокча. "
                 "Нархи бўш бўлса ҳам бўлади (снабжения нархлайди). «Сумма» ўзи ҳисобланади. "
                 "Намуна қаторлари ўрнига ўзингизникини ёзинг.")
-    ws["A3"].font = Font(name=SH, size=10, italic=True, color="6B7280")
+    ws["A3"].font = Font(name=SH, size=14, italic=True, color="6B7280")
     ws["A3"].alignment = Alignment(wrap_text=True, vertical="top")
-    ws.row_dimensions[3].height = 30
+    ws.row_dimensions[3].height = 40
     sarl = ["№", "Иш тури", "Тури", "Бирл.", "Объём", "Нархи", "Сумма", "Изоҳ"]
     H = 4
     for c, t in enumerate(sarl, start=1):
         x = ws.cell(H, c, t)
-        x.font = Font(name=SH, size=12, bold=True, color="FFFFFF")
+        x.font = Font(name=SH, size=14, bold=True, color="FFFFFF")
         x.fill = PatternFill("solid", fgColor="1E3A8A")
         x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         x.border = chegara
@@ -450,7 +450,7 @@ def qolip_wb():
     sariq = PatternFill("solid", fgColor="FDE68A")
     for q in namuna:
         if q[0] == "blok":
-            ws.cell(r, 2, q[1]).font = Font(name=SH, size=12, bold=True)
+            ws.cell(r, 2, q[1]).font = Font(name=SH, size=14, bold=True)
             for c in range(1, 9):
                 ws.cell(r, c).fill = sariq
                 ws.cell(r, c).border = chegara
@@ -461,25 +461,25 @@ def qolip_wb():
             vals = [n, q[1], q[2], q[3], q[4], q[5], f"=E{r}*F{r}", q[6]]
             for c, v in enumerate(vals, start=1):
                 x = ws.cell(r, c, v)
-                x.font = Font(name=SH, size=12)
+                x.font = Font(name=SH, size=14)
                 x.border = chegara
                 x.alignment = Alignment(vertical="top", wrap_text=(c in (2, 8)),
                                         horizontal="center" if c in (1, 3, 4) else None)
                 if c in (5, 6, 7):
                     x.number_format = "#,##0.###" if c == 5 else "#,##0"
         else:
-            ws.cell(r, 2, "Блок якуни:").font = Font(name=SH, size=12, bold=True)
+            ws.cell(r, 2, "Блок якуни:").font = Font(name=SH, size=14, bold=True)
             x = ws.cell(r, 7, f"=SUM(G{yak_bosh}:G{r - 1})")
-            x.font = Font(name=SH, size=12, bold=True)
+            x.font = Font(name=SH, size=14, bold=True)
             x.number_format = "#,##0"
             for c in range(1, 9):
                 ws.cell(r, c).fill = PatternFill("solid", fgColor="E0E7FF")
                 ws.cell(r, c).border = chegara
             yakunlar.append(f"G{r}")
         r += 1
-    ws.cell(r, 2, "ЖАМИ:").font = Font(name=SH, size=12, bold=True)
+    ws.cell(r, 2, "ЖАМИ:").font = Font(name=SH, size=14, bold=True)
     x = ws.cell(r, 7, "=" + "+".join(yakunlar))
-    x.font = Font(name=SH, size=12, bold=True)
+    x.font = Font(name=SH, size=14, bold=True)
     x.number_format = "#,##0"
     for c in range(1, 9):
         ws.cell(r, c).fill = PatternFill("solid", fgColor="D1FAE5")
@@ -512,7 +512,7 @@ def qolip_wb():
     ]
     for i, (t, qalin) in enumerate(matn, start=1):
         x = yo.cell(i, 1, t)
-        x.font = Font(name=SH, size=13 if i == 1 else 12, bold=qalin)
+        x.font = Font(name=SH, size=14, bold=qalin)
         x.alignment = Alignment(wrap_text=True, vertical="top")
     yo.column_dimensions["A"].width = 120
     return wb
