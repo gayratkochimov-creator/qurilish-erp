@@ -99,7 +99,6 @@
   function blkMasul(blk){ return blk.ichida !== undefined ? limBlok(blk.ichida).masul : (blk.masul||''); }
   var KSEL = '<select class="ksel lim-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select>';
   var STATUS_NOMI = { dir:"Директор тасдиғида", submitted:"Админ тасдиғида", approved:"Тасдиқланган", draft:"Қоралама" };
-  var URL_SORALGAN = /[?&]soralgan=1/.test(location.search);   // Tasdiqlardan «Жадвалда очиш» (2026-11-30)
   var sel = DRAFT_ID !== null ? ('w'+DRAFT_ID)
             : (CAN_EDIT ? 'yangi' : (HAFTA.length ? 'w'+HAFTA[HAFTA.length-1].id : 'yangi'));
   // ?hafta=<id> — ruxsat bilan tahrirlangan hafta saqlangach shu haftada qolamiz
@@ -992,19 +991,15 @@
     var sBtn = document.getElementById('btnSoralgan'), sWrap = document.getElementById('jadvalWrap');
     if (sBtn && sWrap){
       var sKey = 'ljsoralgan_' + C.PK + '_' + C.LIM_RAQAM;
-      function sQoy(on, eslama){
+      function sQoy(on){
         sWrap.classList.toggle('sor-faqat', on);
         sBtn.classList.toggle('on', on); sBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        if (!eslama){ try { localStorage.setItem(sKey, on ? '1' : '0'); } catch(e){} }
+        try { localStorage.setItem(sKey, on ? '1' : '0'); } catch(e){}
         nomKengayHammasi();
       }
       sBtn.onclick = function(){ sQoy(!sWrap.classList.contains('sor-faqat')); };
       var sR0 = false; try { sR0 = localStorage.getItem(sKey) === '1'; } catch(e){}
-      // Tasdiqlardan kelinsa — faqat so'ralganlar (eslab qolinmaydi: oddiy ochishda avvalgi tanlov)
-      if (URL_SORALGAN){
-        sQoy(true, true);
-        try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])soralgan=1&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
-      } else sQoy(sR0);
+      sQoy(sR0);
     }
     // «Жараён қандай ишлайди» — очиш/ёпиш
     var hBtn = document.getElementById('lhHelpBtn'), hBox = document.getElementById('lhHelp');
