@@ -30,9 +30,10 @@ KALIT = {
     "birl": ("ед", "бирл", "birl", "изм"),
     "izoh": ("изоҳ", "изох", "izoh", "прим", "прем"),
     "tur": ("тури", "turi", "тип", "вид"),
+    "summa": ("сумма", "summa"),
 }
 JAMI = ("блок якуни", "жами", "итого", "всего", "jami", "blok yakuni")
-MAX_QATOR = 3000
+MAX_QATOR = 6000
 MAX_HAJM = 8 * 1024 * 1024
 
 
@@ -67,21 +68,31 @@ def _tur(v, sukut):
     return sukut
 
 
+def _yashirin_ustun(ws):
+    """Yashirin (скрыт) ustunlar raqamlari — smetada hisobga OLINMAYDI (2026-11-30)."""
+    h = set()
+    for d in ws.column_dimensions.values():
+        if d.hidden and d.min:
+            h.update(range(d.min, (d.max or d.min) + 1))
+    return h
+
+
 def _sarlavha(ws):
-    """(oxirgi sarlavha qatori, {kalit: ustun}) yoki (None, {})."""
+    """(oxirgi sarlavha qatori, {kalit: ustun}) yoki (None, {}). Yashirin ustunlar o'tkaziladi."""
     oxir = min(ws.max_row, 30)
+    yash = _yashirin_ustun(ws)
     for r in range(1, oxir + 1):
-        q1 = [str(ws.cell(r, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)]
+        q1 = ["" if c in yash else str(ws.cell(r, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)]
         if not any(any(k in v for k in KALIT["nom"]) for v in q1):
             continue
-        q2 = [str(ws.cell(r + 1, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)] \
+        q2 = ["" if c in yash else str(ws.cell(r + 1, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)] \
             if r + 1 <= ws.max_row else [""] * len(q1)
         kol = {}
         for qator in (q1, q2):
             for c, v in enumerate(qator, start=1):
                 if not v or c in kol.values():
                     continue
-                for k in ("nom", "qty", "narx", "birl", "izoh", "tur"):   # tartib muhim: «иш тури» — nom
+                for k in ("nom", "qty", "narx", "birl", "izoh", "tur", "summa"):   # tartib muhim: «иш тури» — nom
                     if k not in kol and any(x in v for x in KALIT[k]):
                         kol[k] = c
                         break
@@ -95,14 +106,28 @@ def smeta_oqi(fayl, sukut_tur="material"):
     """Excel -> (qatorlar, otkazildi, info). qatorlar: [{kind,name,unit,quantity,unit_price,note,bolim,masul}]"""
     import openpyxl
     wb = openpyxl.load_workbook(fayl, data_only=True, read_only=False)
-    ws = wb.worksheets[0]
-    for w in wb.worksheets:                          # sarlavhasi bor birinchi varaq
-        if _sarlavha(w)[0] is not None:
+    ws, topildi = wb.worksheets[0], []
+    for w in wb.worksheets:
+        if w.sheet_state != "visible":
+            continue
+        h_, k_ = _sarlavha(w)
+        if h_ is not None:
+            topildi.append((w, h_, k_))
+    # «Наименование РАБОТ» (ishlar varag'i, masalan «объём ишлаш учун») — resurslar varag'idan ustun
+    for w, h_, k_ in topildi:
+        if "работ" in str(w.cell(h_ - 1 if h_ > 1 else h_, k_["nom"]).value or "").lower() + \
+                str(w.cell(h_, k_["nom"]).value or "").lower():
             ws = w
             break
+    else:
+        if topildi:
+            ws = topildi[0][0]
     hdr, kol = _sarlavha(ws)
     if hdr is None:
         raise ValueError("Сарлавҳа топилмади: «Наименование / Иш тури» ва «Кол-во / Объём» устунлари бўлиши керак.")
+    if _ierarxikmi(ws, hdr):
+        q, otk = _ierarxik_oqi(ws, hdr, kol, sukut_tur)
+        return q, otk, {"varaq": ws.title, "sarlavha": hdr, "ustunlar": kol, "rejim": "ierarxik"}
     bolim_kol = None
     if kol["nom"] >= 3:                              # № | Бўлим | Номи ... — 2-ustun bo'lim bo'lishi mumkin
         bolim_kol = kol["nom"] - 1 if (kol["nom"] - 1) not in kol.values() else None
@@ -110,6 +135,8 @@ def smeta_oqi(fayl, sukut_tur="material"):
     qatorlar, otkazildi = [], []
     ota, bolim, masul = "", "", ""
     for r in range(hdr + 1, ws.max_row + 1):
+        if ws.row_dimensions[r].hidden:
+            continue
         if len(qatorlar) >= MAX_QATOR:
             raise ValueError(f"Жуда кўп қатор (>{MAX_QATOR}) — файлни бўлиб юкланг.")
         nom = " ".join(str(ws.cell(r, kol["nom"]).value or "").split())
@@ -151,6 +178,118 @@ def smeta_oqi(fayl, sukut_tur="material"):
             "bolim": bolim, "masul": masul,
         })
     return qatorlar, otkazildi, {"varaq": ws.title, "sarlavha": hdr, "ustunlar": kol}
+
+
+_ISH_RAQAM = re.compile(r"^\d+$")
+_RES_RAQAM = re.compile(r"^\d+\.\d+")
+
+
+def _ierarxikmi(ws, hdr):
+    """Resursli smeta: № ustunida «7» — ISH, «7.11» — uning RESURSI (ishchi/mashina/material)."""
+    n = 0
+    for r in range(hdr + 1, min(ws.max_row, hdr + 400) + 1):
+        if _RES_RAQAM.match(str(ws.cell(r, 1).value or "").strip()):
+            n += 1
+            if n >= 5:
+                return True
+    return False
+
+
+def _ierarxik_oqi(ws, hdr, kol, sukut_tur):
+    """FAQAT ISHLAR olinadi (foydalanuvchi qarori, 2026-11-30): har ish — bitta limit qatori;
+    narxi = ishning o'z narxi/summasi, bo'lmasa RESURSLARI summasi ÷ ish hajmi. Resurs qatorlari
+    alohida chiqmaydi. «РАЗДЕЛ ...» — blok, ichidagi sarlavhalar («К-1 (2ШТ)») — blokcha.
+    Takrorlangan bo'lim nomi «(2)» bilan ajratiladi (ishlar aralashmasin)."""
+    yash = _yashirin_ustun(ws)
+    qatorlar, otkazildi = [], []
+    ota = bolim = ""
+    korilgan, nomlar = {}, {}
+    cur = None
+    k_sum = kol.get("summa")
+
+    def qiymat(r, k):
+        c = kol.get(k)
+        return None if (c is None or c in yash) else ws.cell(r, c).value
+
+    def yop():
+        nonlocal cur
+        if cur is None:
+            return
+        q = cur["qty"]
+        # Ish summasi = o'z summasi (yoki o'z narxi × hajm) + RESURSLARI summasi (smeta jami shunday)
+        oz = cur["own_sum"] if cur["own_sum"] is not None else (
+            (cur["own_narx"] * q) if (cur["own_narx"] and q is not None) else Decimal("0"))
+        jami_ = oz + cur["sum"]
+        # «ВЫЧИТАЕТСЯ ПОЗИЦИЯ» (manfiy hajm) — OLDINGI ishning summasidan ayiriladi (smeta jami mos tursin)
+        if q is not None and q < 0 and qatorlar and qatorlar[-1]["bolim"] == cur["bolim"]:
+            o = qatorlar[-1]
+            yangi = max(o["quantity"] * o["unit_price"] + (jami_ or Decimal("0")), Decimal("0"))
+            o["unit_price"] = (yangi / o["quantity"]).quantize(Decimal("0.01")) if o["quantity"] else o["unit_price"]
+            o["note"] = (o["note"] + " · " if o["note"] else "") + "вычет ҳисобга олинди"
+            cur = None
+            return
+        if q is None or q <= 0:
+            otkazildi.append({"qator": cur["r"], "bolim": cur["bolim"], "name": cur["name"][:255], "sabab": "ҳажм йўқ"})
+        else:
+            # Hajm bazada 3 xonagacha — narx YAXLITLANGAN hajmdan hisoblanadi (summa smetadagidek qolsin)
+            q = max(q.quantize(Decimal("0.001")), Decimal("0.001"))
+            if cur["own_narx"] and cur["own_sum"] is None and not cur["bola"]:
+                narx = cur["own_narx"]
+            elif jami_:
+                narx = jami_ / q
+            else:
+                narx = Decimal("0")
+            if len(qatorlar) >= MAX_QATOR:
+                raise ValueError(f"Жуда кўп иш (>{MAX_QATOR}) — файлни бўлиб юкланг.")
+            nom = cur["name"]
+            # bir blokda bir xil nomli ish — «(2)», «(3)» (limitda alohida qator bo'lsin)
+            kk = (cur["bolim"], nom[:240])
+            nomlar[kk] = nomlar.get(kk, 0) + 1
+            if nomlar[kk] > 1:
+                nom = f"{nom[:240]} ({nomlar[kk]})" + (nom[240:] if len(nom) > 240 else "")
+            qatorlar.append({
+                "kind": sukut_tur if cur["bola"] else ("material" if (cur["own_narx"] or cur["own_sum"]) else sukut_tur),
+                "name": nom[:255], "unit": cur["unit"][:32],
+                "quantity": q.quantize(Decimal("0.001")), "unit_price": narx.quantize(Decimal("0.01")),
+                "note": (nom[255:].strip()[:500] if len(nom) > 255 else ""), "bolim": cur["bolim"], "masul": "",
+            })
+        cur = None
+
+    for r in range(hdr + 1, ws.max_row + 1):
+        if ws.row_dimensions[r].hidden:
+            continue
+        a = str(ws.cell(r, 1).value or "").strip()
+        nom = " ".join(str(qiymat(r, "nom") or "").split())
+        # ustun raqamlari qatori (1 | 2 | 3 ...) — o'tkaziladi
+        if a == "1" and nom == str(kol["nom"]):
+            continue
+        if _RES_RAQAM.match(a):
+            if cur is not None:
+                s_ = _dec(ws.cell(r, k_sum).value) if (k_sum and k_sum not in yash) else None
+                if s_ is None:
+                    f_, g_ = _dec(ws.cell(r, kol["qty"] + 1).value), _dec(qiymat(r, "narx"))
+                    s_ = (f_ * g_) if (f_ is not None and g_ is not None) else Decimal("0")
+                cur["sum"] += s_
+                cur["bola"] += 1
+            continue
+        if _ISH_RAQAM.match(a) and nom:
+            yop()
+            cur = {"r": r, "name": nom, "unit": " ".join(str(qiymat(r, "birl") or "").split()),
+                   "qty": _dec(qiymat(r, "qty")), "own_narx": _dec(qiymat(r, "narx")),
+                   "own_sum": _dec(ws.cell(r, k_sum).value) if (k_sum and k_sum not in yash) else None,
+                   "sum": Decimal("0"), "bola": 0, "bolim": bolim}
+            continue
+        yop()
+        if not a and nom and not nom.lower().startswith(JAMI) and _dec(qiymat(r, "qty")) is None \
+                and (k_sum is None or _dec(ws.cell(r, k_sum).value) is None):
+            if nom.upper().startswith(("РАЗДЕЛ", "БЎЛИМ", "BO'LIM")):
+                n = korilgan.get(nom, 0) + 1
+                korilgan[nom] = n
+                ota = bolim = (nom if n == 1 else f"{nom} ({n})")[:200]
+            else:
+                bolim = (f"{ota} › {nom}" if ota else nom)[:200]
+    yop()
+    return qatorlar, otkazildi
 
 
 # --------------------------------------------------------------------------- sahifa
