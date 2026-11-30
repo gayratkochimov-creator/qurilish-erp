@@ -5844,7 +5844,8 @@ def limit_jadval_export(request, pk):
     _firma_yoki_403(request, p)
     lim = _lj_joriy(p, request)
     data, fn, zaxira = lim_excel_fayl(p, lim, request.GET.get("hafta") or "",
-                                      request.GET.get("haftasiz") == "1")
+                                      request.GET.get("haftasiz") == "1",
+                                      taklif=request.GET.get("korinish") == "taklif")
     resp = HttpResponse(
         data,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -5855,9 +5856,16 @@ def limit_jadval_export(request, pk):
     return resp
 
 
-def lim_excel_fayl(p, lim, hid="", haftasiz=False):
+def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
     """«Эксел» тугмасидаги файл: (bytes, кирилча ном, лотинча захира ном).
-    Сайтдаги юклаш ҳам, кунлик архив боти ҳам ШУ функцияни ишлатади — иккаласи бир хил (2026-11-28)."""
+    Сайтдаги юклаш ҳам, кунлик архив боти ҳам ШУ функцияни ишлатади — иккаласи бир хил (2026-11-28).
+    taklif=True — админ ҳали ТАСДИҚЛАМАГАН умумий лимит (қоралама ёки занжирдаги таклиф) қаторлари
+    билан (2026-11-30, фойдаланувчи: «тасдиқланмаса ҳам бор маълумотни юклаб олиш»)."""
+    # Манба: тасдиқланган лимит қаторлари ёки тасдиқланмаган ТАКЛИФ (қоралама / занжирдаги сўров)
+    tak_req = (lim.requests.filter(status__in=LIM_JARAYON + ["draft"]).order_by("-id").first()
+               if taklif else None)
+    manba = (list(tak_req.proposed_items.all().order_by("id")) if tak_req is not None
+             else list(lim.items.all().order_by("id")))
     import openpyxl
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter as _L
@@ -5913,13 +5921,13 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False):
         d["qty"] += wi.quantity
         d["sum"] += wi.total
     dubl = {}
-    for li in lim.items.all():
+    for li in manba:
         k0 = _lj_key(li.name, li.bolim, li.kind)
         dubl[k0] = dubl.get(k0, 0) + 1
     rem = {k0: {"qty": v["qty"], "sum": v["sum"]} for k0, v in fakt.items()}
     korilgan = {}
     guruhlar = {}
-    for li in lim.items.all().order_by("id"):
+    for li in manba:
         kal = AVANS_BLOK if li.kind == "avans" else (li.bolim or "").strip()
         g = guruhlar.get(kal)
         if g is None:
@@ -5992,6 +6000,11 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False):
     ws["A1"] = f"{p.code} — {p.name}"
     ws["A1"].font = Font(name=AR, bold=True, size=14)
     sub = "Умумий лимит ва ҳафталик лимитлар: УМУМИЙ · БАЖАРИЛГАН · ҚОЛГАН"
+    if tak_req is not None:
+        _h = {"draft": "қоралама", "snab": "снабженияда", "pto2": "ПТО хулосасида", "dir": "директорда",
+              "prov": "проверчикда", "adm": "админда"}.get(tak_req.status, tak_req.status)
+        sub = f"⚠ УМУМИЙ ЛИМИТ — ТАСДИҚЛАНМАГАН ТАКЛИФ ({_h}) · " + sub
+        ws["A1"] = f"{p.code} — {p.name} — ТАКЛИФ (тасдиқланмаган)"
     if lim.start or lim.end:
         sub += (f" · Умумий лимит даври: "
                 f"{lim.start:%d.%m.%Y}" if lim.start else " · Умумий лимит даври: ...")
@@ -6267,7 +6280,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False):
         sana = f"_{ox.week_start:%d.%m}-{ox.week_end:%d.%m.%Y}"
     toza = _re.sub(r'[\\/:*?"<>|]+', " ", p.name)
     toza = "_".join(toza.split())
-    fn = f"Лимит_{toza}{sana}.xlsx"
+    fn = f"Лимит_{toza}{sana}{'_таклиф' if tak_req is not None else ''}.xlsx"
     zaxira = f"limit_{p.code}{sana}.xlsx".replace(" ", "_")
     return buf.getvalue(), fn, zaxira
 

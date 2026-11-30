@@ -340,7 +340,7 @@ window.LJ_CFG = (function(){
   var QR_ADMIN = {{ qr_admin|yesno:"true,false" }};          // admin qatorga ruxsat bera oladi (qulf limit)
   var QR_URL_TMPL = "{% url 'limit_qator_ruxsat' 123456789 %}";
   var QAYTAR_TMPL = "{% url 'weekly_return_pto' 123456789 %}";
-  var EXPORT_URL = "{% url 'limit_jadval_export' p.pk %}?limit={{ lim.raqam }}";
+  var EXPORT_URL = "{% url 'limit_jadval_export' p.pk %}?limit={{ lim.raqam }}{% if taklif_view %}&korinish=taklif{% endif %}";
   var WK_ACT_TMPL = "{% url 'weekly_action' 123456789 %}";
   var CSRF_T = "{{ csrf_token }}";
   var WK_DIR_ACTOR = {{ wk_dir_actor|yesno:"true,false" }};
