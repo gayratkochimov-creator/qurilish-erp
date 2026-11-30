@@ -1213,7 +1213,13 @@
         var box = document.createElement('div'); box.className = 'iz-txt';
         while (td.firstChild) box.appendChild(td.firstChild);
         btn.classList.add('has'); btn.title = 'Изоҳ: ' + matn;
-        btn.onclick = function(e){ e.stopPropagation(); td.classList.toggle('ochiq'); };
+        btn.onclick = function(e){
+          e.stopPropagation();
+          var och = !td.classList.contains('ochiq');
+          // Бир вақтда фақат БИТТА изоҳ очиқ — пастдагиси юқоридагини ёпиб қўймасин (2026-11-30)
+          document.querySelectorAll('.iz-td.ochiq').forEach(function(t){ t.classList.remove('ochiq'); });
+          td.classList.toggle('ochiq', och);
+        };
         td.appendChild(btn); td.appendChild(box);
       });
     });

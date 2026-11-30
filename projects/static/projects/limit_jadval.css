@@ -74,7 +74,8 @@
   td.iz-td { position:relative; text-align:center; vertical-align:middle; }
   td.iz-td .iz-pop { position:absolute; left:2px; top:2px; width:300px; z-index:30; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.22); text-align:left; }
   td.iz-td .iz-txt { display:none; position:absolute; left:2px; top:26px; width:300px; z-index:30; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:6px 8px; text-align:left; white-space:pre-wrap; font-size:12.5px; color:#1f2937; box-shadow:0 6px 18px rgba(15,23,42,.18); }
-  td.iz-td.ochiq .iz-txt { display:block; }
+  td.iz-td.ochiq .iz-txt { display:block; z-index:40; }
+  td.iz-td.ochiq { z-index:40; }
   .iz-hafta { margin-top:4px; padding-top:3px; border-top:1px dashed #d3b8e0; color:#5c2a73; }
   .iz-tgl:disabled { opacity:.5; cursor:default; }
   /* Чоп: изоҳ тўлиқ матн, устун кенг */
