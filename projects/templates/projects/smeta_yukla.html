@@ -40,7 +40,7 @@
 
   {% if not guruhlar %}
   <div class="card">
-    <div class="cap">1. Файлни танланг</div>
+    <div class="cap" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">1. Файлни танланг <a href="{% url 'smeta_qolip' %}" class="btn" style="text-transform:none; letter-spacing:0;">📄 Қолипни юклаб олиш (Excel)</a></div>
     <ul class="yol">
       <li>Смета Excel'да (<b>.xlsx</b>) бўлсин. Устунлар номи бўйича ўзи топилади: <b>Наименование / Иш тури</b>, <b>Ед.изм / Бирл.</b>, <b>Кол-во / Объём</b>, <b>Цена / Нархи</b>, <b>Примечание / Изоҳ</b>, <b>Тури</b> (ихтиёрий).</li>
       <li>Миқдори ва нархи йўқ қатор — <b>блок (бўлим) сарлавҳаси</b> бўлади; «Блок якуни / Жами / Итого» қаторлари ўтказилади.</li>

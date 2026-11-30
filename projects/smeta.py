@@ -83,10 +83,12 @@ def _sarlavha(ws):
     yash = _yashirin_ustun(ws)
     for r in range(1, oxir + 1):
         q1 = ["" if c in yash else str(ws.cell(r, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)]
+        q1 = [v if len(v) <= 80 else "" for v in q1]   # sarlavha katagi qisqa; uzun izoh jumlasi sarlavha emas
         if not any(any(k in v for k in KALIT["nom"]) for v in q1):
             continue
         q2 = ["" if c in yash else str(ws.cell(r + 1, c).value or "").strip().lower() for c in range(1, ws.max_column + 1)] \
             if r + 1 <= ws.max_row else [""] * len(q1)
+        q2 = [v if len(v) <= 80 else "" for v in q2]
         kol = {}
         for qator in (q1, q2):
             for c, v in enumerate(qator, start=1):
@@ -391,3 +393,141 @@ def smeta_yukla(request, pk):
                                        "Текшириб, «Лимитни юбориш» билан занжирга юборинг.")
                 return redirect(_lj_url(lim, korinish="taklif"))
     return render(request, "projects/smeta_yukla.html", ctx)
+
+
+
+# --------------------------------------------------------------------------- qolip
+
+QOLIP_TURLAR = ("Материал", "Иш ҳақи", "Машина части", "Кўзда тутилмаган")
+
+
+def qolip_wb():
+    """Dasturga MOS Excel qolipi (2026-11-30): «📥 Смета юклаш» shu faylni to'g'ridan o'qiydi.
+    Ustunlar: № | Иш тури | Тури | Бирл. | Объём | Нархи | Сумма (formula) | Изоҳ.
+    Sariq qator — blok (« · Масъул: » bilan), «↳ ...» — blokcha; «Блок якуни / ЖАМИ» o'qilmaydi."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.worksheet.datavalidation import DataValidation
+    SH = "Times New Roman"
+    ingichka = Side(style="thin", color="9CA3AF")
+    chegara = Border(left=ingichka, right=ingichka, top=ingichka, bottom=ingichka)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Лимит"
+    ws.merge_cells("A1:H1")
+    ws["A1"] = "УМУМИЙ ЛИМИТ — СМЕТА ҚОЛИПИ"
+    ws["A1"].font = Font(name=SH, size=16, bold=True)
+    ws["A2"] = "Объект:"
+    ws["A2"].font = Font(name=SH, size=12, bold=True)
+    ws.merge_cells("A3:H3")
+    ws["A3"] = ("Сариқ қатор — БЛОК (номи «Иш тури» устунида, масъул: « · Масъул: Исм»); «↳ ...» — блокча. "
+                "Нархи бўш бўлса ҳам бўлади (снабжения нархлайди). «Сумма» ўзи ҳисобланади. "
+                "Намуна қаторлари ўрнига ўзингизникини ёзинг.")
+    ws["A3"].font = Font(name=SH, size=10, italic=True, color="6B7280")
+    ws["A3"].alignment = Alignment(wrap_text=True, vertical="top")
+    ws.row_dimensions[3].height = 30
+    sarl = ["№", "Иш тури", "Тури", "Бирл.", "Объём", "Нархи", "Сумма", "Изоҳ"]
+    H = 4
+    for c, t in enumerate(sarl, start=1):
+        x = ws.cell(H, c, t)
+        x.font = Font(name=SH, size=12, bold=True, color="FFFFFF")
+        x.fill = PatternFill("solid", fgColor="1E3A8A")
+        x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        x.border = chegara
+    namuna = [
+        ("blok", "1-блок. Ер ишлари · Масъул: Сардор прораб"),
+        ("ish", "Грунт қазиш (экскаватор)", "Машина части", "м3", 1200, 35000, ""),
+        ("ish", "Қум", "Материал", "м3", 150, 90000, ""),
+        ("ish", "Қўл билан грунт қазиш", "Иш ҳақи", "м3", 80, 25000, ""),
+        ("yakun",),
+        ("blok", "2-блок. Пардоз ишлари"),
+        ("blok", "↳ Ички пардоз (2-қават)"),
+        ("ish", "Шпатлёвка", "Материал", "кг", 500, None, "нархини снабжения қўяди"),
+        ("ish", "Девор бўяш", "Иш ҳақи", "м2", 900, 18000, ""),
+        ("yakun",),
+    ]
+    r, n, yak_bosh, yakunlar = H + 1, 0, H + 1, []
+    sariq = PatternFill("solid", fgColor="FDE68A")
+    for q in namuna:
+        if q[0] == "blok":
+            ws.cell(r, 2, q[1]).font = Font(name=SH, size=12, bold=True)
+            for c in range(1, 9):
+                ws.cell(r, c).fill = sariq
+                ws.cell(r, c).border = chegara
+            n = 0
+            yak_bosh = r + 1
+        elif q[0] == "ish":
+            n += 1
+            vals = [n, q[1], q[2], q[3], q[4], q[5], f"=E{r}*F{r}", q[6]]
+            for c, v in enumerate(vals, start=1):
+                x = ws.cell(r, c, v)
+                x.font = Font(name=SH, size=12)
+                x.border = chegara
+                x.alignment = Alignment(vertical="top", wrap_text=(c in (2, 8)),
+                                        horizontal="center" if c in (1, 3, 4) else None)
+                if c in (5, 6, 7):
+                    x.number_format = "#,##0.###" if c == 5 else "#,##0"
+        else:
+            ws.cell(r, 2, "Блок якуни:").font = Font(name=SH, size=12, bold=True)
+            x = ws.cell(r, 7, f"=SUM(G{yak_bosh}:G{r - 1})")
+            x.font = Font(name=SH, size=12, bold=True)
+            x.number_format = "#,##0"
+            for c in range(1, 9):
+                ws.cell(r, c).fill = PatternFill("solid", fgColor="E0E7FF")
+                ws.cell(r, c).border = chegara
+            yakunlar.append(f"G{r}")
+        r += 1
+    ws.cell(r, 2, "ЖАМИ:").font = Font(name=SH, size=12, bold=True)
+    x = ws.cell(r, 7, "=" + "+".join(yakunlar))
+    x.font = Font(name=SH, size=12, bold=True)
+    x.number_format = "#,##0"
+    for c in range(1, 9):
+        ws.cell(r, c).fill = PatternFill("solid", fgColor="D1FAE5")
+        ws.cell(r, c).border = chegara
+    dv = DataValidation(type="list", formula1='"' + ",".join(QOLIP_TURLAR) + '"', allow_blank=True,
+                        promptTitle="Тури", prompt="Рўйхатдан танланг")
+    dv.add(f"C{H + 1}:C2000")
+    ws.add_data_validation(dv)
+    for col, w in zip("ABCDEFGH", (6, 55, 18, 10, 14, 16, 20, 36)):
+        ws.column_dimensions[col].width = w
+    ws.freeze_panes = f"C{H + 1}"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+
+    yo = wb.create_sheet("Йўриқнома")
+    matn = [
+        ("ҚОЛИПНИ ҚАНДАЙ ТЎЛДИРИШ", True),
+        ("1. «Лимит» варағида ишлайсиз. Намуна қаторлари ўрнига ўзингизникини ёзинг (сарлавҳа қаторини ўзгартирманг).", False),
+        ("2. БЛОК: «Иш тури» устунига блок номини ёзинг, Объём ва Нархи бўш қолсин. Масъул: «1-блок · Масъул: Исм».", False),
+        ("3. БЛОКЧА: блок ичида «↳ Номи» деб ёзинг (масалан «↳ Ички пардоз»).", False),
+        ("4. ҚАТОР: Иш тури, Тури (рўйхатдан), Бирл., Объём — шарт. Нархи — ихтиёрий (бўш бўлса снабжения нархлайди).", False),
+        ("5. Тури: Материал / Иш ҳақи / Машина части / Кўзда тутилмаган. Бўш бўлса — юклашда танланган тур.", False),
+        ("6. «Блок якуни» ва «ЖАМИ» қаторлари фақат кўриш учун — дастур уларни ўқимайди.", False),
+        ("7. Объёми йўқ қатор юкланмайди — кўриб чиқиш саҳифасида рўйхати кўрсатилади.", False),
+        ("8. Юклаш: Лимит жадвали → «📥 Смета юклаш» → файл → кўриб чиқиш → «Қораламага қўшиш» → текшириб «Лимитни юбориш».", False),
+        ("Амалдаги лимит тасдиқлангунча ўзгармайди — қаторлар фақат ҚОРАЛАМАГА қўшилади.", True),
+    ]
+    for i, (t, qalin) in enumerate(matn, start=1):
+        x = yo.cell(i, 1, t)
+        x.font = Font(name=SH, size=13 if i == 1 else 12, bold=qalin)
+        x.alignment = Alignment(wrap_text=True, vertical="top")
+    yo.column_dimensions["A"].width = 120
+    return wb
+
+
+@login_required
+def smeta_qolip(request):
+    """Dasturga mos limit/smeta Excel qolipini yuklab olish."""
+    from urllib.parse import quote
+
+    from django.http import HttpResponse
+
+    from .xl import xl_saqla
+    buf = io.BytesIO()
+    xl_saqla(qolip_wb(), buf)
+    resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = "attachment; filename=\"limit_qolip.xlsx\"; filename*=UTF-8''" + quote("Лимит_қолип.xlsx")
+    return resp
