@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import smeta, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -10,6 +10,7 @@ urlpatterns = [
     path("obyekt/<int:pk>/limit-jadval/tasdiq/", views.limit_navbat_eski, name="limit_navbat_tasdiq"),
     path("obyekt/<int:pk>/limit-jadval/qaytar/", views.limit_navbat_eski, name="limit_navbat_qaytar"),
     path("obyekt/<int:pk>/limit-jadval/excel/", views.limit_jadval_export, name="limit_jadval_export"),
+    path("obyekt/<int:pk>/limit-jadval/smeta/", smeta.smeta_yukla, name="smeta_yukla"),
     path("obyekt/<int:pk>/limit-jadval/ruxsat/", views.limit_tahrir_ruxsat_toggle, name="limit_tahrir_ruxsat"),
     path("limit-qator/<int:li_id>/ruxsat/", views.limit_qator_ruxsat_toggle, name="limit_qator_ruxsat"),
     path("obyekt/<int:pk>/limit-jadval/yangi-limit/", views.limit_yangi, name="limit_yangi"),

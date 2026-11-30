@@ -1,0 +1,107 @@
+{% extends "base_site.html" %}
+{% block title %}Смета юклаш — {{ p.name }}{% endblock %}
+{% block page_title %}Смета юклаш (Excel) — умумий лимит{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sm { display:flex; flex-direction:column; gap:18px; max-width:1200px; }
+  .sm .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .sm .cap { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--mut); margin-bottom:8px; }
+  .sm .yol { font-size:13.5px; color:#374151; line-height:1.6; }
+  .sm .yol li { margin:2px 0; }
+  .sm form.up { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-top:12px; }
+  .sm .fg { display:flex; flex-direction:column; gap:6px; }
+  .sm .fg label { font-size:11.5px; font-weight:600; color:var(--mut); }
+  .sm input[type=file], .sm select { padding:8px 10px; border:1px solid var(--line); border-radius:9px; font-size:13.5px; background:#fff; }
+  .sm .btn { font-size:13.5px; border-radius:9px; padding:9px 16px; font-weight:600; cursor:pointer; border:1px solid var(--line); background:#fff; color:#374151; text-decoration:none; display:inline-block; }
+  .sm .btn.pri { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .sm .btn.ok { background:#15803d; border-color:#15803d; color:#fff; }
+  .sm .xato { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:12px 14px; font-size:13.5px; }
+  .sm .jam { display:flex; gap:22px; flex-wrap:wrap; font-size:14px; }
+  .sm .jam b { font-size:18px; display:block; color:#0f172a; }
+  .sm table { width:100%; border-collapse:collapse; font-size:13px; }
+  .sm th, .sm td { border:1px solid #e2e8f0; padding:5px 8px; vertical-align:top; }
+  .sm th { background:#1e3a8a; color:#fff; font-weight:600; text-align:center; }
+  .sm td.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .sm tr.blk td { background:#fef3c7; font-weight:700; }
+  .sm tr.yak td { background:#eff6ff; font-weight:700; }
+  .sm .tur { font-size:11px; padding:0 6px; border-radius:4px; background:#f1f5f9; border:1px solid #e2e8f0; white-space:nowrap; }
+  .sm .narxsiz { color:#b45309; font-weight:600; }
+  .sm .otk td { color:#7c2d12; background:#fff7ed; }
+  .sm .tw { overflow-x:auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sm">
+  <div><a href="{{ orqaga }}" class="btn">← Лимит жадвалига қайтиш</a> &nbsp; <b>{{ p.code }} — {{ p.name }}</b> · {{ lim.raqam }}-лимит</div>
+
+  {% if xato %}<div class="xato">⛔ {{ xato }}</div>{% endif %}
+
+  {% if not guruhlar %}
+  <div class="card">
+    <div class="cap">1. Файлни танланг</div>
+    <ul class="yol">
+      <li>Смета Excel'да (<b>.xlsx</b>) бўлсин. Устунлар номи бўйича ўзи топилади: <b>Наименование / Иш тури</b>, <b>Ед.изм / Бирл.</b>, <b>Кол-во / Объём</b>, <b>Цена / Нархи</b>, <b>Примечание / Изоҳ</b>, <b>Тури</b> (ихтиёрий).</li>
+      <li>Миқдори ва нархи йўқ қатор — <b>блок (бўлим) сарлавҳаси</b> бўлади; «Блок якуни / Жами / Итого» қаторлари ўтказилади.</li>
+      <li>Нарх ёзилмаган бўлса ҳам қатор олинади (0) — снабжения нархлайди.</li>
+      <li>Сайтдан юклаб олинган «Эксел» файлини ҳам юклаш мумкин.</li>
+      <li>Аввал <b>кўриб чиқасиз</b> — ҳеч нарса ўзи сақланмайди. Тасдиқласангиз, қаторлар умумий лимит <b>ҚОРАЛАМАСИГА қўшилади</b> (мавжуд қаторлар сақланади), кейин занжирга юборасиз.</li>
+    </ul>
+    {% if not xato %}
+    <form class="up" method="post" enctype="multipart/form-data">{% csrf_token %}
+      <input type="hidden" name="amal" value="korish">
+      <div class="fg"><label>Excel файл</label><input type="file" name="fayl" accept=".xlsx,.xlsm" required></div>
+      <div class="fg"><label>«Тури» устуни бўлмаса — ҳамма қатор</label>
+        <select name="tur">{% for k, n in turlar %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+      <button type="submit" class="btn pri">📥 Юклаб кўриш</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="cap">2. Текширинг — {{ fayl }}</div>
+    <div class="jam">
+      <div>Олинадиган қатор<b>{{ soni }}</b></div>
+      <div>Блоклар<b>{{ guruhlar|length }}</b></div>
+      <div>Жами сумма<b>{{ jami_s }}</b></div>
+      {% if narxsiz %}<div class="narxsiz">Нархсиз қатор<b>{{ narxsiz }}</b></div>{% endif %}
+      {% if otkazildi %}<div style="color:#9a3412;">Ўтказилди<b>{{ otkazildi|length }}</b></div>{% endif %}
+    </div>
+    <form method="post" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">{% csrf_token %}
+      <input type="hidden" name="amal" value="qolla">
+      <button type="submit" class="btn ok">✓ Қораламага қўшиш ({{ soni }} та қатор)</button>
+      <a href="" class="btn">Бошқа файл</a>
+    </form>
+  </div>
+
+  <div class="card tw">
+    <table>
+      <thead><tr><th style="width:34px;">№</th><th>Иш тури</th><th>Тури</th><th>Бирл.</th><th>Объём</th><th>Нархи</th><th>Сумма</th><th>Изоҳ</th></tr></thead>
+      <tbody>
+      {% for g in guruhlar %}
+        <tr class="blk"><td></td><td colspan="7">{{ g.bolim|default:"Бўлимсиз қаторлар" }}{% if g.rows.0.masul %} · Масъул: {{ g.rows.0.masul }}{% endif %}</td></tr>
+        {% for q in g.rows %}
+        <tr><td class="n">{{ forloop.counter }}</td><td>{{ q.name }}</td>
+          <td><span class="tur">{% if q.kind == 'labor' %}Иш ҳақи{% elif q.kind == 'machinery' %}Машина ч.{% elif q.kind == 'other' %}Кўзда т.{% else %}Материал{% endif %}</span></td>
+          <td>{{ q.unit }}</td><td class="n">{{ q.qty_s }}</td>
+          <td class="n{% if not q.unit_price %} narxsiz{% endif %}">{% if q.narx_s %}{{ q.narx_s }}{% else %}нархсиз{% endif %}</td>
+          <td class="n">{{ q.summa_s }}</td><td>{{ q.note }}</td></tr>
+        {% endfor %}
+        <tr class="yak"><td></td><td colspan="5" style="text-align:right;">Блок якуни:</td><td class="n">{{ g.jami_s }}</td><td></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if otkazildi %}
+  <div class="card tw">
+    <div class="cap">Ўтказиб юборилган қаторлар</div>
+    <table><thead><tr><th>Excel қатори</th><th>Блок</th><th>Номи</th><th>Сабаб</th></tr></thead><tbody>
+      {% for o in otkazildi %}<tr class="otk"><td class="n">{{ o.qator }}</td><td>{{ o.bolim }}</td><td>{{ o.name }}</td><td>{{ o.sabab }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
