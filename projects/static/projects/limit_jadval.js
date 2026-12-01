@@ -638,7 +638,7 @@
       hr.innerHTML = '<td></td><td colspan="14"><span style="display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap;">'+
         (subMi ? ('<span class="bch-belgi">↳</span><span class="bch-ota" title="Асосий блок">'+esc(blokOta(blk.bolim))+' ›</span>'+
                   '<input class="wkin tx yb-bolim yb-bola" value="'+esc(blokBola(blk.bolim))+'" placeholder="блокча номи (масалан: майда)" style="width:220px; font-weight:700;">') : '')+
-        (subMi ? '' : '<input class="wkin tx yb-bolim" value="'+esc(blk.bolim||'')+'" placeholder="'+(TAKLIF_EDIT?'бўлим номи (бўш — «Бўлимсиз қаторлар»)':'бўлим номи (масалан: 1-этаж иш хаклари)')+'" style="width:280px; font-weight:700;">')+
+        (subMi ? '' : '<input class="wkin tx yb-bolim" value="'+esc(blk.bolim||'')+'" placeholder="'+(TAKLIF_EDIT?'бўлим номи (бўш — «Бўлимсиз қаторлар»)':'бўлим номи (масалан: 1-этаж иш ҳақлари)')+'" style="width:280px; font-weight:700;">')+
         (subMi ? '' : '<input class="wkin tx yb-masul" value="'+esc(blk.masul||'')+'" placeholder="масъул (ихтиёрий)" style="width:190px;">')+   // блокчага масъул шарт эмас (2026-11-18)
         (TAKLIF_EDIT ? '' : '<span style="font-weight:400; font-size:11px; color:#8a5a00;">(янги блок — «Лимитни юбориш» билан занжирга кетади)</span>')+'</span></td>'+
         '<td class="ctr"><button type="button" class="del-btn" title="Блокни ўчириш">✕</button></td>';
@@ -1316,7 +1316,7 @@
         if (lastSor) sorN++;
         // Жорий (таҳрирланаётган) ҳафта қиймати Бажарилганга ЖОНЛИ қўшилади
         var fqJ = fq + (edit ? w.q : 0), fsJ = fs + (edit ? w.s : 0);
-        // Умумий тахрирланса — Сумма ва Қолган жонли янгиланади
+        // Умумий таҳрирланса — Сумма ва Қолган жонли янгиланади
         setT(tr.querySelector('.c-total'), fmt(vol*price));
         if (!LIM_EDIT){ setT(tr.querySelector('.c-fqty'), fmt(fqJ)); setT(tr.querySelector('.c-fsum'), fmt(fsJ)); }
         setT(tr.querySelector('.c-lqty'), fmt(vol-fqJ));
@@ -1326,7 +1326,7 @@
         tr.classList.remove('row-err'); tr.classList.remove('row-warn');
         nrk++; var rn = tr.querySelector('.rn'); setT(rn, nrk);
         // Бажарилган умумийдан ортиқ (лимитдан ошиб бўлган) — ОГОҲЛАНТИРИШ,
-        // сақлашни бломайди: бу ЭСКИ тасдиқлар оқибати, янги сўров айби эмас
+        // сақлашни блокламайди: бу ЭСКИ тасдиқлар оқибати, янги сўров айби эмас
         if (vol < fq - 0.001){
           warns.push('"'+tr.dataset.name+'"'+(tr.dataset.bolim?(' ('+tr.dataset.bolim+')'):'')+': бажарилган ('+fmt(fq)+') умумийдан ('+fmt(vol)+') ортиқ — лимитдан '+fmt(fq-vol)+' '+tr.dataset.unit+' ошиб бўлган. Умумий объёмни тўғриланг ёки бажарилганни текширинг.');
           tr.classList.add('row-warn');
@@ -1536,7 +1536,7 @@
       yangiBloklar.forEach(function(blk){ blk.rows.forEach(function(x){ qosh(x.name, blkBolim(blk), x.kind || 'material', true); }); });
       Object.keys(sanoq).forEach(function(k){
         if (sanoq[k] < 2) return;
-        var n = nomlar[k], matn = '«'+n[0]+'» номи «'+(n[1]||'Бўлимсиз')+'» блокида '+sanoq[k]+' марта — ҳафталик фақат биринчи қаторга ёзилади. Бошқа иш бўлса номини фарқланг (масалан: «'+n[0]+' — дюсел 150»).';
+        var n = nomlar[k], matn = '«'+n[0]+'» номи «'+(n[1]||'Бўлимсиз')+'» блокида '+sanoq[k]+' марта — ҳафталик фақат биринчи қаторга ёзилади. Бошқа иш бўлса номини фарқланг (масалан: «'+n[0]+' — дюбель 150»).';
         if (tahrir[k]) errs.push(matn); else warns.push(matn);
       });
     })();
@@ -1563,13 +1563,13 @@
       var b = document.getElementById(id); if (!b) return;
       var mumkin = edit && !(id==='btnYopish' && ruxsatRejim);
       b.disabled = !mumkin;
-      b.title = mumkin ? (id==='btnSaqla' ? 'Ҳафта қоралама бўлиб сизда қолади — кейинги юсерга ўтмайди' : 'Ҳафта ёпилади ва занжирга кетади')
+      b.title = mumkin ? (id==='btnSaqla' ? 'Ҳафта қоралама бўлиб сизда қолади — кейинги фойдаланувчига ўтмайди' : 'Ҳафта ёпилади ва занжирга кетади')
                        : (ruxsatRejim ? 'Рухсат режимида фақат «Сақлаш» — ҳафта ҳолати ўзгармайди' : 'Бу ҳафта қулф — янги ҳафта учун «+ Янги ҳафта» табини танланг');
     });
     var wkHint = document.getElementById('wkFtHint');
     if (wkHint) wkHint.textContent = edit
       ? (ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
-                     : 'Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги юсерга ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади — снабжения → ПТО хулосаси → директор → проверчик → админ.')
+                     : 'Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади — снабжения → ПТО хулосаси → директор → проверчик → админ.')
       : 'Бу ҳафта қулф. Янги ҳафта киритиш учун «+ Янги ҳафта» табини танланг.';
     document.querySelectorAll('#ljBody tr.lim-addrow').forEach(function(b){ b.style.display = (LIM_EDIT || LIM_QOSH) ? '' : 'none'; });
     var bLim0 = document.getElementById('btnLimYubor');
@@ -1847,7 +1847,7 @@
   var bS = document.getElementById('btnSaqla'), bY = document.getElementById('btnYopish');
   if (bS) bS.onclick = function(){ yuborish('save'); };
   if (bY) bY.onclick = function(){ yuborish('submit'); };
-  // ▶ Лимитни юбориш — Умумий ўзгаришларини кейинги юсерга (занжирга) жўнатиш
+  // ▶ Лимитни юбориш — Умумий ўзгаришларини кейинги фойдаланувчига (занжирга) жўнатиш
   var limZanjir = false;   // admin «Занжирга юбориш»ни танласа true bo'ladi
   var LIM_SANA0 = [ (document.getElementById('limStart')||{}).value || '', (document.getElementById('limEnd')||{}).value || '' ];
   // Умумий ўзгаришлари: {edits:[{id,...}], del:[id], yangi:[...]} — фақат ҲАҚИҚИЙ ўзгарганлар
@@ -1928,9 +1928,9 @@
   // -------- 🖨 ЧОП ЭТИШ: танланган ҳафтада СЎРАЛГАН қаторлар, тури ва ҳафталик изоҳи билан --------
   // (2026-11-12, фойдаланувчи талаби.) «Фақат сўралганлар» белгиси олинса — тўлиқ жадвал чиқади.
   // Чоп ҳам Excel каби (2026-11-18, фойдаланувчи): Times New Roman 14, ҳамма катакда чегара,
-  // тури тўлиқ сўз билан (Материал / Иш ҳақи / Машина часи / Кўзда тутилмаган), Амал устуни йўқ,
+  // тури тўлиқ сўз билан (Материал / Иш ҳақи / Машина части / Кўзда тутилмаган), Амал устуни йўқ,
   // жадвал A4 альбом кенглигига сиғадиган қилиб кичрайтирилади (Excelдаги «1 бет кенглигига» каби).
-  var KIND_TOLIQ = {material:'Материал', labor:'Иш ҳақи', machinery:'Машина часи', other:'Кўзда тутилмаган', avans:'Аванс'};
+  var KIND_TOLIQ = {material:'Материал', labor:'Иш ҳақи', machinery:'Машина части', other:'Кўзда тутилмаган', avans:'Аванс'};
   function chopTozala(){
     document.body.classList.remove('chop-faol');
     var t = document.getElementById('ljTbl'); if (t) t.style.zoom = '';

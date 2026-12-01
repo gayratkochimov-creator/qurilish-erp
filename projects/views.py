@@ -57,7 +57,7 @@ KIND_NOMI = {"material": "Material", "labor": "Ish haqi", "machinery": "Mashina 
              "other": "Ko'zda tutilmagan xarajatlar", "avans": "Avans"}
 KINDS = ("material", "labor", "machinery", "other")          # limit BYUDJETI toifalari
 KIND_QISQA = {"material": "Материал", "labor": "Иш ҳақи", "machinery": "Машина ч.", "other": "Кўзда т."}
-KIND_KIRILL = {"material": "Материал", "labor": "Иш ҳақи", "machinery": "Машина часи",
+KIND_KIRILL = {"material": "Материал", "labor": "Иш ҳақи", "machinery": "Машина части",
                "other": "Кўзда тутилмаган", "avans": "Аванс"}                # Excel «Тури» устуни
 KINDS_ALL = KINDS + ("avans",)                               # + avans (byudjetga kirmaydi, haftalikda bor)
 AVANS_BLOK = "Аванс (умумий лимитга кирмайди)"
@@ -5439,7 +5439,7 @@ def limit_jadval(request, pk):
         _lt_ok, _lt_sabab = _limit_tasdiq_holati(lim)
         if payload.get("action") == "submit" and not _lt_ok:
             payload["action"] = "save"
-            messages.warning(request, f"{_lt_sabab} — ҳафталик кейинги юсерга ЮБОРИЛМАДИ, "
+            messages.warning(request, f"{_lt_sabab} — ҳафталик кейинги фойдаланувчига ЮБОРИЛМАДИ, "
                                       "фақат қоралама бўлиб сақланди. Умумий лимит тўлиқ тасдиқлангач юборинг.")
         with transaction.atomic():
             if draft is None:

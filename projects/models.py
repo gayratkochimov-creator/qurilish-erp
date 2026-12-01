@@ -635,7 +635,7 @@ class GrafikRow(models.Model):
     # Muddatdan TASHQARIDA qo'shimcha belgilangan kunlar (3 marta bosish bilan)
     srok_on = models.JSONField("Qo'shimcha srok kunlari", default=list, blank=True)
     responsible = models.CharField("Маъсул шахс", max_length=255, blank=True)
-    note = models.CharField("Иш прагнози / izoh", max_length=500, blank=True)
+    note = models.CharField("Иш прогнози / izoh", max_length=500, blank=True)
     # Izoh TARIXI: izoh o'zgartirilganda eskisi shu yerga tushadi
     # [{"s": "2026-08-14", "t": "eski matn"}, ...] — eng eskisi birinchi
     note_tarix = models.JSONField("Izoh tarixi", default=list, blank=True)
