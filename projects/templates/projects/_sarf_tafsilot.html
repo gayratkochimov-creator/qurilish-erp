@@ -1,0 +1,34 @@
+{# Dashboard: grafik ustuni (hafta / oy) bosilganda — o'sha davrda NIMA uchun QANCHA sarflangan (2026-12-01) #}
+<div class="st-head">
+  <div><b>{{ sarlavha }}</b> · {{ soni }} ta qator</div>
+  <button type="button" class="st-yop" title="Yopish">✕</button>
+</div>
+{% if qatorlar %}
+<div class="st-wrap">
+<table class="st-tab">
+  <thead><tr><th>Hafta</th><th>Obyekt</th><th>Turi</th><th>Nomi</th><th>Izoh (primechaniye)</th><th>Birlik</th><th class="num">Miqdor</th><th class="num">Narxi</th><th class="num">Summa</th></tr></thead>
+  <tbody>
+  {% for q in qatorlar %}
+    <tr>
+      <td class="nw"><a href="{{ q.url }}">{{ q.sana }}</a></td>
+      <td class="nw" title="{{ q.obyekt_nomi }}">{{ q.obyekt }}</td>
+      <td class="nw"><span class="st-k st-{{ q.kind }}">{{ q.turi }}</span></td>
+      <td>{{ q.nomi }}{% if q.bolim %}<div class="st-b">{{ q.bolim }}</div>{% endif %}</td>
+      <td class="st-iz">{{ q.izoh }}</td>
+      <td class="nw">{{ q.birlik }}</td>
+      <td class="num nw">{{ q.miqdor }}</td>
+      <td class="num nw">{{ q.narx }}</td>
+      <td class="num nw"><b>{{ q.summa }}</b></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if kesildi %}<div class="st-izoh">Faqat birinchi {{ soni }} ta qator ko'rsatildi — davrni kichraytiring (haftalik).</div>{% endif %}
+<div class="st-foot">
+  <div class="st-toifa">Toifa bo'yicha: {% for t in toifalar %}{{ t.nom }} <b>{{ t.summa }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+  <div class="st-jami">JAMI: <b>{{ jami }}</b></div>
+</div>
+{% else %}
+<div class="st-izoh">Bu davrda tasdiqlangan haftalik sarf yo'q.</div>
+{% endif %}

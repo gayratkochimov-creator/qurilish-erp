@@ -389,6 +389,61 @@ def _farq_str(v):
 
 
 @login_required
+def sarf_tafsilot(request):
+    """Dashboard «Haftalik sarf dinamikasi» ustuni bosilganda (2026-12-01, foydalanuvchi: «ноябр учун
+    босганда нима учун ишлаган, қанча ишлаган — прораб сўровига ўхшаган кўринишда»).
+    ?hafta=YYYY-MM-DD (hafta boshi) yoki ?oy=YYYY-MM; ?firma=<id>. Faqat TASDIQLANGAN haftalik qatorlar."""
+    import datetime as _dt
+
+    from django.http import HttpResponseBadRequest
+    from django.template.loader import render_to_string
+    qs = WeeklyRequestItem.objects.filter(request__status="approved",
+                                          request__project__in=visible_projects(request.user))
+    firma_id = request.GET.get("firma") or ""
+    if firma_id.isdigit():
+        qs = qs.filter(request__project__firma_id=firma_id)
+    OYLAR = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr",
+             "Noyabr", "Dekabr"]
+    try:
+        if request.GET.get("oy"):
+            y, m = (int(x) for x in request.GET["oy"].split("-")[:2])
+            qs = qs.filter(request__week_start__year=y, request__week_start__month=m)
+            sarlavha = f"{OYLAR[m - 1]} {y}"
+        else:
+            d = _dt.date.fromisoformat(request.GET.get("hafta") or "")
+            qs = qs.filter(request__week_start=d)
+            sarlavha = f"{d:%d.%m} – {d + _dt.timedelta(days=6):%d.%m.%Y}"
+    except (ValueError, IndexError):
+        return HttpResponseBadRequest("davr noto'g'ri")
+    CHEK = 3000
+    items = list(qs.select_related("request__project", "request__limit")
+                   .order_by("request__week_start", "request__project__code", "request_id", "id")[:CHEK + 1])
+    kesildi = len(items) > CHEK
+    items = items[:CHEK]
+    toifa = {k: Decimal("0") for k in ("material", "labor", "machinery", "other", "avans")}
+    qatorlar, jami = [], Decimal("0")
+    for it in items:
+        w = it.request
+        s = (it.quantity * it.unit_price).quantize(Decimal("0.01"))
+        jami += s
+        toifa[it.kind] = toifa.get(it.kind, Decimal("0")) + s
+        url = reverse("limit_jadval", args=[w.project_id]) + (
+            f"?limit={w.limit.raqam if w.limit_id else 1}&korinish=amaldagi&hafta={w.pk}")
+        qatorlar.append({"sana": f"{w.week_start:%d.%m}–{w.week_end:%d.%m}", "url": url,
+                         "obyekt": w.project.code, "obyekt_nomi": w.project.name,
+                         "kind": it.kind, "turi": KIND_NOMI.get(it.kind, it.kind).replace(" xarajatlar", ""),
+                         "nomi": it.name, "bolim": it.bolim, "izoh": it.note, "birlik": it.unit,
+                         "miqdor": _qty(it.quantity), "narx": _money(it.unit_price), "summa": _money(s)})
+    toifalar = [{"nom": KIND_NOMI[k].replace(" xarajatlar", ""), "summa": _money(v)}
+                for k, v in toifa.items() if v or k != "avans"]
+    html = render_to_string("projects/_sarf_tafsilot.html", {
+        "sarlavha": sarlavha, "qatorlar": qatorlar, "soni": len(qatorlar), "kesildi": kesildi,
+        "toifalar": toifalar, "jami": _money(jami)}, request=request)
+    from django.http import HttpResponse
+    return HttpResponse(html)
+
+
+@login_required
 def dashboard(request):
     firma_id = request.GET.get("firma") or ""
     if not firma_id.isdigit():      # noto'g'ri qiymat 500 bermasin
@@ -530,6 +585,7 @@ def dashboard(request):
     wk_values = [v for _, v in _hafta]
     wk_tips = [f"{d:%d.%m} – {d + _dt.timedelta(days=6):%d.%m.%Y}" for d, _ in _hafta]
     wk_months = [d.strftime("%Y-%m") for d, _ in _hafta]
+    wk_iso = [d.isoformat() for d, _ in _hafta]          # ustun bosilganda — tafsilot (sarf_tafsilot)
     wk_rows = [{"sana": t, "summa": _money(v)} for t, v in zip(wk_tips, wk_values)]
 
     _tab = request.GET.get("tab")
@@ -611,6 +667,8 @@ def dashboard(request):
         "wk_values": wk_values,
         "wk_tips": wk_tips,
         "wk_months": wk_months,
+        "wk_iso": wk_iso,
+        "firma_id": firma_id,
         "wk_rows": wk_rows,
         "wk_limit": float(jami_limit),
         "jami_limit_str": _money(jami_limit),

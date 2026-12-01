@@ -337,8 +337,10 @@
       {% if wk_values %}<div class="chwrap"><canvas id="wkLine" role="img" aria-label="Haftalik sarf grafigi; raqamlar pastdagi jadvalda"></canvas></div>
       <details class="wktab"><summary>Raqamlar jadvali</summary><table><thead><tr><th>Hafta</th><th class="num">Sarf, so'm</th></tr></thead><tbody>{% for w in wk_rows %}<tr><td>{{ w.sana }}</td><td class="num">{{ w.summa }}</td></tr>{% endfor %}</tbody></table></details>
       {% else %}<div class="noch">Hozircha tasdiqlangan haftalik so'rov yo'q.</div>{% endif %}
+      {% if wk_values %}<div class="st-hint">Ustunni bosing — o'sha hafta / oyda nima uchun qancha sarflangani chiqadi</div>{% endif %}
     </div>
   </div>
+  <div id="sarfTafsilot" class="card st-panel" style="display:none" aria-live="polite"></div>
 
   {{ cat_values|json_script:"catData" }}
   {{ cat_sarf|json_script:"catSarf" }}
@@ -347,7 +349,30 @@
   {{ wk_values|json_script:"wkValues" }}
   {{ wk_tips|json_script:"wkTips" }}
   {{ wk_months|json_script:"wkMonths" }}
+  {{ wk_iso|json_script:"wkIso" }}
   {{ wk_limit|json_script:"wkLimit" }}
+  <style>
+  .st-hint{font-size:12px;color:#6b7280;margin-top:6px}
+  .st-panel{margin-top:14px;padding:14px 16px}
+  .st-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:14px}
+  .st-yop{border:1px solid #e5e7eb;background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#b91c1c}
+  .st-wrap{overflow:auto;max-height:560px;border:1px solid #e5e7eb;border-radius:8px}
+  .st-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .st-tab th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#374151;padding:8px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+  .st-tab td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  .st-tab tr:hover td{background:#f8fafc}
+  .st-tab .num{text-align:right}
+  .st-tab .nw{white-space:nowrap}
+  .st-tab a{color:#1d4ed8;text-decoration:none}
+  .st-iz{color:#4b5563;max-width:340px}
+  .st-b{font-size:11px;color:#6b7280}
+  .st-k{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#eef2ff;color:#1e3a8a}
+  .st-labor{background:#fff1e8;color:#9a3412}.st-machinery{background:#e7f8f1;color:#065f46}
+  .st-other{background:#fef6e0;color:#854d0e}.st-avans{background:#f3f4f6;color:#374151}
+  .st-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+  .st-jami{font-size:15px}
+  .st-izoh{font-size:13px;color:#6b7280;padding:8px 0}
+  </style>
   <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
   <script>
   document.addEventListener('DOMContentLoaded', function(){
@@ -372,6 +397,21 @@
     var wv = JSON.parse(document.getElementById('wkValues').textContent);
     var wt = JSON.parse(document.getElementById('wkTips').textContent);
     var wm = JSON.parse(document.getElementById('wkMonths').textContent);
+    var wiso = JSON.parse(document.getElementById('wkIso').textContent);
+    /* Ustun bosilganda — o'sha davr tafsiloti (prorab so'roviga o'xshash jadval), 2026-12-01 */
+    var ST_URL = "{% url 'sarf_tafsilot' %}", ST_FIRMA = "{{ firma_id }}";
+    function tafsilot(q){
+      var box = document.getElementById('sarfTafsilot'); if (!box) return;
+      box.style.display = ''; box.innerHTML = '<div class="st-izoh">' + T('Yuklanmoqda...') + '</div>';
+      fetch(ST_URL + '?' + q + (ST_FIRMA ? '&firma=' + ST_FIRMA : ''), { credentials:'same-origin' })
+        .then(function(r){ return r.ok ? r.text() : Promise.reject(r.status); })
+        .then(function(h){
+          box.innerHTML = h;
+          var y = box.querySelector('.st-yop'); if (y) y.onclick = function(){ box.style.display = 'none'; box.innerHTML = ''; };
+          box.scrollIntoView({ behavior:'smooth', block:'start' });
+        })
+        .catch(function(){ box.innerHTML = '<div class="st-izoh">' + T("Ma'lumotni olib bo'lmadi") + '</div>'; });
+    }
     var LIM = JSON.parse(document.getElementById('wkLimit').textContent) || 0;
     var lEl = document.getElementById('wkLine');
     if (lEl && wv.length) {
@@ -410,10 +450,11 @@
           x.style.display = (x.dataset.r.indexOf(rejim) >= 0) ? '' : 'none';
         });
       }
+      var oyTartib = [];
       function chiz(rejim){
         var lab = wl, val = wv, tip = wt;
         if (rejim === 'm'){
-          var mp = {}, tartib = [];
+          var mp = {}, tartib = oyTartib = [];
           wm.forEach(function(ym, i){ if (!(ym in mp)){ mp[ym] = 0; tartib.push(ym); } mp[ym] += wv[i]; });
           lab = tartib.map(function(ym){ return T(OY[ym.slice(5)]) + ' ' + ym.slice(2,4); });
           tip = tartib.map(function(ym){ return T(OYT[ym.slice(5)]) + ' ' + ym.slice(0,4); });
@@ -441,6 +482,14 @@
         wkChart = new Chart(lEl, { data:{ labels:lab, datasets:datasets },
           plugins:[yorliqPlugin],
           options:{ responsive:true, maintainAspectRatio:false, animation:{ duration:250 },
+            onHover:function(e, els){ e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+            onClick:function(e){
+              var el = wkChart.getElementsAtEventForMode(e, 'index', { intersect:false }, true);
+              if (!el.length) return;
+              var i = el[0].index;
+              if (rejim === 'm'){ if (oyTartib[i]) tafsilot('oy=' + oyTartib[i]); }
+              else if (wiso[i]) tafsilot('hafta=' + wiso[i]);
+            },
             layout:{ padding:{ top:22, right:8, left:2 } },
             interaction:{ mode:'index', intersect:false },
             plugins:{ legend:{ display:false },

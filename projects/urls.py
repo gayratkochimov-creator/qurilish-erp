@@ -3,6 +3,7 @@ from . import smeta, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("sarf-tafsilot/", views.sarf_tafsilot, name="sarf_tafsilot"),
     path("firmalar/", views.firmalar, name="firmalar"),
     path("obyekt/<int:pk>/", views.project_detail, name="project_detail"),
     path("obyekt/<int:pk>/limit-jadval/", views.limit_jadval, name="limit_jadval"),
