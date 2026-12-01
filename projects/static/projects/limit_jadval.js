@@ -1339,7 +1339,7 @@
       (m.darhol && !LIM_EDIT ? '<div class="tf-sub" style="color:#15803d;">✓ «Сақлаш» — дарҳол сақланади (занжирсиз, сумма ўзгармайди)</div>' : '')+'</div></div>'+
       '<button type="button" class="tf-x" title="Ёпиш">✕</button></div>'+
       '<div class="tf-wrap"><table class="tf-tab"><thead><tr><th>Тури</th><th>Номи</th><th>Изоҳ (примечание)</th>'+
-      '<th>Бирлик</th><th class="num">Миқдор</th><th class="num">Нархи</th><th class="num">Сумма</th><th>Сана</th>'+(ed ? '<th></th>' : '')+
+      '<th>Бирлик</th><th class="num">Миқдор</th><th class="num">Нархи</th><th class="num">Сумма</th>'+(ed ? '<th></th>' : '')+
       '</tr></thead><tbody></tbody></table></div>'+
       (ed ? '<button type="button" class="tf-add">+ Қатор қўшиш</button>' : '')+
       '<div class="tf-ft"><div class="tf-toifa"></div><div class="tf-jami"></div></div><div class="tf-fark"></div>'+
@@ -1357,11 +1357,12 @@
         '<td><input class="tf-u" value="'+esc(r.unit || '')+'" placeholder="бирлик"></td>'+
         '<td><input class="tf-q" type="number" min="0" step="0.001" value="'+(r.qty || '')+'" placeholder="0"></td>'+
         '<td><input class="tf-p" type="number" min="0" value="'+(r.price || '')+'" placeholder="0"></td>'+
-        '<td class="num tf-s"></td><td><input class="tf-d" type="date" value="'+esc(r.sana || '')+'"></td>'+
+        '<td class="num tf-s"></td>'+
         '<td><button type="button" class="tf-del" title="Ўчириш">×</button></td>';
       else t.innerHTML = '<td>'+esc(turNom(r.kind))+'</td><td>'+esc(r.name || '')+'</td><td class="tf-iz">'+esc(r.note || '')+'</td>'+
         '<td>'+esc(r.unit || '')+'</td><td class="num">'+fmt(r.qty || 0)+'</td><td class="num">'+fmt(r.price || 0)+'</td>'+
-        '<td class="num"><b>'+fmt((r.qty || 0) * (r.price || 0))+'</b></td><td>'+esc(r.sana ? r.sana.split('-').reverse().join('.') : '')+'</td>';
+        '<td class="num"><b>'+fmt((r.qty || 0) * (r.price || 0))+'</b></td>';
+      t.dataset.sana = r.sana || '';
       tb.appendChild(t);
       var iz = t.querySelector('textarea.tf-i'); if (iz) tfKengay(iz);
     }
@@ -1374,7 +1375,7 @@
         var r = { kind:t.querySelector('.tf-k').value, name:t.querySelector('.tf-n').value.trim(),
                   note:t.querySelector('.tf-i').value.trim(), unit:t.querySelector('.tf-u').value.trim(),
                   qty:pf(t.querySelector('.tf-q').value), price:pf(t.querySelector('.tf-p').value),
-                  sana:t.querySelector('.tf-d').value || '' };
+                  sana:t.dataset.sana || '' };
         if (r.name || r.note || r.qty) out.push(r);
       });
       return out;
