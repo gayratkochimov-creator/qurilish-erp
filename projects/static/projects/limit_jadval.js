@@ -2010,9 +2010,25 @@
       });
     });
     if (!rows.length){ alert('Камида битта қатор бўлиши керак. Сўровни бутунлай бекор қилиш учун уни орқага қайтаринг ёки рад этинг.'); return; }
-    yuborilmoqda = true; taklifDirty = false;
-    document.getElementById('ljPayload').value = JSON.stringify({ action:'req_save', token:TAKLIF_TOKEN, req_items:rows });
+    var pay = { action:'req_save', token:TAKLIF_TOKEN, req_items:rows };
+    // Ҳафталик устунига киритилганлар ҳам шу билан сақланади (2026-12-01: «Сақлаш (қоралама)»да ўчиб кетарди).
+    // Сервер: action 'save' + req_items — аввал таклиф/қоралама, кейин ҳафталик (қоралама) сақланади
+    if (haftaQosh(pay)){ pay.action = 'save'; pay.limit_edits = []; pay.limit_new = []; pay.limit_del = []; }
+    yuborilmoqda = true; taklifDirty = false; clearTimeout(autoT);
+    document.getElementById('ljPayload').value = JSON.stringify(pay);
     document.getElementById('ljForm').submit();
+  }
+  // Очиқ ҳафтанинг устунидаги қийматларни payload'га қўшади (ёпиқ/кўриш ҳафтаси — йўқ). true — қўшилди
+  function haftaQosh(pay){
+    var hI = tahrirmi() ? haftaItems() : [];
+    if (!hI.length) return false;
+    var h = haftaTop(sel), wsEl = document.getElementById('wkStart'), weEl = document.getElementById('wkEnd');
+    pay.items = hI; pay.wk_token = WK_TOKEN;
+    pay.hafta_id = (h && h.ruxsat && h.status !== 'draft') ? h.id : null;
+    pay.week_start = (wsEl ? wsEl.value : '') || (h ? h.ws : '');
+    pay.week_end = (weEl ? weEl.value : '') || (h ? h.we : '');
+    try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){}
+    return true;
   }
   var bRS = document.getElementById('btnReqSaqla');
   if (bRS) bRS.onclick = taklifSaqla;
@@ -2040,15 +2056,8 @@
     if (!rows.length){ alert('Қоралама учун камида битта қатор (иш номи) киритинг.'); return; }
     if (!confirm('Жадвал ҚОРАЛАМА сифатида сақланади (занжирга юборилмайди). Кейин шу жойидан давом этасиз. Давом этамизми?')) return;
     // Ҳафталик устунига киритилганлар ҳам шу билан САҚЛАНАДИ (аввал браузердан ўчиб кетарди, 2026-12-01)
-    var pay = { action:'draft_save', req_items:rows }, hI = haftaItems();
-    if (hI.length){
-      var h = haftaTop(sel), wsEl = document.getElementById('wkStart'), weEl = document.getElementById('wkEnd');
-      pay.items = hI; pay.wk_token = WK_TOKEN;
-      pay.hafta_id = (h && h.ruxsat && h.status !== 'draft') ? h.id : null;
-      pay.week_start = (wsEl ? wsEl.value : '') || (h ? h.ws : '');
-      pay.week_end = (weEl ? weEl.value : '') || (h ? h.we : '');
-      try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){}
-    }
+    var pay = { action:'draft_save', req_items:rows };
+    haftaQosh(pay);
     yuborilmoqda = true; clearTimeout(autoT);
     try { localStorage.removeItem(autoKey()); } catch(e){}
     document.getElementById('ljPayload').value = JSON.stringify(pay);
