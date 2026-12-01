@@ -1353,7 +1353,7 @@
       var t = document.createElement('tr');
       if (ed) t.innerHTML = '<td>'+turSel(r.kind || 'material')+'</td>'+
         '<td><input class="tf-n" value="'+esc(r.name || '')+'" placeholder="номи..."></td>'+
-        '<td><input class="tf-i" value="'+esc(r.note || '')+'" placeholder="изоҳ (нима қилинган)..."></td>'+
+        '<td><textarea class="tf-i" rows="1" placeholder="изоҳ (нима қилинган)...">'+esc(r.note || '')+'</textarea></td>'+
         '<td><input class="tf-u" value="'+esc(r.unit || '')+'" placeholder="бирлик"></td>'+
         '<td><input class="tf-q" type="number" min="0" step="0.001" value="'+(r.qty || '')+'" placeholder="0"></td>'+
         '<td><input class="tf-p" type="number" min="0" value="'+(r.price || '')+'" placeholder="0"></td>'+
@@ -1363,7 +1363,10 @@
         '<td>'+esc(r.unit || '')+'</td><td class="num">'+fmt(r.qty || 0)+'</td><td class="num">'+fmt(r.price || 0)+'</td>'+
         '<td class="num"><b>'+fmt((r.qty || 0) * (r.price || 0))+'</b></td><td>'+esc(r.sana ? r.sana.split('-').reverse().join('.') : '')+'</td>';
       tb.appendChild(t);
+      var iz = t.querySelector('textarea.tf-i'); if (iz) tfKengay(iz);
     }
+    // Изоҳ ёзилган сари ПАСТГА кенгаяди (2026-12-01, фойдаланувчи: «изоҳ қисми пастга қараб кенгайиши керак»)
+    function tfKengay(i){ i.style.height = 'auto'; i.style.height = (i.scrollHeight + 2) + 'px'; }
     function oqi(){
       if (!ed) return rows;
       var out = [];
@@ -1395,7 +1398,7 @@
     function yop(){ ov.remove(); document.removeEventListener('keydown', esk); }
     function esk(e){ if (e.key === 'Escape') ov.querySelector('.tf-x').click(); }
     document.addEventListener('keydown', esk);
-    tb.addEventListener('input', function(){ ozg = true; jami(); });
+    tb.addEventListener('input', function(e){ ozg = true; if (e.target.classList.contains('tf-i')) tfKengay(e.target); jami(); });
     tb.addEventListener('change', function(){ ozg = true; jami(); });
     tb.addEventListener('click', function(e){
       if (e.target.classList.contains('tf-del')){ e.target.closest('tr').remove(); ozg = true; jami(); }

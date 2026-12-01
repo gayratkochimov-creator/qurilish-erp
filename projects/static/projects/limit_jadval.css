@@ -365,8 +365,10 @@
 .tf-tab th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;color:#374151;padding:7px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
 .tf-tab td{padding:4px 6px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 .tf-tab .num{text-align:right;white-space:nowrap}
-.tf-tab input,.tf-tab select{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:6px;padding:5px 7px;font-size:13px;background:#fff}
-.tf-tab .tf-i{background:#fffdf3;border-style:dashed}
+.tf-tab input,.tf-tab select,.tf-tab textarea{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:6px;padding:5px 7px;font-size:13px;background:#fff}
+.tf-tab .tf-i{background:#fffdf3;border-style:dashed;resize:none;overflow:hidden;min-height:31px;line-height:1.35;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;display:block}
+.tf-tab td{vertical-align:top}
+.tf-iz{white-space:pre-wrap;overflow-wrap:anywhere}
 .tf-tab td:nth-child(1){width:150px}.tf-tab td:nth-child(2){width:190px}.tf-tab td:nth-child(4){width:80px}
 .tf-tab td:nth-child(5),.tf-tab td:nth-child(6){width:100px}.tf-tab td:nth-child(7){width:110px}.tf-tab td:nth-child(8){width:140px}
 .tf-iz{color:#4b5563}
