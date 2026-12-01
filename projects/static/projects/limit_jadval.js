@@ -4,6 +4,7 @@
   var C = window.LJ_CFG;
   var TARIX_URL = C.TARIX_URL || '';
   var TF_URL = C.TF_URL || '';   // 📋 qator ichi — darhol saqlash (faqat amaldagi limit ko'rinishida)
+  var TF_MAX = 1000;              // qator ichidagi yozuvlar chegarasi (serverda ham TF_MAX)
   var CAN_EDIT = C.CAN_EDIT;
   var ADMIN_RAW = C.ADMIN_RAW;
   var ADM_TOGRI = C.ADM_TOGRI;
@@ -1423,6 +1424,7 @@
     });
     var ad = ov.querySelector('.tf-add');
     if (ad) ad.onclick = function(){
+      if (tb.querySelectorAll('tr').length >= TF_MAX){ alert('Битта қатор ичида кўпи билан ' + TF_MAX + ' та ёзув бўлади'); return; }
       qator({ kind:x.kind || 'material', unit:x.unit || '', price:x.price || 0 }); ozg = true;
       var ns = tb.querySelectorAll('.tf-n'); if (ns.length) ns[ns.length - 1].focus();
     };

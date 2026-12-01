@@ -4562,13 +4562,16 @@ def _lj_taklif_token(req):
 _LJ_CHEGARA = Decimal("1000000000000")   # 10^12 — model (max_digits=18) sig'imidan ancha past
 
 
+TF_MAX = 1000   # bitta limit qatori ichidagi batafsil yozuvlar chegarasi
+
+
 def _lj_tafsilot(raw):
-    """Qator ichidagi batafsil yozuvni tozalaydi (ko'pi bilan 300 qator)."""
+    """Qator ichidagi batafsil yozuvni tozalaydi (ko'pi bilan 1000 qator — foydalanuvchi, 2026-12-01)."""
     import re as _re
     out = []
     if not isinstance(raw, list):
         return out
-    for r in raw[:300]:
+    for r in raw[:TF_MAX]:
         if not isinstance(r, dict):
             continue
         nm = " ".join(str(r.get("name") or "").split())[:255]
