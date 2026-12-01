@@ -1260,9 +1260,150 @@
     if (e.target.closest && e.target.closest('.iz-td')) return;
     document.querySelectorAll('.iz-td.ochiq').forEach(function(t){ t.classList.remove('ochiq'); });
   });
+  // -------- 📋 ҚАТОР ИЧИ — батафсил ёзув (2026-12-01) --------
+  // Фойдаланувчи: «кунлик 150 шт 200 000 — кунликни босганда ичига кирсин, неча кун ишлатган,
+  // нималарни қилган ҳаммаси кўринсин» (прораб сўровига ўхшаган жадвал). Қатор билан бирга
+  // қоралама → занжир → тасдиқдан ўтади (LimitItem.tafsilot).
+  var TF_TUR = [['material','Материал'],['labor','Иш ҳақи'],['machinery','Машина части'],['other','Кўзда тутилмаган']];
+  function tfOqi(tr){ try { return JSON.parse(tr.dataset.tf || '[]') || []; } catch(e){ return []; } }
+  function tfQ(tr, x){ return x.tf !== undefined ? x.tf : tfOqi(tr); }
+  function tfManba(tr){
+    if (tr._ybx){
+      var yn = tr.querySelector('.yb-n');
+      return { x:tr._ybx, edit:!!(BLOK_EDIT && !TAKLIF_NARX && yn && !yn.disabled), q:'.yb-q', p:'.yb-p' };
+    }
+    if (!tr.classList.contains('ish')) return null;
+    if (LIM_EDIT && tr.dataset.id){
+      var x = limRow(tr), ln = tr.querySelector('.lim-n');
+      if (x.tf === undefined) x.tf = tfOqi(tr);
+      return { x:x, edit:!!(ln && !ln.disabled), q:'.lim-q', p:'.lim-p' };
+    }
+    return { x:{ tf:tfOqi(tr), name:tr.dataset.name, unit:tr.dataset.unit, kind:tr.dataset.kind,
+                 vol:pf(tr.dataset.vol), price:pf(tr.dataset.price) }, edit:false };
+  }
+  function tfTugmalar(){
+    document.querySelectorAll('#ljBody tr.ish, #ljBody tr.extra, #yangiBody tr.extra').forEach(function(tr){
+      var c = tr.cells[1]; if (!c) return;
+      var m = tfManba(tr), b = c.querySelector('.tf-btn');
+      var n = m ? (m.x.tf || []).length : 0;
+      if (!m || (!m.edit && !n)){ if (b) b.remove(); return; }
+      if (!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'tf-btn'; c.appendChild(b); }
+      var t = n ? '📋 ' + n : '📋';
+      if (b.textContent !== t) b.textContent = t;
+      b.title = n ? 'Батафсил: ' + n + ' та ёзув (очиш)' : 'Батафсил ёзиш: неча кун, нима қилинган';
+      b.classList.toggle('bor', !!n);
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('.tf-btn'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var tr = b.closest('tr'), m = tr && tfManba(tr);
+    if (m) tfOch(tr, m);
+  });
+  function tfOch(tr, m){
+    var x = m.x, ed = m.edit;
+    var rows = JSON.parse(JSON.stringify(x.tf || []));
+    if (ed && !rows.length) for (var k = 0; k < 3; k++)
+      rows.push({ kind:x.kind || 'material', name:'', note:'', unit:x.unit || '', qty:0, price:x.price || 0, sana:'' });
+    var ov = document.createElement('div'); ov.className = 'tf-ov';
+    ov.innerHTML = '<div class="tf-box" role="dialog" aria-modal="true">'+
+      '<div class="tf-hd"><div><div class="tf-t">📋 '+esc(x.name || '')+'</div>'+
+      '<div class="tf-sub">Асосий қатор: '+fmt(x.vol || 0)+' '+esc(x.unit || '')+' × '+fmt(x.price || 0)+' = <b>'+fmt((x.vol || 0) * (x.price || 0))+'</b>'+
+      (ed ? ' · неча кун ишлатилгани, нима қилингани — шу ерда ёзилади' : '')+'</div></div>'+
+      '<button type="button" class="tf-x" title="Ёпиш">✕</button></div>'+
+      '<div class="tf-wrap"><table class="tf-tab"><thead><tr><th>Тури</th><th>Номи</th><th>Изоҳ (примечание)</th>'+
+      '<th>Бирлик</th><th class="num">Миқдор</th><th class="num">Нархи</th><th class="num">Сумма</th><th>Сана</th>'+(ed ? '<th></th>' : '')+
+      '</tr></thead><tbody></tbody></table></div>'+
+      (ed ? '<button type="button" class="tf-add">+ Қатор қўшиш</button>' : '')+
+      '<div class="tf-ft"><div class="tf-toifa"></div><div class="tf-jami"></div></div><div class="tf-fark"></div>'+
+      '<div class="tf-btns">'+(ed ? '<button type="button" class="tf-qoy" title="Миқдор = ёзувлар миқдори жами, нарх = жами сумма ÷ миқдор">↑ Жамини асосий қаторга ўтказиш</button>'+
+      '<button type="button" class="tf-ok">✓ Сақлаш</button>' : '<button type="button" class="tf-ok">Ёпиш</button>')+'</div></div>';
+    document.body.appendChild(ov);
+    var tb = ov.querySelector('tbody'), ozg = false;
+    function turSel(v){ return '<select class="tf-k">'+TF_TUR.map(function(t){ return '<option value="'+t[0]+'"'+(t[0] === v ? ' selected' : '')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
+    function turNom(v){ var t = TF_TUR.filter(function(z){ return z[0] === v; })[0]; return t ? t[1] : v; }
+    function qator(r){
+      var t = document.createElement('tr');
+      if (ed) t.innerHTML = '<td>'+turSel(r.kind || 'material')+'</td>'+
+        '<td><input class="tf-n" value="'+esc(r.name || '')+'" placeholder="номи..."></td>'+
+        '<td><input class="tf-i" value="'+esc(r.note || '')+'" placeholder="изоҳ (нима қилинган)..."></td>'+
+        '<td><input class="tf-u" value="'+esc(r.unit || '')+'" placeholder="бирлик"></td>'+
+        '<td><input class="tf-q" type="number" min="0" step="0.001" value="'+(r.qty || '')+'" placeholder="0"></td>'+
+        '<td><input class="tf-p" type="number" min="0" value="'+(r.price || '')+'" placeholder="0"></td>'+
+        '<td class="num tf-s"></td><td><input class="tf-d" type="date" value="'+esc(r.sana || '')+'"></td>'+
+        '<td><button type="button" class="tf-del" title="Ўчириш">×</button></td>';
+      else t.innerHTML = '<td>'+esc(turNom(r.kind))+'</td><td>'+esc(r.name || '')+'</td><td class="tf-iz">'+esc(r.note || '')+'</td>'+
+        '<td>'+esc(r.unit || '')+'</td><td class="num">'+fmt(r.qty || 0)+'</td><td class="num">'+fmt(r.price || 0)+'</td>'+
+        '<td class="num"><b>'+fmt((r.qty || 0) * (r.price || 0))+'</b></td><td>'+esc(r.sana ? r.sana.split('-').reverse().join('.') : '')+'</td>';
+      tb.appendChild(t);
+    }
+    function oqi(){
+      if (!ed) return rows;
+      var out = [];
+      tb.querySelectorAll('tr').forEach(function(t){
+        var r = { kind:t.querySelector('.tf-k').value, name:t.querySelector('.tf-n').value.trim(),
+                  note:t.querySelector('.tf-i').value.trim(), unit:t.querySelector('.tf-u').value.trim(),
+                  qty:pf(t.querySelector('.tf-q').value), price:pf(t.querySelector('.tf-p').value),
+                  sana:t.querySelector('.tf-d').value || '' };
+        if (r.name || r.note || r.qty) out.push(r);
+      });
+      return out;
+    }
+    function jami(){
+      var tz = {}, j = 0, jq = 0;
+      if (ed) tb.querySelectorAll('tr').forEach(function(t){
+        var sm = pf(t.querySelector('.tf-q').value) * pf(t.querySelector('.tf-p').value);
+        t.querySelector('.tf-s').textContent = fmt(sm);
+      });
+      oqi().forEach(function(r){ var sm = (r.qty || 0) * (r.price || 0); j += sm; jq += (r.qty || 0); tz[r.kind] = (tz[r.kind] || 0) + sm; });
+      ov.querySelector('.tf-toifa').innerHTML = 'Тоифа бўйича: '+TF_TUR.map(function(t){ return t[1]+' <b>'+fmt(tz[t[0]] || 0)+'</b>'; }).join(' · ');
+      ov.querySelector('.tf-jami').innerHTML = 'Жами миқдор: <b>'+fmt(jq)+'</b> &nbsp; ЖАМИ: <b>'+fmt(j)+'</b>';
+      var asos = (x.vol || 0) * (x.price || 0), fk = Math.round((j - asos) * 100) / 100;
+      ov.querySelector('.tf-fark').textContent = (oqi().length && Math.abs(fk) >= 0.01)
+        ? '⚠ Асосий қатор суммасидан фарқ: ' + (fk > 0 ? '+' : '') + fmt(fk) : '';
+      return { j:j, jq:jq };
+    }
+    rows.forEach(qator);
+    jami();
+    function yop(){ ov.remove(); document.removeEventListener('keydown', esk); }
+    function esk(e){ if (e.key === 'Escape') ov.querySelector('.tf-x').click(); }
+    document.addEventListener('keydown', esk);
+    tb.addEventListener('input', function(){ ozg = true; jami(); });
+    tb.addEventListener('change', function(){ ozg = true; jami(); });
+    tb.addEventListener('click', function(e){
+      if (e.target.classList.contains('tf-del')){ e.target.closest('tr').remove(); ozg = true; jami(); }
+    });
+    var ad = ov.querySelector('.tf-add');
+    if (ad) ad.onclick = function(){
+      qator({ kind:x.kind || 'material', unit:x.unit || '', price:x.price || 0 }); ozg = true;
+      var ns = tb.querySelectorAll('.tf-n'); if (ns.length) ns[ns.length - 1].focus();
+    };
+    function saqla(){
+      x.tf = oqi();
+      taklifDirty = true; autoSaqla(); hisobla();
+    }
+    ov.querySelector('.tf-x').onclick = function(){
+      if (ed && ozg && !confirm('Батафсилда сақланмаган ўзгариш бор — сақламасдан ёпамизми?')) return;
+      yop();
+    };
+    ov.querySelector('.tf-ok').onclick = function(){ if (ed) saqla(); yop(); };
+    var qy = ov.querySelector('.tf-qoy');
+    if (qy) qy.onclick = function(){
+      var t = jami();
+      if (!t.jq){ alert('Аввал ёзувларга миқдор киритинг.'); return; }
+      saqla();
+      var iq = tr.querySelector(m.q), ip = tr.querySelector(m.p);
+      if (iq && !iq.disabled){ iq.value = Math.round(t.jq * 1000) / 1000; iq.dispatchEvent(new Event('input', { bubbles:true })); }
+      if (ip && !ip.disabled){ ip.value = Math.round(t.j / t.jq * 100) / 100; ip.dispatchEvent(new Event('input', { bubbles:true })); }
+      yop();
+    };
+    var f0 = ov.querySelector('.tf-n'); if (f0) f0.focus();
+  }
+
   function hisobla(){
     sarlKengayHammasi();   // qayta chizilgan blok sarlavhalari ham nomiga qarab kengaysin
     izohUstun();
+    tfTugmalar();
     if (hisoblaT){ clearTimeout(hisoblaT); hisoblaT = null; }
     var errs = [];
     var warns = [];
@@ -1779,7 +1920,7 @@
         if ((x.name||'').trim())
           rows.push({ bolim:(blk.bolim||'').trim(), masul:(blk.masul||'').trim(), name:x.name,
                       unit:x.unit||'', kind:x.kind||'material', vol:x.vol||0, price:x.price||0,
-                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0 });
+                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
       });
     });
     return rows;
@@ -1794,7 +1935,7 @@
         if ((x.name||'').trim())
           rows.push({ bolim:(blk.bolim||'').trim(), masul:(blk.masul||'').trim(), name:x.name,
                       unit:x.unit||'', kind:x.kind||'material', vol:x.vol||0, price:x.price||0,
-                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0 });
+                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
       });
     });
     if (!rows.length){ alert('Камида битта қатор бўлиши керак. Сўровни бутунлай бекор қилиш учун уни орқага қайтаринг ёки рад этинг.'); return; }
@@ -1816,13 +1957,13 @@
       var x = limRow(tr), b = limBlok(tr.dataset.bolim);
       if (!(x.name||'').trim()) return;
       rows.push({ asl:+tr.dataset.id, name:x.name, unit:x.unit||'', kind:x.kind||'material', note:x.izoh||'',
-                  bolim:(b.bolim||'').trim(), masul:(b.masul||'').trim(), vol:x.vol||0, price:x.price||0, bq:x.bq||0, bs:x.bs||0 });
+                  bolim:(b.bolim||'').trim(), masul:(b.masul||'').trim(), vol:x.vol||0, price:x.price||0, bq:x.bq||0, bs:x.bs||0, tf:tfQ(tr, x) });
     });
     yangiBloklar.forEach(function(blk){
       blk.rows.forEach(function(x){
         if ((x.name||'').trim())
           rows.push({ asl:null, name:x.name, unit:x.unit||'', kind:x.kind||'material', note:x.izoh||'',
-                      bolim:blkBolim(blk).trim(), masul:blkMasul(blk).trim(), vol:x.vol||0, price:x.price||0, bq:x.bq||0, bs:x.bs||0 });
+                      bolim:blkBolim(blk).trim(), masul:blkMasul(blk).trim(), vol:x.vol||0, price:x.price||0, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
       });
     });
     if (!rows.length){ alert('Қоралама учун камида битта қатор (иш номи) киритинг.'); return; }
@@ -1861,12 +2002,13 @@
       var b = limBlok(tr.dataset.bolim);
       var e = { id:+id, name:(x.name||'').trim(), unit:(x.unit||'').trim(), kind:x.kind||'material', note:(x.izoh||'').trim(),
                 bolim:(b.bolim||'').trim(), masul:(b.masul||'').trim(), vol:x.vol||0, price:x.price||0,
-                bq:x.bq||0, bs:x.bs||0 };
+                bq:x.bq||0, bs:x.bs||0, tf:tfQ(tr, x) };
       var asl = { name:tr.dataset.name, unit:tr.dataset.unit, kind:tr.dataset.kind||'material', note:tr.dataset.izoh||'',
                   bolim:tr.dataset.bolim, masul:(document.querySelector('#ljBody tr.block[data-bolim="'+CSS.escape(tr.dataset.bolim)+'"]')||{dataset:{}}).dataset.masul||'' };
       var ozg = Math.abs(e.vol-pf(tr.dataset.vol))>0.0001 || Math.abs(e.price-pf(tr.dataset.price))>0.0001 ||
                 Math.abs(e.bq-pf(tr.dataset.bq))>0.0001 || Math.abs(e.bs-pf(tr.dataset.bs))>0.001;
       Object.keys(asl).forEach(function(k){ if (e[k] !== asl[k]) ozg = true; });
+      if (JSON.stringify(e.tf) !== JSON.stringify(tfOqi(tr))) ozg = true;     // qator ichi (batafsil) o'zgardi
       if (ozg) out.edits.push(e);
     });
     yangiBloklar.forEach(function(blk){
@@ -1874,7 +2016,7 @@
         if ((x.name||'').trim())
           out.yangi.push({ bolim:blkBolim(blk), masul:blkMasul(blk), name:x.name, unit:x.unit||'',
                            kind:x.kind||'material', vol:x.vol||0, price:x.price||0, note:x.izoh||'', asl:x.asl||null,
-                           bq:x.bq||0, bs:x.bs||0 });
+                           bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
       });
     });
     return out;

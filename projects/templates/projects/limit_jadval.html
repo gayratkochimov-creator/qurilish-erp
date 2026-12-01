@@ -250,7 +250,7 @@
         data-vol="{{ r.vol|unlocalize }}" data-price="{{ r.price|unlocalize }}"
         data-fqty="{{ r.fakt_qty|unlocalize }}" data-fsum="{{ r.fakt_sum|unlocalize }}"
         data-bq="{{ r.bq|unlocalize }}" data-bs="{{ r.bs|unlocalize }}" data-wq="{{ r.wq|unlocalize }}" data-ws="{{ r.ws|unlocalize }}"
-        data-izoh="{{ r.izoh }}" data-sana="{{ r.sana }}" data-ruxsat="{% if r.ruxsat %}1{% endif %}">
+        data-izoh="{{ r.izoh }}" data-sana="{{ r.sana }}" data-ruxsat="{% if r.ruxsat %}1{% endif %}"{% if r.tf %} data-tf="{{ r.tf_json }}"{% endif %}>
       <td class="ctr rn">{{ forloop.counter }}</td>
       <td title="{% if r.sana %}Киритилган: {{ r.sana }}{% endif %}">{{ r.name }}{% if r.kind_qisqa %} <span class="kbadge" title="Тури">{{ r.kind_qisqa }}</span>{% endif %}{% if r.sana %} <span class="qsana" style="font-size:10px; color:#1f2937; white-space:nowrap;">{{ r.sana }}</span>{% endif %}{% if r.ozg == 'yangi' %} <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">янги</span>{% elif r.ozg == 'ozgardi' %} <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">ўзгарди</span>{% endif %}</td>
       <td class="c-izoh" style="font-size:13px; color:#333;">{{ r.izoh }}</td>

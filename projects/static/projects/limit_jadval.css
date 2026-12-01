@@ -349,3 +349,32 @@
   .qr-btn.on { background:#fef9c3; border-color:#eab308; }
   #ljBody tr.qr-on td { background:#fefce8; }
   #ljBody tr.qr-qulf .wkin:disabled { background:#f1f5f9; color:#1f2937; }
+
+/* 📋 Қатор ичи — батафсил ёзув (2026-12-01) */
+.tf-btn{margin-left:4px;border:1px dashed #94a3b8;background:#fff;color:#334155;border-radius:6px;font-size:11px;line-height:16px;padding:0 5px;cursor:pointer;vertical-align:middle}
+.tf-btn.bor{border-style:solid;border-color:#2563eb;color:#1d4ed8;background:#eff6ff;font-weight:600}
+.tf-btn:hover{background:#dbeafe}
+.tf-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.tf-box{background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(1250px,100%);padding:16px 18px}
+.tf-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.tf-t{font-weight:700;font-size:16px}
+.tf-sub{font-size:12.5px;color:#475569;margin-top:2px}
+.tf-x{border:1px solid #e5e7eb;background:#fff;border-radius:6px;width:30px;height:30px;cursor:pointer;color:#b91c1c}
+.tf-wrap{overflow:auto;max-height:60vh;border:1px solid #e5e7eb;border-radius:8px}
+.tf-tab{width:100%;border-collapse:collapse;font-size:13px}
+.tf-tab th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;color:#374151;padding:7px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+.tf-tab td{padding:4px 6px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.tf-tab .num{text-align:right;white-space:nowrap}
+.tf-tab input,.tf-tab select{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:6px;padding:5px 7px;font-size:13px;background:#fff}
+.tf-tab .tf-i{background:#fffdf3;border-style:dashed}
+.tf-tab td:nth-child(1){width:150px}.tf-tab td:nth-child(2){width:190px}.tf-tab td:nth-child(4){width:80px}
+.tf-tab td:nth-child(5),.tf-tab td:nth-child(6){width:100px}.tf-tab td:nth-child(7){width:110px}.tf-tab td:nth-child(8){width:140px}
+.tf-iz{color:#4b5563}
+.tf-del{border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:6px;width:26px;height:26px;cursor:pointer}
+.tf-add{margin-top:8px;border:1px dashed #2563eb;background:#fff;color:#1d4ed8;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+.tf-ft{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.tf-fark{color:#b45309;font-size:12.5px;margin-top:4px;min-height:16px}
+.tf-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.tf-btns button{border-radius:7px;padding:7px 14px;font-size:13px;cursor:pointer;border:1px solid #d1d5db;background:#fff}
+.tf-btns .tf-ok{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+@media print{.tf-btn{display:none}}

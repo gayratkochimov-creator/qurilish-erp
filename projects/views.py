@@ -1200,7 +1200,7 @@ def limit_narx_yangilash(request, pk):
                       "quantity": li.quantity, "unit_price": narx, "note": li.note,
                       "bolim": li.bolim, "masul": li.masul,
                       "boshlangich_qty": li.boshlangich_qty, "boshlangich_sum": li.boshlangich_sum,
-                      "asl_id": li.id})
+                      "tafsilot": li.tafsilot or [], "asl_id": li.id})
         if li.kind in sums:
             sums[li.kind] += (li.quantity * narx).quantize(Decimal("0.01"))
     if not ozgardi:
@@ -1342,7 +1342,8 @@ def limit_return_pto(request, pk):
             LimitChangeItem(request=req, kind=it.kind, name=it.name, unit=it.unit,
                             quantity=it.quantity, unit_price=it.unit_price,
                             note=it.note, bolim=it.bolim, masul=it.masul,
-                            asl=it, boshlangich_qty=it.boshlangich_qty, boshlangich_sum=it.boshlangich_sum)
+                            asl=it, boshlangich_qty=it.boshlangich_qty, boshlangich_sum=it.boshlangich_sum,
+                            tafsilot=it.tafsilot or [])
             for it in items
         ])
     messages.success(request,
@@ -4491,6 +4492,8 @@ def _lj_guruhlar(items, fakt):
             # Бажарилган = limitgacha (qo'lda) + tasdiqlangan haftaliklar
             "bq": float(bq), "bs": float(bs),
             "wq": float(f_qty), "ws": float(f_sum),
+            "tf": getattr(li, "tafsilot", None) or [],
+            "tf_json": json.dumps(getattr(li, "tafsilot", None) or [], ensure_ascii=False),
             "fakt_qty": float(f_qty + bq), "fakt_sum": float(f_sum + bs),
         })
     guruhlar = blok_tartibla([g for kk, g in _g.items() if kk] + [g for kk, g in _g.items() if not kk])
@@ -4559,6 +4562,32 @@ def _lj_taklif_token(req):
 _LJ_CHEGARA = Decimal("1000000000000")   # 10^12 — model (max_digits=18) sig'imidan ancha past
 
 
+def _lj_tafsilot(raw):
+    """Qator ichidagi batafsil yozuvni tozalaydi (ko'pi bilan 300 qator)."""
+    import re as _re
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for r in raw[:300]:
+        if not isinstance(r, dict):
+            continue
+        nm = " ".join(str(r.get("name") or "").split())[:255]
+        q = _to_dec(str(r.get("qty") or "0")) or Decimal("0")
+        pr = _to_dec(str(r.get("price") or "0")) or Decimal("0")
+        if not (q.is_finite() and pr.is_finite()) or not (0 <= q < _LJ_CHEGARA and 0 <= pr < _LJ_CHEGARA):
+            continue
+        izoh = " ".join(str(r.get("note") or "").split())[:300]
+        if not nm and not izoh and not q:
+            continue
+        kind = str(r.get("kind") or "material")
+        sana = str(r.get("sana") or "")[:10]
+        out.append({"kind": kind if kind in KINDS_ALL else "material", "name": nm, "note": izoh,
+                    "unit": " ".join(str(r.get("unit") or "").split())[:32],
+                    "qty": float(q.quantize(Decimal("0.001"))), "price": float(pr.quantize(Decimal("0.01"))),
+                    "sana": sana if _re.fullmatch(r"\d{4}-\d{2}-\d{2}", sana) else ""})
+    return out
+
+
 def _lj_qator(e):
     """Jadvaldan kelgan bitta limit qatorini tozalaydi.
     Qaytaradi: (qator dict, xato matni). Nomsiz qator — (None, None) (tashlab yuboriladi)."""
@@ -4590,7 +4619,8 @@ def _lj_qator(e):
             "boshlangich_qty": bq.quantize(Decimal("0.001")), "boshlangich_sum": bs.quantize(Decimal("0.01")),
             "note": " ".join(str(e.get("note") or "").split())[:500],
             "bolim": bolim_toza(e.get("bolim"))[:200],
-            "masul": " ".join(str(e.get("masul") or "").split())[:120]}, None
+            "masul": " ".join(str(e.get("masul") or "").split())[:120],
+            "tafsilot": _lj_tafsilot(e.get("tf"))}, None
 
 
 def _lj_qator_dict(li):
@@ -4599,7 +4629,8 @@ def _lj_qator_dict(li):
             "quantity": li.quantity, "unit_price": li.unit_price,
             "boshlangich_qty": li.boshlangich_qty or Decimal("0"),
             "boshlangich_sum": li.boshlangich_sum or Decimal("0"),
-            "note": li.note or "", "bolim": li.bolim or "", "masul": li.masul or ""}
+            "note": li.note or "", "bolim": li.bolim or "", "masul": li.masul or "",
+            "tafsilot": li.tafsilot or []}
 
 
 def _lj_qulf(lim):
@@ -5576,7 +5607,7 @@ def limit_jadval(request, pk):
                 "rows": [{"name": r["name"], "unit": r["unit"], "kind": r["kind"],
                           "vol": r["vol"], "price": r["price"], "izoh": r["izoh"],
                           "asl": r.get("asl"), "tid": r.get("id"), "bq": r["bq"], "bs": r["bs"], "sana": r.get("sana", ""),
-                          "fq": r["wq"], "fs": r["ws"]} for r in g["rows"]],
+                          "fq": r["wq"], "fs": r["ws"], "tf": r.get("tf") or []} for r in g["rows"]],
             } for g in guruhlar]
             # Haftalik qatorlar taklif qatorlariga KALIT bo'yicha bog'lanadi (aks holda ular
             # «Лимитда йўқ ишлар»ga ham tushib, jadvalda ikki marta chiqib/saqlanib qolardi)

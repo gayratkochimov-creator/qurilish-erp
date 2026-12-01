@@ -414,7 +414,7 @@ def smeta_yukla(request, pk):
             else:
                 d = json.loads(raw)
                 yangi = [dict(q, quantity=Decimal(q["quantity"]), unit_price=Decimal(q["unit_price"]), asl_id=None,
-                              boshlangich_qty=Decimal("0"), boshlangich_sum=Decimal("0")) for q in d["q"]]
+                              boshlangich_qty=Decimal("0"), boshlangich_sum=Decimal("0"), tafsilot=[]) for q in d["q"]]
                 # Mavjud qoralama bo'lsa — uning qatorlariga QO'SHILADI; bo'lmasa joriy limit qatorlariga
                 dr = lim.requests.filter(status="draft").order_by("-id").first()
                 if dr is not None:
@@ -422,7 +422,8 @@ def smeta_yukla(request, pk):
                                "quantity": it.quantity, "unit_price": it.unit_price,
                                "boshlangich_qty": it.boshlangich_qty or Decimal("0"),
                                "boshlangich_sum": it.boshlangich_sum or Decimal("0"),
-                               "note": it.note or "", "bolim": it.bolim or "", "masul": it.masul or ""}
+                               "note": it.note or "", "bolim": it.bolim or "", "masul": it.masul or "",
+                               "tafsilot": it.tafsilot or []}
                               for it in dr.proposed_items.all().order_by("id")]
                 else:
                     mavjud = [_lj_qator_dict(li) for li in lim.items.all().order_by("id")]

@@ -358,7 +358,8 @@ class LimitChangeRequest(models.Model):
                     {"kind": it.kind, "name": it.name, "unit": it.unit,
                      "quantity": it.quantity, "unit_price": it.unit_price, "note": it.note,
                      "bolim": it.bolim, "masul": it.masul, "asl_id": it.asl_id,
-                     "boshlangich_qty": it.boshlangich_qty, "boshlangich_sum": it.boshlangich_sum}
+                     "boshlangich_qty": it.boshlangich_qty, "boshlangich_sum": it.boshlangich_sum,
+                     "tafsilot": it.tafsilot or []}
                     for it in proposed
                 ]
                 if any(q["asl_id"] for q in qatorlar):
@@ -591,6 +592,9 @@ class LimitItem(models.Model):
     boshlangich_sum = models.DecimalField("Limitgacha bajarilgan (summa)", default=0, **MONEY)
     # Moliyalashtirish jadvalidagi «Izoh» ustuni — buxgalter yozadi (to'lov izohidan alohida)
     moliya_izoh = models.CharField("Moliya izohi (buxgalter)", max_length=300, blank=True)
+    # Qator ICHIDAGI batafsil yozuv (2026-12-01, foydalanuvchi: «кунлик 150 шт — ичига кирсин, неча кун
+    # ишлатган, нималарни қилган ҳаммаси кўринсин»): [{kind,name,note,unit,qty,price,sana}, ...]
+    tafsilot = models.JSONField("Batafsil (qator ichi)", default=list, blank=True)
     # Admin QATORGA alohida tahrir ruxsati (2026-10-24): tasdiqlangan (qulf) limitda faqat shu qator
     # tahrirlanadi; so'rov yuborilgach / qo'llangach o'zi yopiladi (Limit.tahrir_ruxsat kabi bir martalik)
     tahrir_ruxsat = models.BooleanField("Qatorni tahrirlashga ruxsat (admin)", default=False)
@@ -745,9 +749,10 @@ def limit_qatorlarini_qolla(lim, items):
     `asl_id` yo'q — yangi qator, ro'yxatda yo'q mavjud qatorlar o'chiriladi."""
     mavjud = {li.pk: li for li in lim.items.all()}
     MAYDON = ("kind", "name", "unit", "quantity", "unit_price", "note", "bolim", "masul",
-              "boshlangich_qty", "boshlangich_sum")
+              "boshlangich_qty", "boshlangich_sum", "tafsilot")
     qoldi = set()
     for it in items:
+        it.setdefault("tafsilot", [])
         li = mavjud.get(it.get("asl_id"))
         if li is None:
             LimitItem.objects.create(project=lim.project, limit=lim, **{k: it[k] for k in MAYDON})
@@ -837,6 +842,9 @@ class LimitChangeItem(models.Model):
     masul = models.CharField("Mas'ul shaxs", max_length=120, blank=True)
     boshlangich_qty = models.DecimalField("Limitgacha bajarilgan (miqdor)", default=0, **QTY)
     boshlangich_sum = models.DecimalField("Limitgacha bajarilgan (summa)", default=0, **MONEY)
+    # Qator ICHIDAGI batafsil yozuv (2026-12-01, foydalanuvchi: «кунлик 150 шт — ичига кирсин, неча кун
+    # ишлатган, нималарни қилган ҳаммаси кўринсин»): [{kind,name,note,unit,qty,price,sana}, ...]
+    tafsilot = models.JSONField("Batafsil (qator ichi)", default=list, blank=True)
     # Qaysi MAVJUD limit qatorining o'zgartirilgan nusxasi (bo'sh — yangi qator).
     # Shu orqali qayta nomlangan qator tasdiqlanganda o'rnida yangilanadi, haftalik
     # tarixi (bajarilgan/qolgan) uzilmaydi.
