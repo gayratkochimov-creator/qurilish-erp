@@ -370,7 +370,9 @@
 .tf-tab td{vertical-align:top}
 .tf-iz{white-space:pre-wrap;overflow-wrap:anywhere}
 .tf-tab td:nth-child(1){width:140px}.tf-tab td:nth-child(2){width:180px}.tf-tab td:nth-child(4){width:76px}
-.tf-tab td:nth-child(5),.tf-tab td:nth-child(6){width:96px}.tf-tab td:nth-child(7){width:110px}.tf-tab td:nth-child(8){width:34px}
+.tf-tab td:nth-child(5),.tf-tab td:nth-child(6),.tf-tab td:nth-child(7){width:1%;white-space:nowrap}.tf-tab td:nth-child(8){width:34px}
+.tf-tab .tf-q,.tf-tab .tf-p{min-width:8ch;text-align:right}
+.tf-tab .tf-n{resize:none;overflow:hidden;min-height:31px;line-height:1.35;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;display:block}
 .tf-tab td:nth-child(3){min-width:380px}
 .tf-tab .tf-i{min-height:52px !important}
 .tf-iz{color:#4b5563}

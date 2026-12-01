@@ -1352,7 +1352,7 @@
     function qator(r){
       var t = document.createElement('tr');
       if (ed) t.innerHTML = '<td>'+turSel(r.kind || 'material')+'</td>'+
-        '<td><input class="tf-n" value="'+esc(r.name || '')+'" placeholder="номи..."></td>'+
+        '<td><textarea class="tf-n" rows="1" placeholder="номи...">'+esc(r.name || '')+'</textarea></td>'+
         '<td><textarea class="tf-i" rows="1" placeholder="изоҳ (нима қилинган)...">'+esc(r.note || '')+'</textarea></td>'+
         '<td><input class="tf-u" value="'+esc(r.unit || '')+'" placeholder="бирлик"></td>'+
         '<td><input class="tf-q" type="number" min="0" step="0.001" value="'+(r.qty || '')+'" placeholder="0"></td>'+
@@ -1364,8 +1364,13 @@
         '<td class="num"><b>'+fmt((r.qty || 0) * (r.price || 0))+'</b></td>';
       t.dataset.sana = r.sana || '';
       tb.appendChild(t);
-      var iz = t.querySelector('textarea.tf-i'); if (iz) tfKengay(iz);
+      t.querySelectorAll('textarea.tf-i, textarea.tf-n').forEach(tfKengay);
+      t.querySelectorAll('.tf-q, .tf-p').forEach(tfEn);
     }
+    // Сон катта бўлса катак ЁНГА кенгаяди (рақамлар кесилмасин)
+    function tfEn(i){ i.style.width = 'calc(' + Math.max(6, String(i.value || '').length + 1) + 'ch + 26px)'; }
+    // Ustunlar kengligi o'zgarsa — hamma izoh/nom balandligi qayta hisoblanadi (matn kesilmasin)
+    function tfBalandlik(){ tb.querySelectorAll('textarea.tf-i, textarea.tf-n').forEach(tfKengay); }
     // Изоҳ ёзилган сари ПАСТГА кенгаяди (2026-12-01, фойдаланувчи: «изоҳ қисми пастга қараб кенгайиши керак»)
     function tfKengay(i){ i.style.height = 'auto'; i.style.height = (i.scrollHeight + 2) + 'px'; }
     function oqi(){
@@ -1395,11 +1400,19 @@
       return { j:j, jq:jq };
     }
     rows.forEach(qator);
+    tfBalandlik();
     jami();
     function yop(){ ov.remove(); document.removeEventListener('keydown', esk); }
     function esk(e){ if (e.key === 'Escape') ov.querySelector('.tf-x').click(); }
     document.addEventListener('keydown', esk);
-    tb.addEventListener('input', function(e){ ozg = true; if (e.target.classList.contains('tf-i')) tfKengay(e.target); jami(); });
+    tb.addEventListener('input', function(e){
+      ozg = true;
+      var c = e.target.classList;
+      if (c.contains('tf-i') || c.contains('tf-n')) tfKengay(e.target);
+      if (c.contains('tf-q') || c.contains('tf-p')) tfEn(e.target);
+      tfBalandlik();
+      jami();
+    });
     tb.addEventListener('change', function(){ ozg = true; jami(); });
     tb.addEventListener('click', function(e){
       if (e.target.classList.contains('tf-del')){ e.target.closest('tr').remove(); ozg = true; jami(); }
