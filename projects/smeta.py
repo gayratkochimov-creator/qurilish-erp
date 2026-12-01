@@ -105,6 +105,42 @@ def _sarlavha(ws):
     return None, {}
 
 
+def _bk(b):
+    """Blok nomi kaliti: katta-kichik harf va bo'sh joy farqi hisobga olinmaydi."""
+    return " › ".join(" ".join(q.split()) for q in str(b or "").split("›") if q.strip()).lower()
+
+
+def _noyob(nom, band):
+    """Takrorlangan blok/blokcha (2026-12-01): «Nom» band bo'lsa — «Nom (2)», «Nom (3)» ...
+    Foydalanuvchi: «янги блок ва блокча такрорланса битта деб дастур ҳисобламасин»."""
+    s, n = nom, 1
+    while _bk(s) in band:
+        n += 1
+        s = f"{nom} ({n})"
+    band.add(_bk(s))
+    return s[:200]
+
+
+def noyob_bloklar(qatorlar, band=()):
+    """Yangi qatorlardagi bloklarni mavjudlari (band) bilan solishtiradi: bir xil nomli blok — alohida
+    «(2)» bo'ladi, uning blokchalari ham ergashadi. Faylning o'zida ham har bir blok allaqachon noyob."""
+    band = {_bk(x) for b in band for x in (b, str(b or "").split("›")[0]) if _bk(x)}
+    xar = {}
+    for q in qatorlar:
+        b = q.get("bolim") or ""
+        if not _bk(b):
+            continue
+        if b not in xar:
+            ota, _, ich = b.partition("›")
+            ota, ich = ota.strip(), ich.strip()
+            if ota not in xar:
+                xar[ota] = _noyob(ota, band)
+            yangi = xar[ota] + (" › " + ich if ich else "")
+            xar[b] = _noyob(yangi, band) if ich else xar[ota]
+        q["bolim"] = xar[b]
+    return qatorlar
+
+
 def smeta_oqi(fayl, sukut_tur="material"):
     """Excel -> (qatorlar, otkazildi, info). qatorlar: [{kind,name,unit,quantity,unit_price,note,bolim,masul}]"""
     import openpyxl
@@ -137,6 +173,8 @@ def smeta_oqi(fayl, sukut_tur="material"):
     raqamli = [kol[k] for k in ("qty", "narx") if k in kol]
     qatorlar, otkazildi = [], []
     ota, bolim, masul = "", "", ""
+    xom_b = ""
+    band = set()          # faylda TAKRORLANGAN blok/blokcha — alohida «(2)» (2026-12-01)
     for r in range(hdr + 1, ws.max_row + 1):
         if ws.row_dimensions[r].hidden:
             continue
@@ -145,8 +183,10 @@ def smeta_oqi(fayl, sukut_tur="material"):
         nom = " ".join(str(ws.cell(r, kol["nom"]).value or "").split())
         if bolim_kol:
             b = " ".join(str(ws.cell(r, bolim_kol).value or "").split())
-            if b and not _dec(b):
-                ota, bolim, masul = "", b[:200], ""
+            if b and not _dec(b) and b[:200] != xom_b:
+                xom_b = b[:200]
+                ota = bolim = _noyob(xom_b, band)
+                masul = ""
         if not nom:
             continue
         past = nom.lower()
@@ -162,9 +202,9 @@ def smeta_oqi(fayl, sukut_tur="material"):
             if sarl.startswith(BLOKCHA_BELGI):
                 # blokcha: «↳ Номи» — klaviaturada oson: «> Номи» yoki «- Номи» ham (2026-11-30)
                 ich = sarl.lstrip("".join(BLOKCHA_BELGI) + " ").strip()
-                bolim = (f"{ota} › {ich}" if ota else ich)[:200]
+                bolim = _noyob((f"{ota} › {ich}" if ota else ich)[:200], band)
             else:
-                ota = bolim = sarl[:200]
+                ota = bolim = _noyob(sarl[:200], band)
             continue
         if qty is None or qty <= 0:
             otkazildi.append({"qator": r, "bolim": bolim, "name": nom[:255], "sabab": "миқдор йўқ"})
@@ -386,6 +426,8 @@ def smeta_yukla(request, pk):
                               for it in dr.proposed_items.all().order_by("id")]
                 else:
                     mavjud = [_lj_qator_dict(li) for li in lim.items.all().order_by("id")]
+                # Qoralamada shu nomli blok bo'lsa — yangisi ALOHIDA «(2)» blok (birlashib ketmaydi)
+                noyob_bloklar(yangi, {it["bolim"] for it in mavjud})
                 items = mavjud + yangi
                 sums = {k: Decimal("0") for k in KINDS}
                 for it in items:

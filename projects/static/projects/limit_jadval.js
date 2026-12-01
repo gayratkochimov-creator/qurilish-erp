@@ -82,6 +82,37 @@
   function blokOta(b){ return String(b||'').split('›')[0].trim(); }
   function blokBola(b){ b = String(b||''); var i = b.indexOf('›'); return i > -1 ? b.slice(i+1).trim() : ''; }
   function blokchami(b){ return String(b||'').indexOf('›') > -1; }
+  // ТАКРОРЛАНГАН ЯНГИ блок/блокча (2026-12-01, фойдаланувчи: «янги блок ва блокча такрорланса битта деб
+  // дастур ҳисобламасин»): номи бор блок(ча) билан бир хил бўлса «(2)», «(3)» қўшилади — алоҳида қолади
+  function bkKey(b){ return String(b||'').split('›').map(function(q){ return q.replace(/\s+/g,' ').trim(); })
+                       .filter(Boolean).join(' › ').toLowerCase(); }
+  function yangiNomlarNoyob(){
+    var band = {}, ota = null, ozg = false;
+    if (!TAKLIF_EDIT) document.querySelectorAll('#ljBody tr.block[data-bolim]').forEach(function(tr){
+      if (tr.dataset.bi !== undefined) return;
+      band[bkKey(tr.dataset.bolim)] = 1;
+      band[bkKey(limBlok(tr.dataset.bolim).bolim)] = 1;
+    });
+    yangiBloklar.forEach(function(blk){
+      if (blk.ichida !== undefined) return;            // mavjud blok ichidagi yangi qatorlar — o'sha blokniki
+      var nom = String(blk.bolim||'').trim();
+      if (!bkKey(nom)) return;
+      var s = nom, n = 1;
+      if (blokchami(nom)){
+        var o = blokOta(nom), ich = blokBola(nom);
+        if (ota && ota.keyin === blk.keyin && bkKey(o) === bkKey(ota.asl)) o = ota.yangi;   // ota blok qayta nomlangan
+        s = o + BLOKCHA + ich;
+        while (band[bkKey(s)]){ n++; s = o + BLOKCHA + ich + ' (' + n + ')'; }
+      } else {
+        while (band[bkKey(s)]){ n++; s = nom + ' (' + n + ')'; }
+        ota = { asl: nom, yangi: s, keyin: blk.keyin };
+      }
+      band[bkKey(s)] = 1;
+      if (s !== nom){ blk.bolim = s; ozg = true; }
+    });
+    if (ozg){ taklifDirty = true; chizYangiBloklar(); hisobla(); }
+    return ozg;
+  }
   // Асосий блок гуруҳлари: [pblock, [блок сарлавҳалари], psubtotal] — кўриниш/чоп учун
   function otaGuruhlar(){
     var out = [];
@@ -629,6 +660,7 @@
         }
         taklifDirty = true; hisoblaKechik(350);
       });
+      hr.querySelector('.yb-bolim').addEventListener('change', function(){ yangiNomlarNoyob(); });
       var ybm = hr.querySelector('.yb-masul');
       if (ybm) ybm.addEventListener('input', function(){ blk.masul = this.value; taklifDirty = true; autoSaqla(); });
       var hdbtn = hr.querySelector('.del-btn');   // qulf (TAKLIF_QULF) blokda tugma yo'q — avval shu yerda JS yiqilib jadval bo'sh qolardi (2026-10-23)
@@ -1655,6 +1687,7 @@
   // -------- САҚЛАШ / ҲАФТАНИ ЁПИШ --------
   var limMode = 'qoralama';   // 'qoralama' (Сақлаш) | 'yubor' (▶ Лимитни юбориш/қўллаш) | 'zanjir'
   function yuborish(action){
+    yangiNomlarNoyob();
     hisobla();
     if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
     var items = [];
@@ -1752,6 +1785,7 @@
     return rows;
   }
   function taklifSaqla(){
+    yangiNomlarNoyob();
     hisobla();
     if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
     var rows = [];
@@ -1773,6 +1807,7 @@
   // -------- 💾 ҚОРАЛАМА САҚЛАШ (Умумий тўлиқ рўйхати серверга, занжирсиз) --------
   var bQ = document.getElementById('btnQoralama');
   if (bQ) bQ.onclick = function(){
+    yangiNomlarNoyob();
     hisobla();
     if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
     var rows = [];
