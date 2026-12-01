@@ -4591,6 +4591,22 @@ def _lj_tafsilot(raw):
     return out
 
 
+def _tf_asosiy(tf):
+    """📋 yozuvlaridan ASOSIY qator: bir xil birlik — miqdor jami × o'rtacha narx; aralash — 1 компл × JAMI.
+    Jami 0 bo'lsa (miqdor/narx yozilmagan) — None: asosiy qatorga tegilmaydi (JS tfAsosiy bilan bir xil)."""
+    if not tf:
+        return None
+    j = sum(Decimal(str(r["qty"])) * Decimal(str(r["price"])) for r in tf)
+    if j <= 0:
+        return None
+    q = sum(Decimal(str(r["qty"])) for r in tf)
+    birl = {(r.get("unit") or "").strip().lower() for r in tf}
+    if len(birl) == 1 and q > 0 and next(iter(birl)):
+        return {"quantity": q.quantize(Decimal("0.001")), "unit_price": (j / q).quantize(Decimal("0.01")),
+                "unit": (tf[0].get("unit") or "").strip()}
+    return {"quantity": Decimal("1"), "unit_price": j.quantize(Decimal("0.01")), "unit": "компл"}
+
+
 def _lj_qator(e):
     """Jadvaldan kelgan bitta limit qatorini tozalaydi.
     Qaytaradi: (qator dict, xato matni). Nomsiz qator — (None, None) (tashlab yuboriladi)."""
@@ -5933,7 +5949,8 @@ def _xl_tnr(ws, jadval_boshi, ncol=None, olcham=14):
 @login_required
 def limit_qator_tafsilot(request, pk, li_id):
     """📋 Qator ichi — PTO (va admin) TASDIQLANGAN limitda ham darhol yozadi (2026-12-01, foydalanuvchi:
-    «ПТОда ичига ёзиш имконияти бўлиши керак»). Summa/miqdor o'zgarmaydi — zanjirsiz saqlanadi.
+    «ПТОда ичига ёзиш имконияти бўлиши керак»). Saqlagach ASOSIY qator (miqdor/narx/birlik) 📋 jamisidan
+    avtomatik hisoblanadi (2026-12-01, foydalanuvchi: «сақлагач автоматик асосий суммага ўтсин»).
     Zanjirdagi/qoralamadagi shu qator nusxasi ham yangilanadi (tasdiqda eskisi ustidan yozmasin)."""
     from django.http import JsonResponse
     p = get_object_or_404(Project, pk=pk)
@@ -5947,11 +5964,21 @@ def limit_qator_tafsilot(request, pk, li_id):
         tf = _lj_tafsilot(json.loads(request.body.decode("utf-8") or "{}").get("tf"))
     except (ValueError, AttributeError):
         return JsonResponse({"ok": False, "xato": "маълумот нотўғри"}, status=400)
+    asosiy = _tf_asosiy(tf)
     with transaction.atomic():
         li.tafsilot = tf
-        li.save(update_fields=["tafsilot", "updated_at"])
-        LimitChangeItem.objects.filter(asl=li, request__status__in=LIM_JARAYON + ["draft"]).update(tafsilot=tf)
-    return JsonResponse({"ok": True, "tf": tf})
+        maydon = ["tafsilot", "updated_at"]
+        if asosiy:
+            for k, v in asosiy.items():
+                setattr(li, k, v)
+            maydon += list(asosiy)
+        li.save(update_fields=maydon)
+        LimitChangeItem.objects.filter(asl=li, request__status__in=LIM_JARAYON + ["draft"]).update(
+            tafsilot=tf, **(asosiy or {}))
+        if asosiy:
+            p.recompute_limits()
+    return JsonResponse({"ok": True, "tf": tf,
+                         "asosiy": {"vol": float(li.quantity), "price": float(li.unit_price), "unit": li.unit}})
 
 
 @login_required

@@ -1322,6 +1322,7 @@
       var u = String(r.unit || '').trim().toLowerCase();
       if (u0 === null) u0 = u; else if (u !== u0) bir = false;
     });
+    if (!(j > 0)) return;      // miqdor/narx yozilmagan — asosiy qator 0 bo'lib qolmasin
     var vol, narx, birl;
     if (bir && q > 0 && u0){ vol = Math.round(q * 1000) / 1000; narx = Math.round(j / q * 100) / 100; birl = String(rows[0].unit).trim(); }
     else { vol = 1; narx = Math.round(j * 100) / 100; birl = 'компл'; }
@@ -1341,7 +1342,7 @@
       '<div class="tf-hd"><div><div class="tf-t">📋 '+esc(x.name || '')+'</div>'+
       '<div class="tf-sub">Асосий қатор: '+fmt(x.vol || 0)+' '+esc(x.unit || '')+' × '+fmt(x.price || 0)+' = <b>'+fmt((x.vol || 0) * (x.price || 0))+'</b>'+
       (ed ? ' · неча кун ишлатилгани, нима қилингани — шу ерда ёзилади' : '')+
-      (m.darhol && !LIM_EDIT ? '<div class="tf-sub" style="color:#15803d;">✓ «Сақлаш» — дарҳол сақланади (занжирсиз, сумма ўзгармайди)</div>' : '')+'</div></div>'+
+      (m.darhol && !LIM_EDIT ? '<div class="tf-sub" style="color:#15803d;">✓ «Сақлаш» — дарҳол сақланади, асосий қатор суммаси шу ердаги ЖАМИдан ҳисобланади</div>' : '')+'</div></div>'+
       '<button type="button" class="tf-x" title="Ёпиш">✕</button></div>'+
       '<div class="tf-wrap"><table class="tf-tab"><thead><tr><th>Тури</th><th>Номи</th><th>Изоҳ (примечание)</th>'+
       '<th>Бирлик</th><th class="num">Миқдор</th><th class="num">Нархи</th><th class="num">Сумма</th>'+(ed ? '<th></th>' : '')+
@@ -1440,8 +1441,15 @@
           .then(function(d){
             tr.dataset.tf = JSON.stringify(d.tf || []);
             if (limRows[tr.dataset.id]) limRows[tr.dataset.id].tf = d.tf || [];
-            tfAsosiy(tr, m, d.tf || []);       // qator tahrirlanadigan bo'lsa (admin ruxsati) — asosiy ham
-            hisobla();
+            var a = d.asosiy;
+            if (a && !LIM_EDIT && (pf(tr.dataset.vol) !== a.vol || pf(tr.dataset.price) !== a.price)){
+              // asosiy qator serverda 📋 jamisidan yangilandi — summalar (blok/jami/qolgan) qayta chiqsin
+              location.reload(); return;
+            }
+            if (a){ tr.dataset.vol = a.vol; tr.dataset.price = a.price; tr.dataset.unit = a.unit; }
+            tfAsosiy(tr, m, d.tf || []);       // tahrir rejimida (admin ruxsati) — inputlar ham
+            if (limRows[tr.dataset.id] && a){ var lr = limRows[tr.dataset.id]; lr.vol = a.vol; lr.price = a.price; lr.unit = a.unit; }
+            autoSaqla(); hisobla();
           })
           .catch(function(){ alert('⛔ Батафсил сақланмади — интернет ёки ҳуқуқни текширинг.'); });
         return;
