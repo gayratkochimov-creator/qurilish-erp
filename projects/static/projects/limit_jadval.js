@@ -1271,7 +1271,7 @@
   function tfManba(tr){
     if (tr._ybx){
       var yn = tr.querySelector('.yb-n');
-      return { x:tr._ybx, edit:!!(BLOK_EDIT && !TAKLIF_NARX && yn && !yn.disabled), q:'.yb-q', p:'.yb-p' };
+      return { x:tr._ybx, edit:!!(BLOK_EDIT && !TAKLIF_NARX && yn && !yn.disabled), q:'.yb-q', p:'.yb-p', u:'.yb-u' };
     }
     if (!tr.classList.contains('ish')) return null;
     // Тасдиқланган (мавжуд) қатор: ПТО/админ ДАРҲОЛ сақлайди — занжирсиз (сумма ўзгармайди)
@@ -1279,7 +1279,7 @@
     if (LIM_EDIT && tr.dataset.id){
       var x = limRow(tr), ln = tr.querySelector('.lim-n');
       if (x.tf === undefined) x.tf = tfOqi(tr);
-      return { x:x, edit:!!(ln && !ln.disabled) || darhol, darhol:darhol, q:'.lim-q', p:'.lim-p' };
+      return { x:x, edit:!!(ln && !ln.disabled) || darhol, darhol:darhol, q:'.lim-q', p:'.lim-p', u:'.lim-u' };
     }
     return { x:{ tf:tfOqi(tr), name:tr.dataset.name, unit:tr.dataset.unit, kind:tr.dataset.kind,
                  vol:pf(tr.dataset.vol), price:pf(tr.dataset.price) }, edit:darhol, darhol:darhol };
@@ -1293,8 +1293,13 @@
       if (!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'tf-btn'; c.appendChild(b); }
       var t = n ? '📋 ' + n : '📋';
       if (b.textContent !== t) b.textContent = t;
-      b.title = n ? 'Батафсил: ' + n + ' та ёзув (очиш)' : 'Батафсил ёзиш: неча кун, нима қилинган';
+      b.title = n ? 'Батафсил: ' + n + ' та ёзув (очиш)' : 'Ичига ёзиш (кунлик ишчилар, хўжалик материаллар, продукта ...)';
       b.classList.toggle('bor', !!n);
+      if (m.q) [m.q, m.p, m.u].forEach(function(sl){
+        var i = tr.querySelector(sl); if (!i || i.disabled) return;
+        if (n){ i.readOnly = true; i.classList.add('tf-hisob'); i.title = '📋 ичидан ҳисобланади — ўзгартириш учун 📋 ни босинг'; }
+        else if (i.classList.contains('tf-hisob')){ i.readOnly = false; i.classList.remove('tf-hisob'); i.title = ''; }
+      });
     });
   }
   document.addEventListener('click', function(e){
@@ -1303,6 +1308,24 @@
     var tr = b.closest('tr'), m = tr && tfManba(tr);
     if (m) tfOch(tr, m);
   });
+  // 📋 ичи → асосий қатор (2026-12-01): бир хил бирлик — миқдор жами × ўртача нарх; аралаш — 1 компл × ЖАМИ
+  function tfAsosiy(tr, m, rows){
+    if (!rows.length || !m.q) return;
+    var j = 0, q = 0, u0 = null, bir = true;
+    rows.forEach(function(r){
+      j += (r.qty || 0) * (r.price || 0); q += (r.qty || 0);
+      var u = String(r.unit || '').trim().toLowerCase();
+      if (u0 === null) u0 = u; else if (u !== u0) bir = false;
+    });
+    var vol, narx, birl;
+    if (bir && q > 0 && u0){ vol = Math.round(q * 1000) / 1000; narx = Math.round(j / q * 100) / 100; birl = String(rows[0].unit).trim(); }
+    else { vol = 1; narx = Math.round(j * 100) / 100; birl = 'компл'; }
+    [[m.u, birl], [m.q, vol], [m.p, narx]].forEach(function(pr){
+      var i = tr.querySelector(pr[0]); if (!i || i.disabled) return;
+      if (String(i.value) === String(pr[1])) return;
+      i.value = pr[1]; i.dispatchEvent(new Event('input', { bubbles:true }));
+    });
+  }
   function tfOch(tr, m){
     var x = m.x, ed = m.edit;
     var rows = JSON.parse(JSON.stringify(x.tf || []));
@@ -1320,7 +1343,7 @@
       '</tr></thead><tbody></tbody></table></div>'+
       (ed ? '<button type="button" class="tf-add">+ Қатор қўшиш</button>' : '')+
       '<div class="tf-ft"><div class="tf-toifa"></div><div class="tf-jami"></div></div><div class="tf-fark"></div>'+
-      '<div class="tf-btns">'+(ed ? ((!m.darhol || LIM_EDIT) ? '<button type="button" class="tf-qoy" title="Миқдор = ёзувлар миқдори жами, нарх = жами сумма ÷ миқдор">↑ Жамини асосий қаторга ўтказиш</button>' : '')+
+      '<div class="tf-btns">'+(ed ? ((!m.darhol || LIM_EDIT) ? '<span class="tf-avto">«Сақлаш»да асосий қатор ўзи ҳисобланади: бир хил бирлик — миқдор жами, аралаш — 1 компл × ЖАМИ</span>' : '')+
       '<button type="button" class="tf-ok">✓ Сақлаш</button>' : '<button type="button" class="tf-ok">Ёпиш</button>')+'</div></div>';
     document.body.appendChild(ov);
     var tb = ov.querySelector('tbody'), ozg = false;
@@ -1394,12 +1417,14 @@
           .then(function(d){
             tr.dataset.tf = JSON.stringify(d.tf || []);
             if (limRows[tr.dataset.id]) limRows[tr.dataset.id].tf = d.tf || [];
+            tfAsosiy(tr, m, d.tf || []);       // qator tahrirlanadigan bo'lsa (admin ruxsati) — asosiy ham
             hisobla();
           })
           .catch(function(){ alert('⛔ Батафсил сақланмади — интернет ёки ҳуқуқни текширинг.'); });
         return;
       }
       x.tf = yangi;
+      tfAsosiy(tr, m, yangi);
       taklifDirty = true; autoSaqla(); hisobla();
     }
     ov.querySelector('.tf-x').onclick = function(){
@@ -1407,16 +1432,6 @@
       yop();
     };
     ov.querySelector('.tf-ok').onclick = function(){ if (ed) saqla(); yop(); };
-    var qy = ov.querySelector('.tf-qoy');
-    if (qy) qy.onclick = function(){
-      var t = jami();
-      if (!t.jq){ alert('Аввал ёзувларга миқдор киритинг.'); return; }
-      saqla();
-      var iq = tr.querySelector(m.q), ip = tr.querySelector(m.p);
-      if (iq && !iq.disabled){ iq.value = Math.round(t.jq * 1000) / 1000; iq.dispatchEvent(new Event('input', { bubbles:true })); }
-      if (ip && !ip.disabled){ ip.value = Math.round(t.j / t.jq * 100) / 100; ip.dispatchEvent(new Event('input', { bubbles:true })); }
-      yop();
-    };
     var f0 = ov.querySelector('.tf-n'); if (f0) f0.focus();
   }
 
