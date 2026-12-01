@@ -4828,7 +4828,7 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
     return qayt if qayt_kerak else None
 
 
-def _lj_qoralama_yarat(request, lim, payload):
+def _lj_qoralama_yarat(request, lim, payload, qayt_kerak=True):
     """Умумий tahriri tugallanmagan bo'lsa — jadvaldagi TO'LIQ ro'yxat (mavjud
     qatorlar `asl` bilan + yangi qatorlar) serverga QORALAMA bo'lib saqlanadi;
     keyin istalgan qurilmadan o'sha joyidan davom ettiriladi."""
@@ -4850,7 +4850,8 @@ def _lj_qoralama_yarat(request, lim, payload):
     if not items:
         messages.error(request, "Qoralama uchun kamida bitta qator kiriting.")
         return qayt
-    return _lj_qoralama_yoz(request, lim, items, sums)
+    r_ = _lj_qoralama_yoz(request, lim, items, sums)
+    return r_ if qayt_kerak else None      # None — muvaffaqiyat, chaqiruvchi haftalikni davom ettiradi
 
 
 def _lj_qoralama_yoz(request, lim, items, sums):
@@ -5029,7 +5030,14 @@ def limit_jadval(request, pk):
         if payload.get("action") == "draft_save":
             if not (lim_edit_huquq or lim_qosh_huquq):
                 raise PermissionDenied("Умумий limitni tahrirlash huquqi yo'q.")
-            return _lj_qoralama_yarat(request, lim, payload)
+            r_ = _lj_qoralama_yarat(request, lim, payload, qayt_kerak=not (payload.get("items") and can_edit))
+            if r_ is not None:
+                return r_
+            # Qoralama bilan birga HAFTALIK ustundagilar ham saqlanadi (2026-12-01, foydalanuvchi:
+            # «умумий лимитни қораламага сақлаган пайтда ҳафталик сақланганлар ўчиб кетаяпти»)
+            payload = {k: payload.get(k) for k in ("items", "week_start", "week_end", "hafta_id", "wk_token")
+                       if k in payload}
+            payload["action"] = "save"
         if not (can_edit or lim_edit_huquq):
             raise PermissionDenied("Bu jadvalni tahrirlash huquqi yo'q.")
         # Haftalik qatorlar/yopish — faqat PTO yoki admin

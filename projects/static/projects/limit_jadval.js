@@ -1893,10 +1893,8 @@
 
   // -------- САҚЛАШ / ҲАФТАНИ ЁПИШ --------
   var limMode = 'qoralama';   // 'qoralama' (Сақлаш) | 'yubor' (▶ Лимитни юбориш/қўллаш) | 'zanjir'
-  function yuborish(action){
-    yangiNomlarNoyob();
-    hisobla();
-    if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
+  // Ҳафталик устунидаги қаторлар (сақлаш/юбориш ва «💾 Қоралама сақлаш» учун умумий)
+  function haftaItems(){
     var items = [];
     ishRows().forEach(function(tr){
       if (rowDel(tr)) return;   // ўчирилган қаторнинг ҳафталиги ҳам кетмайди
@@ -1933,6 +1931,13 @@
                        izoh:(x.wi||'').trim() || x.izoh || '' });
       });
     });
+    return items;
+  }
+  function yuborish(action){
+    yangiNomlarNoyob();
+    hisobla();
+    if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
+    var items = haftaItems();
     // Умумий таҳрирлари: ўзгарган/ўчирилган мавжуд қаторлар + янги қаторлар
     var lp0 = limPayload();
     var limEdits = lp0.edits, limNew = lp0.yangi, limDel = lp0.del;
@@ -2034,9 +2039,19 @@
     });
     if (!rows.length){ alert('Қоралама учун камида битта қатор (иш номи) киритинг.'); return; }
     if (!confirm('Жадвал ҚОРАЛАМА сифатида сақланади (занжирга юборилмайди). Кейин шу жойидан давом этасиз. Давом этамизми?')) return;
+    // Ҳафталик устунига киритилганлар ҳам шу билан САҚЛАНАДИ (аввал браузердан ўчиб кетарди, 2026-12-01)
+    var pay = { action:'draft_save', req_items:rows }, hI = haftaItems();
+    if (hI.length){
+      var h = haftaTop(sel), wsEl = document.getElementById('wkStart'), weEl = document.getElementById('wkEnd');
+      pay.items = hI; pay.wk_token = WK_TOKEN;
+      pay.hafta_id = (h && h.ruxsat && h.status !== 'draft') ? h.id : null;
+      pay.week_start = (wsEl ? wsEl.value : '') || (h ? h.ws : '');
+      pay.week_end = (weEl ? weEl.value : '') || (h ? h.we : '');
+      try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){}
+    }
     yuborilmoqda = true; clearTimeout(autoT);
     try { localStorage.removeItem(autoKey()); } catch(e){}
-    document.getElementById('ljPayload').value = JSON.stringify({ action:'draft_save', req_items:rows });
+    document.getElementById('ljPayload').value = JSON.stringify(pay);
     document.getElementById('ljForm').submit();
   };
   if (TAKLIF_EDIT){
