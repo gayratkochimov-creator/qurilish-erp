@@ -3,6 +3,7 @@
 (function(){
   var C = window.LJ_CFG;
   var TARIX_URL = C.TARIX_URL || '';
+  var TF_URL = C.TF_URL || '';   // 📋 qator ichi — darhol saqlash (faqat amaldagi limit ko'rinishida)
   var CAN_EDIT = C.CAN_EDIT;
   var ADMIN_RAW = C.ADMIN_RAW;
   var ADM_TOGRI = C.ADM_TOGRI;
@@ -1273,13 +1274,15 @@
       return { x:tr._ybx, edit:!!(BLOK_EDIT && !TAKLIF_NARX && yn && !yn.disabled), q:'.yb-q', p:'.yb-p' };
     }
     if (!tr.classList.contains('ish')) return null;
+    // Тасдиқланган (мавжуд) қатор: ПТО/админ ДАРҲОЛ сақлайди — занжирсиз (сумма ўзгармайди)
+    var darhol = !!(CAN_EDIT && tr.dataset.id && TF_URL);
     if (LIM_EDIT && tr.dataset.id){
       var x = limRow(tr), ln = tr.querySelector('.lim-n');
       if (x.tf === undefined) x.tf = tfOqi(tr);
-      return { x:x, edit:!!(ln && !ln.disabled), q:'.lim-q', p:'.lim-p' };
+      return { x:x, edit:!!(ln && !ln.disabled) || darhol, darhol:darhol, q:'.lim-q', p:'.lim-p' };
     }
     return { x:{ tf:tfOqi(tr), name:tr.dataset.name, unit:tr.dataset.unit, kind:tr.dataset.kind,
-                 vol:pf(tr.dataset.vol), price:pf(tr.dataset.price) }, edit:false };
+                 vol:pf(tr.dataset.vol), price:pf(tr.dataset.price) }, edit:darhol, darhol:darhol };
   }
   function tfTugmalar(){
     document.querySelectorAll('#ljBody tr.ish, #ljBody tr.extra, #yangiBody tr.extra').forEach(function(tr){
@@ -1309,14 +1312,15 @@
     ov.innerHTML = '<div class="tf-box" role="dialog" aria-modal="true">'+
       '<div class="tf-hd"><div><div class="tf-t">📋 '+esc(x.name || '')+'</div>'+
       '<div class="tf-sub">Асосий қатор: '+fmt(x.vol || 0)+' '+esc(x.unit || '')+' × '+fmt(x.price || 0)+' = <b>'+fmt((x.vol || 0) * (x.price || 0))+'</b>'+
-      (ed ? ' · неча кун ишлатилгани, нима қилингани — шу ерда ёзилади' : '')+'</div></div>'+
+      (ed ? ' · неча кун ишлатилгани, нима қилингани — шу ерда ёзилади' : '')+
+      (m.darhol && !LIM_EDIT ? '<div class="tf-sub" style="color:#15803d;">✓ «Сақлаш» — дарҳол сақланади (занжирсиз, сумма ўзгармайди)</div>' : '')+'</div></div>'+
       '<button type="button" class="tf-x" title="Ёпиш">✕</button></div>'+
       '<div class="tf-wrap"><table class="tf-tab"><thead><tr><th>Тури</th><th>Номи</th><th>Изоҳ (примечание)</th>'+
       '<th>Бирлик</th><th class="num">Миқдор</th><th class="num">Нархи</th><th class="num">Сумма</th><th>Сана</th>'+(ed ? '<th></th>' : '')+
       '</tr></thead><tbody></tbody></table></div>'+
       (ed ? '<button type="button" class="tf-add">+ Қатор қўшиш</button>' : '')+
       '<div class="tf-ft"><div class="tf-toifa"></div><div class="tf-jami"></div></div><div class="tf-fark"></div>'+
-      '<div class="tf-btns">'+(ed ? '<button type="button" class="tf-qoy" title="Миқдор = ёзувлар миқдори жами, нарх = жами сумма ÷ миқдор">↑ Жамини асосий қаторга ўтказиш</button>'+
+      '<div class="tf-btns">'+(ed ? ((!m.darhol || LIM_EDIT) ? '<button type="button" class="tf-qoy" title="Миқдор = ёзувлар миқдори жами, нарх = жами сумма ÷ миқдор">↑ Жамини асосий қаторга ўтказиш</button>' : '')+
       '<button type="button" class="tf-ok">✓ Сақлаш</button>' : '<button type="button" class="tf-ok">Ёпиш</button>')+'</div></div>';
     document.body.appendChild(ov);
     var tb = ov.querySelector('tbody'), ozg = false;
@@ -1379,7 +1383,23 @@
       var ns = tb.querySelectorAll('.tf-n'); if (ns.length) ns[ns.length - 1].focus();
     };
     function saqla(){
-      x.tf = oqi();
+      var yangi = oqi();
+      if (m.darhol){
+        // serverga darhol: qator ichi tasdiqlangan limitda ham saqlanadi
+        fetch(TF_URL.replace(/\/0\/tafsilot\/$/, '/' + tr.dataset.id + '/tafsilot/'), {
+          method:'POST', credentials:'same-origin',
+          headers:{ 'Content-Type':'application/json', 'X-CSRFToken':CSRF_T },
+          body:JSON.stringify({ tf:yangi })
+        }).then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+          .then(function(d){
+            tr.dataset.tf = JSON.stringify(d.tf || []);
+            if (limRows[tr.dataset.id]) limRows[tr.dataset.id].tf = d.tf || [];
+            hisobla();
+          })
+          .catch(function(){ alert('⛔ Батафсил сақланмади — интернет ёки ҳуқуқни текширинг.'); });
+        return;
+      }
+      x.tf = yangi;
       taklifDirty = true; autoSaqla(); hisobla();
     }
     ov.querySelector('.tf-x').onclick = function(){

@@ -5925,6 +5925,30 @@ def _xl_tnr(ws, jadval_boshi, ncol=None, olcham=14):
 
 
 @login_required
+def limit_qator_tafsilot(request, pk, li_id):
+    """📋 Qator ichi — PTO (va admin) TASDIQLANGAN limitda ham darhol yozadi (2026-12-01, foydalanuvchi:
+    «ПТОда ичига ёзиш имконияти бўлиши керак»). Summa/miqdor o'zgarmaydi — zanjirsiz saqlanadi.
+    Zanjirdagi/qoralamadagi shu qator nusxasi ham yangilanadi (tasdiqda eskisi ustidan yozmasin)."""
+    from django.http import JsonResponse
+    p = get_object_or_404(Project, pk=pk)
+    _firma_yoki_403(request, p)
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "xato": "POST kerak"}, status=405)
+    if not (is_pto(request.user) or is_admin(request.user)):
+        raise PermissionDenied("Батафсилни фақат ПТО ёки админ ёзади.")
+    li = get_object_or_404(LimitItem, pk=li_id, project=p)
+    try:
+        tf = _lj_tafsilot(json.loads(request.body.decode("utf-8") or "{}").get("tf"))
+    except (ValueError, AttributeError):
+        return JsonResponse({"ok": False, "xato": "маълумот нотўғри"}, status=400)
+    with transaction.atomic():
+        li.tafsilot = tf
+        li.save(update_fields=["tafsilot", "updated_at"])
+        LimitChangeItem.objects.filter(asl=li, request__status__in=LIM_JARAYON + ["draft"]).update(tafsilot=tf)
+    return JsonResponse({"ok": True, "tf": tf})
+
+
+@login_required
 def limit_jadval_export(request, pk):
     """Limit jadvalini Excelga yuklab olish — sahifadagi ko'rinishda:
     УМУМИЙ | БАЖАРИЛГАН | ҚОЛГАН | (tanlangan ҲАФТА), JONLI formulalar bilan:

@@ -11,6 +11,7 @@ urlpatterns = [
     path("obyekt/<int:pk>/limit-jadval/tasdiq/", views.limit_navbat_eski, name="limit_navbat_tasdiq"),
     path("obyekt/<int:pk>/limit-jadval/qaytar/", views.limit_navbat_eski, name="limit_navbat_qaytar"),
     path("obyekt/<int:pk>/limit-jadval/excel/", views.limit_jadval_export, name="limit_jadval_export"),
+    path("obyekt/<int:pk>/limit-qator/<int:li_id>/tafsilot/", views.limit_qator_tafsilot, name="limit_qator_tafsilot"),
     path("obyekt/<int:pk>/limit-jadval/smeta/", smeta.smeta_yukla, name="smeta_yukla"),
     path("smeta-qolip/", smeta.smeta_qolip, name="smeta_qolip"),
     path("obyekt/<int:pk>/limit-jadval/ruxsat/", views.limit_tahrir_ruxsat_toggle, name="limit_tahrir_ruxsat"),
