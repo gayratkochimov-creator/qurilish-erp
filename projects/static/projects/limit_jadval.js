@@ -64,6 +64,8 @@
   var yangiBloklar = [];   // admin qo'shgan yangi limit bloklari (saqlanmagan)
   if (TAKLIF_EDIT){
     try { yangiBloklar = JSON.parse(document.getElementById('taklifJson').textContent) || []; } catch(e){}
+    // Serverdan kelgan (zanjirdagi taklif) bloklar — MAVJUD bloklar: ular qayta nomlanmaydi
+    yangiBloklar.forEach(function(b){ b.srv = 1; });
   }
   var ybSubs = [];         // yangi/taklif bloklarining «Блок якуни» qatorlari
   // Mavjud limit qatorlari/bloklarining TAHRIR holati (LIM_EDIT): id -> {...}, bolim0 -> {bolim, masul}
@@ -94,8 +96,10 @@
       band[bkKey(tr.dataset.bolim)] = 1;
       band[bkKey(limBlok(tr.dataset.bolim).bolim)] = 1;
     });
+    // Zanjirdagi taklifning o'z bloklari band (ular serverda alohida guruh — «1-блок»/«1-Блок» ham)
+    yangiBloklar.forEach(function(blk){ if (blk.srv && blk.ichida === undefined) band[bkKey(blk.bolim)] = 1; });
     yangiBloklar.forEach(function(blk){
-      if (blk.ichida !== undefined) return;            // mavjud blok ichidagi yangi qatorlar — o'sha blokniki
+      if (blk.ichida !== undefined || blk.srv) return; // mavjud blok ichidagi / serverdan kelgan — tegilmaydi
       var nom = String(blk.bolim||'').trim();
       if (!bkKey(nom)) return;
       var s = nom, n = 1;

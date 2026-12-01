@@ -15,7 +15,7 @@ from django.db.models import Sum
 
 from .models import (_LINE_TOTAL, Firma, GrafikRow, LimitChangeItem,
                      LimitChangeRequest, LimitItem, Project, WeeklyRequest,
-                     WeeklyRequestItem, limit_qatorlarini_qolla, sync_limit_items, hafta_qatorlarini_qayta_nomla)
+                     WeeklyRequestItem, limit_qatorlarini_qolla, tolovli_limit_qatori, sync_limit_items, hafta_qatorlarini_qayta_nomla)
 from .roles import (
     can_access_project, is_admin, is_director, is_prorab, is_pto,
     visible_firmas, visible_projects,
@@ -5585,21 +5585,24 @@ def limit_jadval(request, pk):
     if taklif_view:
         guruhlar = _lj_guruhlar(taklif_obj.proposed_items.all().order_by("id"), fakt)
         if amaldagi_bor:
-            # Amaldagi limitdan farqi: yangi / o'zgargan / o'chirilayotgan qatorlar
-            joriy = {}
-            for li in lim.items.all().order_by("id"):
-                joriy.setdefault(_lj_key(li.name, li.bolim, li.kind),
-                                 (li.name, float(li.quantity), float(li.unit_price)))
-            t_keys = set()
+            # Amaldagi limitdan farqi: yangi / o'zgargan / o'chirilayotgan qatorlar.
+            # Tasdiq (limit_qatorlarini_qolla) qatorni ASL_ID bo'yicha bog'laydi — farq ham shunday
+            # hisoblanadi. Avval nom+bo'lim kaliti bilan solishtirilardi: nomi/bloki o'zgargan qator
+            # «Ўчирилаётган» bo'lib ko'rinardi, aslida tasdiqda u o'rnida yangilanadi (2026-12-01).
+            joriy = {li.pk: li for li in lim.items.all().order_by("id")}
+            t_asl = set()
             for g in guruhlar:
                 for r in g["rows"]:
-                    t_keys.add(r["key"])
-                    j = joriy.get(r["key"])
+                    j = joriy.get(r.get("asl"))
                     if j is None:
                         r["ozg"] = "yangi"
-                    elif (j[1], j[2]) != (r["vol"], r["price"]):
+                        continue
+                    t_asl.add(j.pk)
+                    if ((float(j.quantity), float(j.unit_price)) != (r["vol"], r["price"])
+                            or _lj_key(j.name, j.bolim, j.kind) != r["key"]):
                         r["ozg"] = "ozgardi"
-            taklif_ochirilgan = [j[0] for k0, j in joriy.items() if k0 not in t_keys]
+            taklif_ochirilgan = [li.name for pk0, li in joriy.items()
+                                 if pk0 not in t_asl and not tolovli_limit_qatori(li)]
         if taklif_huquq:
             # Bosqich egasi — qatorlar JS tomonda to'liq tahrirlanadigan bloklar bo'ladi
             taklif_json = [{
