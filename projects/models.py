@@ -763,6 +763,8 @@ class GrafikKunlik(models.Model):
                                related_name="grafik_kunlik_rad", verbose_name="Qaytardi")
     rad_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField("Qaytarish sababi", max_length=500, blank=True)
+    # Qaytarish / admin QAYTA OCHISH tarixi: [{"s": "02.12 17:10", "kim": "...", "amal": "...", "izoh": "...", "q": {...}}]
+    tarix = models.JSONField("Tarix", default=list, blank=True)
 
     class Meta:
         verbose_name = "Grafik kunlik hisoboti"

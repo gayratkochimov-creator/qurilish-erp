@@ -54,6 +54,7 @@ urlpatterns = [
     path("grafik-tasdiq/<int:pk>/amal/", views.grafik_tasdiq_action, name="grafik_tasdiq_action"),
     path("obyekt/<int:pk>/grafik/kunlik/", views.grafik_kunlik_yubor, name="grafik_kunlik_yubor"),
     path("grafik-kunlik/<int:pk>/amal/", views.grafik_kunlik_action, name="grafik_kunlik_action"),
+    path("obyekt/<int:pk>/grafik/kun-qayta-och/", views.grafik_kunlik_qayta_och, name="grafik_kunlik_qayta_och"),
     # Prorab -> PTO material so'rovi
     path("material-sorov/", views.material_sorov, name="material_sorov"),
     path("material-sorov/yangi/", views.material_sorov_add, name="material_sorov_add"),

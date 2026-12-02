@@ -3187,6 +3187,9 @@ def grafik_web(request, pk):
         "kunlik_tahrir_bor": any(dd["tahrir"] for dd in days) and bool(rows),
         "kut_kunlar": kut_kunlar,
         "reja_qadam": reja_qadam, "reja_pill": reja_pill, "kun_qadam": kun_qadam, "kun_pill": kun_pill,
+        "qayta_kunlar": [dd for dd in days if dd["kst"] == "approved"] if is_admin(request.user) else [],
+        "kun_tarix": [(k_.sana, t_) for k_ in GrafikKunlik.objects.filter(project=p).exclude(tarix=[]).order_by("-sana")[:10]
+                      for t_ in reversed(k_.tarix or [])][:15],
         "is_admin": is_admin(request.user),
         "gk_nom": GK_NOM,
     })
@@ -3399,6 +3402,9 @@ def grafik_kunlik_action(request, pk):
         if not izoh:
             messages.error(request, "Qaytarish sababini yozing.")
             return redirect(qayt)
+        k.tarix = list(k.tarix or []) + [{"s": f"{_tz.localtime():%d.%m.%Y %H:%M}", "kim": _kim(request.user),
+                                          "amal": f"Қайтарди ({GK_NOM.get(k.status)})", "izoh": izoh[:500],
+                                          "q": k.qiymatlar}]
         k.status = "rejected"
         k.rad_by = request.user
         k.rad_at = _tz.now()
@@ -3406,6 +3412,58 @@ def grafik_kunlik_action(request, pk):
         k.save()
         messages.info(request, f"{k.project.code} · {k.sana:%d.%m} prorabga qaytarildi: {izoh}")
     return redirect(qayt)
+
+
+@login_required
+def grafik_kunlik_qayta_och(request, pk):
+    """ADMIN tasdiqlangan kunni QAYTA OCHADI (2026-12-02): qiymatlar grafikdan olib tashlanadi,
+    kun sabab bilan prorabga qaytadi; prorab tuzatib qayta yuboradi (yana to'liq zanjir).
+    Eski usulda (kunlik hisobotsiz) kiritilgan kun ham ochiladi — qiymatlari hisobotga ko'chiriladi."""
+    from django.utils import timezone as _tz
+    from .models import GrafikKunlik
+    p = _firma_yoki_403(request, get_object_or_404(Project, pk=pk))
+    if not is_admin(request.user):
+        raise PermissionDenied("Tasdiqlangan kunni faqat admin qayta ochadi.")
+    if request.method != "POST":
+        return redirect("grafik_web", pk=pk)
+    izoh = (request.POST.get("sabab") or "").strip()
+    try:
+        sana = datetime.date.fromisoformat((request.POST.get("sana") or "").strip())
+    except ValueError:
+        sana = None
+    if not sana or not izoh:
+        messages.error(request, "Кунни танланг ва қайта очиш сабабини ёзинг.")
+        return redirect("grafik_web", pk=pk)
+    j = (sana - _grafik_boshi(p, _tz.localdate())).days
+    rows = list(p.grafik_rows.all())
+    k = GrafikKunlik.objects.filter(project=p, sana=sana).first()
+    eski = {str(r.pk): r.days[str(j)] for r in rows if str(j) in (r.days or {})}
+    if k is not None and k.status != "approved":
+        messages.error(request, f"{sana:%d.%m} тасдиқланмаган — уни занжирдаги ходим «Қайтариш» билан қайтаради.")
+        return redirect("grafik_web", pk=pk)
+    if k is None and not eski:
+        messages.error(request, f"{sana:%d.%m} кунида тасдиқланган қиймат йўқ.")
+        return redirect("grafik_web", pk=pk)
+    with transaction.atomic():
+        if k is None:
+            k = GrafikKunlik(project=p, sana=sana, qiymatlar=eski)
+        qiym = dict(eski or k.qiymatlar or {})
+        for r in rows:
+            if str(j) in (r.days or {}):
+                d = dict(r.days)
+                d.pop(str(j))
+                r.days = d
+                r.save(update_fields=["days"])
+        k.qiymatlar = qiym
+        k.tarix = list(k.tarix or []) + [{"s": f"{_tz.localtime():%d.%m.%Y %H:%M}", "kim": _kim(request.user),
+                                          "amal": "Админ қайта очди", "izoh": izoh[:500], "q": qiym}]
+        k.status = "rejected"
+        k.rad_by = request.user
+        k.rad_at = _tz.now()
+        k.decision_note = ("Админ қайта очди: " + izoh)[:500]
+        k.save()
+    messages.success(request, f"{sana:%d.%m} қайта очилди — қийматлар графикдан олинди, прорабга қайтарилди.")
+    return redirect("grafik_web", pk=pk)
 
 
 @login_required
