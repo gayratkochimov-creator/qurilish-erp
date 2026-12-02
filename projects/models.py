@@ -644,6 +644,8 @@ class GrafikRow(models.Model):
     # [{"s": "2026-08-14", "t": "eski matn"}, ...] — eng eskisi birinchi
     note_tarix = models.JSONField("Izoh tarixi", default=list, blank=True)
     days = models.JSONField("Kunlik bajarilgan", default=dict, blank=True)
+    # Sahifalar sinxronligi (holat imzosi) uchun: qator joyida tahrirlansa ham imzo o'zgarsin
+    updated_at = models.DateTimeField("O'zgartirilgan", auto_now=True, null=True)
 
     class Meta:
         verbose_name = "Grafik qatori"

@@ -343,7 +343,7 @@
 </div>
 <script>
 /* Doimiy yangilik nazorati (2026-11-26): har daqiqada dastur versiyasi va shu sahifa ma'lumoti tekshiriladi.
-   O'zgarsa — sahifa O'ZI qayta yuklanmaydi (kiritilayotgan ma'lumot yo'qolmasin), faqat «yangilang» yozuvi. */
+   O'zgarsa: saqlanmagan kiritish yo'q bo'lsa sahifa O'ZI yangilanadi (2026-12-02), bor bo'lsa — faqat «yangilang» yozuvi. */
 (function(){
   var P = "{% if request.resolver_match.url_name == 'limit_jadval' or request.resolver_match.url_name == 'project_detail' or request.resolver_match.url_name == 'grafik_web' %}{{ request.resolver_match.kwargs.pk }}{% endif %}";
   var URL = "{% url 'holat' %}" + (P ? "?p=" + P : "");
@@ -363,13 +363,51 @@
     }).then(function(d){
       if (!d) return;
       if (asl === null){ asl = d; return; }
+      var yangi = (d.v && asl.v && d.v !== asl.v) || d.s !== asl.s;
+      if (!yangi) return;
+      // 2026-12-02: «bitta xodim o'zgartirsa hammada bir xil ko'rinsin» — saqlanmagan kiritish bo'lmasa
+      // sahifa O'ZI yangilanadi; kiritish bo'lsa (yo'qolmasin) — faqat «yangilang» yozuvi
+      if (!ozgarishBor()){
+        try { sessionStorage.setItem('qerpAvto', '1'); } catch(e){}
+        location.reload();
+        return;
+      }
       if (d.v && asl.v && d.v !== asl.v) chiq('Dastur yangilandi — sahifani yangilang');
-      else if (d.s !== asl.s) chiq(P ? "Bu obyektda yangi o'zgarish bor — sahifani yangilang"
-                                     : "Yangi o'zgarish bor — sahifani yangilang");
+      else chiq(P ? "Bu obyektda boshqa xodim o'zgarish qildi — sahifani yangilang"
+                  : "Yangi o'zgarish bor — sahifani yangilang");
     }).catch(function(){});
   }
+  // Sahifada saqlanmagan kiritish bormi: sahifaning o'z belgisi (limit jadvali) + har qanday maydon
+  // boshlang'ich qiymatidan farq qilsa yoki kursor maydon ichida bo'lsa
+  function ozgarishBor(){
+    try { if (typeof window.qerpOzgarishBor === 'function' && window.qerpOzgarishBor()) return true; } catch(e){ return true; }
+    var f = document.activeElement;
+    if (f && f.matches && f.matches('input:not([type=button]):not([type=submit]):not([type=search]), textarea, select, [contenteditable=true]')) return true;
+    var els = document.querySelectorAll('main input, main textarea, main select, .main input, .main textarea, .main select');
+    for (var i = 0; i < els.length; i++){
+      var e = els[i], t = (e.type || '').toLowerCase();
+      if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'search' || e.disabled || e.readOnly) continue;
+      if (t === 'checkbox' || t === 'radio'){ if (e.checked !== e.defaultChecked) return true; continue; }
+      if (e.tagName === 'SELECT'){
+        for (var j = 0; j < e.options.length; j++){ if (e.options[j].selected !== e.options[j].defaultSelected) return true; }
+        continue;
+      }
+      if (e.value !== e.defaultValue) return true;
+    }
+    return false;
+  }
+  try {
+    if (sessionStorage.getItem('qerpAvto')){
+      sessionStorage.removeItem('qerpAvto');
+      document.getElementById('qerpYangiT').textContent = T("Boshqa xodim o'zgarish qildi — sahifa yangilandi");
+      document.getElementById('qerpYangiB').style.display = 'none';
+      document.getElementById('qerpYangi').style.display = 'flex';
+      setTimeout(function(){ document.getElementById('qerpYangi').style.display = 'none';
+                             document.getElementById('qerpYangiB').style.display = ''; }, 4000);
+    }
+  } catch(e){}
   tekshir();
-  setInterval(tekshir, 60000);
+  setInterval(tekshir, 20000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) tekshir(); });
 })();
 </script>

@@ -33,7 +33,7 @@
   <div class="lh-help" id="lhHelp">
     <b>Умумий лимит.</b> Объём ва нархлар «Умумий» устунида киритилади. «Сақлаш» — қоралама (фақат сизда қолади). «Юбориш» — снабжения → ПТО хулосаси → директор → проверчик → админ занжирига сўров кетади; ҳар босқич эгаси тўғрилаб, кейингисига ўтказади ёки орқага қайтаради. Тасдиқлангач мавжуд қаторлар қулфланади — ўзгартириш учун админ рухсати керак, янги қатор қўшиш эса яна занжир орқали.<br>
     <b>Бир нечта лимит.</b> Битта объектда бир нечта рақамланган умумий лимит бўлиши мумкин (1-лимит, 2-лимит, …) — кейингисини фақат админ очади, ҳаммаси фаол қолади: ҳар бирининг ўз қаторлари, ҳафталиклари ва занжири бор. Дашборддаги умумий рақам — барча лимитлар йиғиндиси.<br>
-    <b>Ҳафталик лимит.</b> Ҳар ҳафта учун «Ҳафталик материал» устунига объём ёзилади (қолгандан ошмайди). «Сақлаш» — ҳафта қораламаси; «Юбориш» — директор → админ. Тасдиқланган ҳафта қулфланади ва «Бажарилган»га қўшилади. Ҳафта ичида нарх ўзгарса — қатордаги <b>х</b> тугмаси билан қатор бўлинади.
+    <b>Ҳафталик лимит.</b> Ҳар ҳафта учун «Ҳафталик материал» устунига объём ёзилади (қолгандан ошмайди). «Сақлаш» — ҳафта қораламаси; «Юбориш» — снабжения → ПТО хулосаси → директор → проверчик → админ (ходими йўқ босқич ўтказиб юборилади). Тасдиқланган ҳафта қулфланади ва «Бажарилган»га қўшилади. Ҳафта ичида нарх ўзгарса — қатордаги <b>х</b> тугмаси билан қатор бўлинади.
     {% if lim_pending %}<br><b style="color:#b45309;">⏳ Лимит сўрови занжирда — {% if taklif_edit %}ҳозир СИЗНИНГ босқичингиз: таклиф қаторларини шу жадвалда тўғрилаб «Сақлаш»ни босинг, кейин кейинги босқичга юборинг.{% elif taklif_view %}жадвалда ЗАНЖИРДАГИ ТАКЛИФ кўрсатилмоқда (фақат кўриш).{% else %}у якунлангунча Умумий устуни қулф; ҳафталик иш давом этади.{% endif %}</b>{% endif %}
   </div>
 
@@ -350,9 +350,10 @@ window.LJ_CFG = (function(){
   var WK_PROV_ACTOR = {{ wk_prov_actor|yesno:"true,false" }};
   var DRAFT_ID = {{ draft_id|default:"null" }};
   var WK_TOKEN = "{{ wk_token|escapejs }}";   // qoralama holati — ikki PTO bir-birini ustidan yozmasin
+  var LIM_TOKEN = "{{ lim_token|escapejs }}";  // amaldagi limit qatorlari holati (eskirgan lokal tahrirni tashlash)
   var PK = {{ p.pk }}; var LIM_RAQAM = {{ lim.raqam }};
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {CAN_EDIT: CAN_EDIT, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL};
+  return {CAN_EDIT: CAN_EDIT, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>

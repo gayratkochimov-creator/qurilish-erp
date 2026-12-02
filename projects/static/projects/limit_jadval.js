@@ -35,6 +35,7 @@
   var WK_PROV_ACTOR = C.WK_PROV_ACTOR;
   var DRAFT_ID = C.DRAFT_ID;
   var WK_TOKEN = C.WK_TOKEN || '';
+  var LIM_TOKEN = C.LIM_TOKEN || '';
   var HAFTA = JSON.parse(document.getElementById('haftaJson').textContent);
   var AV_FAKT = (function(){ try { return JSON.parse(document.getElementById('avfaktJson').textContent); } catch(e){ return {blok:{}, qator:{}}; } })();
   // Умумийni ZANJIRNING HAR BIR ishtirokchisi (PTO/snab/direktor/admin) shu
@@ -2307,6 +2308,7 @@
       ws:(document.getElementById('wkStart')||{}).value||'',
       we:(document.getElementById('wkEnd')||{}).value||'',
       rows:rows, lim:lim, limBloklar:(LIM_EDIT ? limBloklar : {}), token:(TAKLIF_EDIT ? TAKLIF_TOKEN : ''),
+      wk:WK_TOKEN, lt:LIM_TOKEN,
       bolaklar:bolaklar, extralar:extralar, yangiBloklar:yangiBloklar, avanslar:avanslar };
   }
   var autoT = null;
@@ -2326,11 +2328,40 @@
       } catch(e){}
     }, 600);
   }
+  // Avto yangilash (base_site): saqlanmagan tahrir bo'lsa sahifa O'ZI yangilanmaydi, faqat yozuv chiqadi
+  window.qerpOzgarishBor = function(){
+    if (taklifDirty || yuborilmoqda) return true;
+    try { if (localStorage.getItem(autoKey())) return true; } catch(e){}
+    return false;
+  };
   function autoTikla(){
     if (!tahrirmi()) return;
     var s = null;
     try { s = JSON.parse(localStorage.getItem(autoKey())||'null'); } catch(e){}
     if (!s || !s.rows) return;
+    // 2026-12-02: BOSHQA XODIM shu orada saqlagan bo'lsa — brauzerdagi eski (saqlanmagan) tahrir serverdagi
+    // yangi holat ustiga qo'yilmaydi: hamma bir xil ma'lumotni ko'radi. (Eski yozuvlarda belgi yo'q — tegilmaydi.)
+    var eskirdi = false;
+    if (s.wk !== undefined && s.wk !== WK_TOKEN){
+      eskirdi = eskirdi || Object.keys(s.rows).length > 0 || (s.extralar||[]).length > 0;
+      s.rows = {}; s.extralar = []; s.bolaklar = {}; s.avanslar = {};
+    }
+    if (s.lt !== undefined && s.lt !== LIM_TOKEN){
+      eskirdi = eskirdi || Object.keys(s.lim||{}).length > 0 || (LIM_EDIT && (s.yangiBloklar||[]).length > 0);
+      s.lim = {}; s.limBloklar = {}; if (LIM_EDIT) s.yangiBloklar = [];
+    }
+    if (TAKLIF_EDIT && s.token !== TAKLIF_TOKEN && (s.yangiBloklar||[]).length) eskirdi = true;
+    if (eskirdi){
+      try { localStorage.removeItem(autoKey()); } catch(e){}
+      var ogoh = document.createElement('div');
+      ogoh.className = 'lj-eskirdi';
+      ogoh.setAttribute('role', 'status');
+      ogoh.style.cssText = 'margin:8px 0; padding:9px 14px; border-radius:10px; background:#FFFBEB; border:1px solid #F3D9A4; color:#92400E; font-size:13px; font-weight:600;';
+      ogoh.textContent = 'Сиз сақламаган ўзгаришлар бор эди, лекин бу орада бошқа ходим маълумотни ўзгартирди — сервердаги охирги ҳолат кўрсатилди.';
+      var tbl = document.getElementById('ljBody'); var joy = tbl && tbl.closest('table');
+      if (joy && joy.parentNode) joy.parentNode.insertBefore(ogoh, joy);
+      if (!Object.keys(s.rows).length && !Object.keys(s.lim||{}).length) return;
+    }
     var sAvBor = Object.keys(s.avanslar||{}).some(function(k){ return (s.avanslar[k]||[]).length; });
     if (!LIM_EDIT && !Object.keys(s.rows).length && !(s.extralar||[]).length && !sAvBor &&
         !(TAKLIF_EDIT && s.token === TAKLIF_TOKEN && (s.yangiBloklar||[]).length) &&

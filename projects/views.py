@@ -1691,6 +1691,15 @@ def _tz_now():
     return _tz.now()
 
 
+def _lim_token(lim):
+    """Amaldagi limit qatorlari holati belgisi: qator qo'shilsa/o'zgarsa/o'chirilsa yoki ruxsat
+    o'zgarsa — o'zgaradi. Brauzerdagi saqlanmagan tahrir boshqa xodim o'zgarishidan eskirganini bildiradi."""
+    from django.db.models import Count, Max, Q
+    a = lim.items.aggregate(n=Count("id"), m=Max("id"), u=Max("updated_at"),
+                            r=Count("id", filter=Q(tahrir_ruxsat=True)))
+    return f"{a['n']}|{a['m']}|{a['u'].isoformat() if a['u'] else ''}|{a['r']}|{int(lim.tahrir_ruxsat)}"
+
+
 def _wk_draft_token(draft):
     """Haftalik QORALAMA holati belgisi: har saqlashda qatorlar qayta yaratiladi (yangi id) —
     belgi o'zgaradi. Qoralama yo'q — «yoq»."""
@@ -2915,7 +2924,7 @@ def _gk_qolla(k):
         days = dict(r.days or {})
         days[str(j)] = v
         r.days = days
-        r.save(update_fields=["days"])
+        r.save(update_fields=["days", "updated_at"])
 
 
 def _grafik_qadamlar(p, gt, k):
@@ -3453,7 +3462,7 @@ def grafik_kunlik_qayta_och(request, pk):
                 d = dict(r.days)
                 d.pop(str(j))
                 r.days = d
-                r.save(update_fields=["days"])
+                r.save(update_fields=["days", "updated_at"])
         k.qiymatlar = qiym
         k.tarix = list(k.tarix or []) + [{"s": f"{_tz.localtime():%d.%m.%Y %H:%M}", "kim": _kim(request.user),
                                           "amal": "Админ қайта очди", "izoh": izoh[:500], "q": qiym}]
@@ -6299,6 +6308,7 @@ def limit_jadval(request, pk):
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
         "draft_id": draft.id if draft else None,
         "wk_token": _wk_draft_token(draft),
+        "lim_token": _lim_token(lim),
         "taklif_ws": t_ws.isoformat(), "taklif_we": t_we.isoformat(),
     })
 
@@ -7128,7 +7138,8 @@ def _holat_imzo(projs):
     qatorlari, to'lovlar, grafik. Birortasi o'zgarsa — imzo o'zgaradi (arzon aggregate so'rovlar)."""
     import hashlib
     from django.db.models import Count, Max, Q
-    from .models import GrafikRow, LimitChangeRequest, Moliya, WeeklyRequest, WeeklyRequestItem
+    from .models import (GrafikKunlik, GrafikRow, GrafikTasdiq, Limit, LimitChangeItem, LimitChangeRequest,
+                         Moliya, WeeklyRequest, WeeklyRequestItem)
     qism = []
     wr = WeeklyRequest.objects.filter(project__in=projs)
     qism.append(wr.aggregate(n=Count("id"), m=Max("id"), e=Max("edited_at"), a=Max("approved_at"),
@@ -7140,10 +7151,22 @@ def _holat_imzo(projs):
     qism.append(lr.aggregate(n=Count("id"), m=Max("id"), e=Max("edited_at"), d=Max("decided_at"),
                              r=Max("director_at"), p=Max("prov_at"), s=Max("snab_at")))
     qism.append(sorted(lr.values_list("status").annotate(n=Count("id"))))
-    qism.append(LimitItem.objects.filter(project__in=projs).aggregate(n=Count("id"), u=Max("updated_at")))
+    qism.append(LimitItem.objects.filter(project__in=projs).aggregate(
+        n=Count("id"), u=Max("updated_at"), r=Count("id", filter=Q(tahrir_ruxsat=True))))
+    # 2026-12-02: «bitta xodim o'zgartirsa hammada bir xil ko'rinsin» — taklif qatorlari, limit ruxsati, grafik
+    qism.append(LimitChangeItem.objects.filter(request__project__in=projs).aggregate(n=Count("id"), m=Max("id")))
+    qism.append(Limit.objects.filter(project__in=projs).aggregate(
+        n=Count("id"), m=Max("id"), r=Count("id", filter=Q(tahrir_ruxsat=True))))
     mq = Moliya.objects.filter(Q(item__request__project__in=projs) | Q(limit_item__project__in=projs))
     qism.append(mq.aggregate(n=Count("id"), m=Max("id"), t=Max("tahrir_at"), b=Max("bekor_at")))
-    qism.append(GrafikRow.objects.filter(project__in=projs).aggregate(n=Count("id"), m=Max("id")))
+    qism.append(GrafikRow.objects.filter(project__in=projs).aggregate(n=Count("id"), m=Max("id"), u=Max("updated_at")))
+    gt = GrafikTasdiq.objects.filter(project__in=projs)
+    qism.append(gt.aggregate(n=Count("id"), m=Max("id"), d=Max("director_at"), p=Max("prov_at"), a=Max("decided_at"),
+                             o=Count("id", filter=Q(ochildi=True))))
+    qism.append(sorted(gt.values_list("status").annotate(n=Count("id"))))
+    qism.append(GrafikKunlik.objects.filter(project__in=projs).aggregate(
+        n=Count("id"), y=Max("yuborildi_at"), t=Max("pto_at"), d=Max("dir_at"), p=Max("prov_at"), a=Max("adm_at"),
+        r=Max("rad_at")))
     return hashlib.md5(repr(qism).encode("utf-8")).hexdigest()[:16]
 
 
