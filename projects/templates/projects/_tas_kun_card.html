@@ -1,0 +1,15 @@
+{% comment %}Grafik KUNLIK hisoboti kartasi (2026-12-02). Kirish: k (GrafikKunlik){% endcomment %}
+<div class="tcard">
+  <div class="tmain">
+    <div class="pname">{{ k.project.code }} — {{ k.project.name }} · GRAFIK {{ k.sana|date:"d.m.Y" }}</div>
+    <div class="tmeta">Prorab: <b>{{ k.kiritdi.get_full_name|default:k.kiritdi.username|default:"—" }}</b> · {{ k.yuborildi_at|date:"d.m.Y H:i" }} · {{ k.qiymatlar|length }} ta ish<br><a class="plink" href="{% url 'grafik_web' k.project_id %}">Grafikda ko'rish →</a></div>
+  </div>
+  <div class="tacts">
+    <form method="post" action="{% url 'grafik_kunlik_action' k.id %}"><input type="hidden" name="action" value="approve">{% csrf_token %}<button class="btn-ok">✓ Tasdiqlash</button></form>
+    <form method="post" action="{% url 'grafik_kunlik_action' k.id %}" class="rejform" onsubmit="var s=this.querySelector('[name=decision_note]'); if(!s.value.trim()){ alert('Qaytarish sababini yozing.'); s.focus(); return false; }">
+      <input type="hidden" name="action" value="reject">{% csrf_token %}
+      <input type="text" name="decision_note" class="rejnote" placeholder="Qaytarish sababi...">
+      <button class="btn-no">Qaytarish</button>
+    </form>
+  </div>
+</div>

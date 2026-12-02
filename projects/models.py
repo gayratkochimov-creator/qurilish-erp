@@ -675,10 +675,12 @@ class GrafikRow(models.Model):
 
 class GrafikTasdiq(models.Model):
     """Ish grafigini TASDIQLASH so'rovi — limit zanjiriga o'xshash:
-    PTO yuboradi -> Direktor (yoki asosiy admin) -> Admin -> Tasdiqlangan."""
+    PTO yoki prorab yuboradi -> Direktor (yoki asosiy admin) -> Proverchik -> Admin -> Tasdiqlangan.
+    Tasdiqlangach grafik (reja) QULFLANADI, prorab har kuni bajarilganni kiritadi (GrafikKunlik)."""
 
     class Status(models.TextChoices):
         DIR = "dir", "Direktor tasdig'ida"
+        PROV = "prov", "Proverchik tekshiruvida"   # 2026-12-02: direktordan keyin, admindan oldin
         ADM = "adm", "Admin tasdig'ida"
         APPROVED = "approved", "Tasdiqlangan"
         REJECTED = "rejected", "Rad etilgan"
@@ -699,12 +701,19 @@ class GrafikTasdiq(models.Model):
         related_name="grafik_tasdiq_dir", verbose_name="Direktor tasdiqladi",
     )
     director_at = models.DateTimeField("Direktor tasdig'i sanasi", null=True, blank=True)
+    prov_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="grafik_tasdiq_prov", verbose_name="Proverchik tekshirdi",
+    )
+    prov_at = models.DateTimeField("Proverchik tekshiruvi sanasi", null=True, blank=True)
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="grafik_tasdiq_adm", verbose_name="Admin tasdiqladi",
     )
     decided_at = models.DateTimeField("Admin qarori sanasi", null=True, blank=True)
     decision_note = models.CharField("Rad etish sababi", max_length=500, blank=True)
+    # Admin tasdiqlangan grafikni rejani o'zgartirish uchun OCHDI — PTO/prorab tahrirlab qayta yuboradi
+    ochildi = models.BooleanField("Tahrirga ochildi", default=False)
 
     class Meta:
         verbose_name = "Grafik tasdig'i"
@@ -713,6 +722,56 @@ class GrafikTasdiq(models.Model):
 
     def __str__(self):
         return f"{self.project.code} grafik — {self.get_status_display()}"
+
+
+class GrafikKunlik(models.Model):
+    """Tasdiqlangan grafik bo'yicha KUNLIK bajarilgan ish (2026-12-02): prorab kiritadi ->
+    PTO -> Direktor -> Proverchik -> Admin tekshiradi. Admin tasdiqlagach qiymatlar
+    GrafikRow.days ga yoziladi. Rad etilsa prorab tuzatib qayta yuboradi."""
+
+    class Status(models.TextChoices):
+        PTO = "pto", "PTO tekshiruvida"
+        DIR = "dir", "Direktor tekshiruvida"
+        PROV = "prov", "Proverchik tekshiruvida"
+        ADM = "adm", "Admin tasdig'ida"
+        APPROVED = "approved", "Tasdiqlangan"
+        REJECTED = "rejected", "Qaytarilgan"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE,
+                                related_name="grafik_kunliklar", verbose_name="Obyekt")
+    sana = models.DateField("Sana")
+    status = models.CharField("Holati", max_length=16, choices=Status.choices, default=Status.PTO)
+    # {"<GrafikRow.id>": 12.5, ...} — 0 ham saqlanadi («ish bo'lmagan kun»)
+    qiymatlar = models.JSONField("Qiymatlar", default=dict, blank=True)
+    kiritdi = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="grafik_kunlik_kiritgan", verbose_name="Kiritdi (prorab)")
+    created_at = models.DateTimeField("Kiritilgan", auto_now_add=True)
+    yuborildi_at = models.DateTimeField("Yuborilgan", null=True, blank=True)
+    pto_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="grafik_kunlik_pto", verbose_name="PTO tekshirdi")
+    pto_at = models.DateTimeField(null=True, blank=True)
+    dir_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="grafik_kunlik_dir", verbose_name="Direktor tekshirdi")
+    dir_at = models.DateTimeField(null=True, blank=True)
+    prov_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="grafik_kunlik_prov", verbose_name="Proverchik tekshirdi")
+    prov_at = models.DateTimeField(null=True, blank=True)
+    adm_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="grafik_kunlik_adm", verbose_name="Admin tasdiqladi")
+    adm_at = models.DateTimeField(null=True, blank=True)
+    rad_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="grafik_kunlik_rad", verbose_name="Qaytardi")
+    rad_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField("Qaytarish sababi", max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = "Grafik kunlik hisoboti"
+        verbose_name_plural = "Grafik kunlik hisobotlari"
+        ordering = ["project", "sana"]
+        constraints = [models.UniqueConstraint(fields=["project", "sana"], name="grafik_kunlik_yagona")]
+
+    def __str__(self):
+        return f"{self.project.code} {self.sana} — {self.get_status_display()}"
 
 
 def hafta_qatorlarini_qayta_nomla(lim, eski, yangi):

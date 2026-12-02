@@ -587,6 +587,12 @@
       {% for g in graf_adm %}{% include "projects/_tas_graf_card.html" with g=g stage='adm' %}{% endfor %}
     </div>
     {% endif %}
+    {% if kun_adm %}
+    <div class="sec">
+      <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_adm|length }}</span></h3>
+      {% for k in kun_adm %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
+    </div>
+    {% endif %}
     {% endif %}
 
     {% if request.user.is_superuser %}
@@ -622,6 +628,15 @@
     </div>{% endif %}
     {% endif %}
 
+    {% if kun_pto %}
+    {# ===== PTO: grafik kunlik hisobotlari (prorab kiritgan) ===== #}
+    <div class="stage-head pto2">PTO tekshiruvida <span class="sh-note">— prorab kiritgan kunlik bajarilgan ish; tekshirib direktorga o'tadi</span></div>
+    <div class="sec">
+      <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_pto|length }}</span></h3>
+      {% for k in kun_pto %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
+    </div>
+    {% endif %}
+
     {% if is_director %}
     {# ===== DIREKTOR NAVBATI ===== #}
     <div class="stage-head dir">Direktor tasdig'ida <span class="sh-note">— siz tasdiqlaganingizdan keyin adminga o'tadi</span></div>
@@ -639,9 +654,15 @@
       {% for g in graf_dir %}{% include "projects/_tas_graf_card.html" with g=g stage='dir' %}{% endfor %}
     </div>
     {% endif %}
+    {% if kun_dir %}
+    <div class="sec">
+      <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_dir|length }}</span></h3>
+      {% for k in kun_dir %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
+    </div>
+    {% endif %}
     {% endif %}
 
-    {% if is_prov or tas_lim_pr %}
+    {% if is_prov or tas_lim_pr or graf_prov or kun_prov %}
     {# ===== PROVERCHIK NAVBATI (direktordan o'tgan, admindan oldin) ===== #}
     <div class="stage-head dir">Proverchik tekshiruvida <span class="sh-note">— direktordan o'tgan; tekshirib adminga yuboriladi</span></div>
     <div class="sec">
@@ -651,6 +672,14 @@
     {% if tas_wk_pr %}<div class="sec">
       <h3>Haftalik so'rovlar <span class="c">{{ tas_wk_pr|length }}</span></h3>
       {% for w in tas_wk_pr %}{% include "projects/_tas_wk_card.html" with w=w stage='prov' %}{% endfor %}
+    </div>{% endif %}
+    {% if graf_prov %}<div class="sec">
+      <h3>Grafik ishlar <span class="c">{{ graf_prov|length }}</span></h3>
+      {% for g in graf_prov %}{% include "projects/_tas_graf_card.html" with g=g stage='prov' %}{% endfor %}
+    </div>{% endif %}
+    {% if kun_prov %}<div class="sec">
+      <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_prov|length }}</span></h3>
+      {% for k in kun_prov %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
     </div>{% endif %}
     {% endif %}
 

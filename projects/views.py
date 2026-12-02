@@ -623,17 +623,32 @@ def dashboard(request):
     tas_lim_s, tas_wk_s = _ajrat("snab")
     tas_lim_p2, tas_wk_p2 = _ajrat("pto2")
     # Grafik tasdiqlash navbatlari (limit zanjiriga o'xshash)
-    from .models import GrafikTasdiq
-    graf_dir, graf_adm = [], []
+    from .models import GrafikTasdiq, GrafikKunlik
+    graf_dir, graf_adm, graf_prov = [], [], []
+    _vp = visible_projects(request.user)
     if _dir:
         graf_dir = list(GrafikTasdiq.objects.filter(
-            status="dir", project__in=visible_projects(request.user)
+            status="dir", project__in=_vp
         ).select_related("project", "yubordi"))
+    if _prv or _adm:
+        graf_prov = list(GrafikTasdiq.objects.filter(
+            status="prov", project__in=_vp
+        ).select_related("project", "yubordi", "director_by"))
     if _adm:
         graf_adm = list(GrafikTasdiq.objects.filter(
-            status="adm", project__in=visible_projects(request.user)
-        ).select_related("project", "yubordi", "director_by"))
-    tas_show = _dir or _adm or _snb or _prv or bool(tas_lim_p2) or bool(tas_wk_p2)
+            status="adm", project__in=_vp
+        ).select_related("project", "yubordi", "director_by", "prov_by"))
+    # Grafik KUNLIK hisobotlari (2026-12-02): prorab -> PTO -> direktor -> proverchik -> admin
+
+    def _kun(st):
+        return list(GrafikKunlik.objects.filter(status=st, project__in=_vp)
+                    .select_related("project", "kiritdi").order_by("sana"))
+    _pto_haq = _pto_f and not request.user.is_superuser
+    kun_pto = _kun("pto") if (_pto_haq or _asosiy_f(request.user)) else []
+    kun_dir = _kun("dir") if _dir else []
+    kun_prov = _kun("prov") if (_prv or _adm) else []
+    kun_adm = _kun("adm") if _adm else []
+    tas_show = _dir or _adm or _snb or _prv or bool(tas_lim_p2) or bool(tas_wk_p2) or bool(kun_pto)
     from django.utils import timezone as _tz
     _h = _tz.localtime().hour
     greeting = "Xayrli tong" if _h < 12 else ("Xayrli kun" if _h < 18 else "Xayrli kech")
@@ -650,14 +665,18 @@ def dashboard(request):
         "is_director": _dir, "is_snab": _snb, "is_prov": _prv, "tas_show": tas_show,
         "prov_asosiy": is_asosiy_prov(request.user),
         "graf_dir": graf_dir, "graf_adm": graf_adm,    # grafik tasdiqlash navbatlari
+        "graf_prov": graf_prov,
+        "kun_pto": kun_pto, "kun_dir": kun_dir, "kun_prov": kun_prov, "kun_adm": kun_adm,
         # ADMIN uchun (2026-11-26, foydalanuvchi talabi): «Tasdiqlar»da faqat ADMINga kelganlar sanaladi va
         # ko'rinadi; boshqa bosqichdagilar (snab/PTO/direktor/proverchik) — yashirin, tugma bilan ochiladi
-        "tas_count": ((len(tas_lim2) + len(tas_wk2) + len(graf_adm)) if _adm else
+        "tas_count": ((len(tas_lim2) + len(tas_wk2) + len(graf_adm) + len(kun_adm)) if _adm else
                       (len(tas_lim) + len(tas_wk) + len(tas_lim2) + len(tas_wk2)
                        + len(tas_lim_s) + len(tas_lim_p2) + len(tas_lim_pr) + len(graf_dir) + len(graf_adm)
-                       + len(tas_wk_s) + len(tas_wk_p2) + len(tas_wk_pr))),
+                       + len(tas_wk_s) + len(tas_wk_p2) + len(tas_wk_pr)
+                       + len(graf_prov) + len(kun_pto) + len(kun_dir) + len(kun_prov))),
         "tas_boshqa": (len(tas_lim) + len(tas_wk) + len(graf_dir) + len(tas_lim_s) + len(tas_wk_s)
-                       + len(tas_lim_p2) + len(tas_wk_p2) + len(tas_lim_pr) + len(tas_wk_pr)),
+                       + len(tas_lim_p2) + len(tas_wk_p2) + len(tas_lim_pr) + len(tas_wk_pr)
+                       + len(graf_prov) + len(kun_pto) + len(kun_dir) + len(kun_prov)),
         "greeting": greeting,
         "qatorlar": qatorlar,
         "cat_values": cat_values,
@@ -2826,20 +2845,103 @@ def grafik_list(request):
     })
 
 
+# --- Grafik zanjiri (2026-12-02) -------------------------------------------------------------
+# REJA: PTO yoki prorab kiritadi -> Direktor -> Proverchik -> Admin tasdiqlaydi (reja qulflanadi).
+# KUNLIK: tasdiqlangach prorab har kuni bajarilganni kiritadi -> PTO -> Direktor -> Proverchik -> Admin.
+# Xodimi yo'q bosqich (obyektda PTO yo'q / tizimda proverchik yo'q) o'tkazib yuboriladi.
+GK_ZANJIR = ["pto", "dir", "prov", "adm"]
+GK_NOM = {"pto": "ПТО", "dir": "Директор", "prov": "Проверчик", "adm": "Админ",
+          "approved": "Тасдиқланган", "rejected": "Қайтарилган"}
+GRAFIK_CAP = 84   # grafik kun ustunlari chegarasi (12 hafta)
+
+
+def _pto_bor(p):
+    from .models import UserProfile
+    return UserProfile.objects.filter(role="pto", projects=p, user__is_active=True).exists()
+
+
+def _gk_keyingi(p, joriy):
+    """Kunlik hisobotning keyingi bosqichi (joriy=None — birinchi bosqich)."""
+    tartib = GK_ZANJIR + ["approved"]
+    i = tartib.index(joriy) + 1 if joriy in tartib else 0
+    for st in tartib[i:]:
+        if st == "pto" and not _pto_bor(p):
+            continue
+        if st == "prov" and not _prov_bor():
+            continue
+        return st
+    return "approved"
+
+
+def _gk_bosqich_ruxsat(user, st):
+    """Shu bosqichda tasdiqlash/qaytarish huquqi (limit zanjiri qoidalari bilan bir xil)."""
+    from .roles import is_asosiy_admin, is_asosiy_prov
+    asos = is_asosiy_admin(user)
+    if st == "pto":
+        return (is_pto(user) and not user.is_superuser) or asos
+    if st == "dir":
+        return (is_director(user) and not user.is_superuser) or asos
+    if st == "prov":
+        return is_asosiy_prov(user) or is_admin(user)
+    if st == "adm":
+        return is_admin(user)
+    return False
+
+
+def _grafik_holat(p):
+    """(oxirgi tasdiq, hech bo'lmasa bir marta tasdiqlanganmi, zanjirdami, reja tahrirga ochiqmi)."""
+    gt = p.grafik_tasdiqlar.select_related("yubordi", "director_by", "prov_by", "decided_by").first()
+    tasdiqlangan = p.grafik_tasdiqlar.filter(status="approved").exists()
+    jarayonda = bool(gt and gt.status in ("dir", "prov", "adm"))
+    ochiq = not jarayonda and (gt is None or gt.status == "rejected" or gt.ochildi)
+    return gt, tasdiqlangan, jarayonda, ochiq
+
+
+def _grafik_boshi(p, bugun):
+    return p.grafik_start or p.start_date or bugun
+
+
+def _gk_qolla(k):
+    """Admin tasdiqlagan kunlik qiymatlarini grafik qatorlariga (GrafikRow.days) yozadi."""
+    from django.utils import timezone as _tz
+    p = k.project
+    j = (k.sana - _grafik_boshi(p, _tz.localdate())).days
+    if not (0 <= j < GRAFIK_CAP):
+        return
+    for r in p.grafik_rows.all():
+        v = (k.qiymatlar or {}).get(str(r.pk))
+        if v is None:
+            continue
+        days = dict(r.days or {})
+        days[str(j)] = v
+        r.days = days
+        r.save(update_fields=["days"])
+
+
 @login_required
 def grafik_web(request, pk):
     """Ish grafigi — brauzerda (namunadagi «график работа» kabi tahrirlanadigan jadval)."""
+    from .models import GrafikKunlik
     p = _firma_yoki_403(request, get_object_or_404(Project, pk=pk))
-    can_edit = is_pto(request.user)
+    gt, tasdiqlangan, tasdiq_jarayonda, reja_ochiq = _grafik_holat(p)
+    reja_huquq = is_pto(request.user) or is_prorab(request.user)
+    can_edit = reja_huquq and reja_ochiq
     from django.utils import timezone as _tz
     bugun = _tz.localdate()
 
     if request.method == "POST":
-        if not can_edit:
-            raise PermissionDenied("Grafikni faqat PTO tahrirlaydi.")
+        if not reja_huquq:
+            raise PermissionDenied("Grafikni faqat PTO yoki prorab tahrirlaydi.")
+        if not reja_ochiq:
+            messages.error(request, "Grafik tasdiq jarayonida yoki tasdiqlangan — rejani o'zgartirib bo'lmaydi. "
+                                    "O'zgartirish kerak bo'lsa admin «Таҳрирга очиш» qiladi.")
+            return redirect("grafik_web", pk=pk)
+        if p.grafik_kunliklar.filter(status__in=GK_ZANJIR).exists():
+            messages.error(request, "Tekshiruvdagi kunlik hisobotlar bor — avval ular yakunlansin, "
+                                    "keyin rejani o'zgartiring.")
+            return redirect("grafik_web", pk=pk)
         # Jadval WYSIWYG: sarlavha sanalari tanlangan boshlanishga qarab jonli
         # yangilanadi — foydalanuvchi qaysi ustunda nimani ko'rsa, shu saqlanadi
-        eski_qatorlar = list(p.grafik_rows.all())
         gs = (request.POST.get("grafik_start") or "").strip()
         ge = (request.POST.get("grafik_end") or "").strip()
         try:
@@ -2851,9 +2953,8 @@ def grafik_web(request, pk):
         except ValueError:
             p.grafik_end = None
         p.save(update_fields=["grafik_start", "grafik_end"])
-        yangi_start = p.grafik_start or p.start_date or bugun
-        N = _grafik_kunlar(yangi_start, bugun, p.grafik_end)
 
+        rids = request.POST.getlist("rid")
         names = request.POST.getlist("name")
         units = request.POST.getlist("unit")
         qtys = request.POST.getlist("qty")
@@ -2864,47 +2965,24 @@ def grafik_web(request, pk):
         srok_ons = request.POST.getlist("srok_on")
         resps = request.POST.getlist("responsible")
         notes = request.POST.getlist("note")
-        # Forma nechta kun ustunini yuborgan bo'lsa — shunchasini o'qiymiz
-        form_n = 0
-        while f"d{form_n}" in request.POST and form_n < 400:
-            form_n += 1
-        daycols = [request.POST.getlist(f"d{j}") for j in range(form_n)]
 
-        CAP = 84
-        new_rows = []
+        # Qatorlar ID bo'yicha O'RNIDA yangilanadi (2026-12-02): kunlik hisobotlar qator ID'siga
+        # bog'langan. Kunlik qiymatlar (days) bu formadan O'QILMAYDI — faqat kunlik hisobot orqali.
+        eski = {r.pk: r for r in p.grafik_rows.all()}
+        ishlatildi = set()
+        saqlash, yangi = [], []
         t = 0
         for i in range(len(names)):
             nm = " ".join((names[i] or "").split())
-            days = {}
-            for j in range(form_n):
-                col = daycols[j]
-                v = (col[i] if i < len(col) else "").strip()
-                if v:
-                    d = _to_dec(v)
-                    # 0 ham SAQLANADI — «ish bo'lmagan kun» (qizil) shu bilan belgilanadi
-                    if d is not None and 0 <= j < CAP:
-                        days[str(j)] = float(d)
-            # Formada KO'RINMAGAN (oyna qisqarganda tashqarida qolgan) eski kunlar
-            # YO'QOLMASIN + izoh o'zgargan bo'lsa ESKISI TARIXGA tushadi
             yangi_note = " ".join((notes[i] if i < len(notes) else "").split())[:500]
-            tarix = []
-            if i < len(eski_qatorlar) and (eski_qatorlar[i].name or "").strip() == nm:
-                eski_q = eski_qatorlar[i]
-                tarix = list(eski_q.note_tarix or [])
-                eski_note = (eski_q.note or "").strip()
-                if eski_note and eski_note != yangi_note:
-                    tarix.append({"s": bugun.isoformat(), "t": eski_note})
-                    tarix = tarix[-30:]   # oxirgi 30 ta izoh saqlanadi
-                for k, v in (eski_q.days or {}).items():
-                    try:
-                        ki = int(k)
-                    except (TypeError, ValueError):
-                        continue
-                    if ki >= form_n and 0 <= ki < CAP and str(ki) not in days:
-                        days[str(ki)] = v
             qv = _to_dec(qtys[i] if i < len(qtys) else "0") or Decimal("0")
             pv = _to_dec(plans[i] if i < len(plans) else "0") or Decimal("0")
-            if not nm and not days and qv == 0:
+            try:
+                rid = int(rids[i]) if i < len(rids) and rids[i].strip() else None
+            except ValueError:
+                rid = None
+            r = eski.get(rid) if rid not in ishlatildi else None
+            if not nm and qv == 0 and not (r and r.days):
                 continue
             mb = None
             try:
@@ -2916,43 +2994,61 @@ def grafik_web(request, pk):
                 md = int(muddatlar[i]) if i < len(muddatlar) and muddatlar[i].strip() else 0
             except ValueError:
                 md = 0
+
             def _idx_list(qatorlar_ro):
                 nat = []
                 if i < len(qatorlar_ro):
                     for tok in (qatorlar_ro[i] or "").split(","):
                         tok = tok.strip()
-                        if tok.isdigit() and 0 <= int(tok) < CAP:
+                        if tok.isdigit() and 0 <= int(tok) < GRAFIK_CAP:
                             nat.append(int(tok))
                 return nat
-            off = _idx_list(srok_offs)
-            qoshimcha = _idx_list(srok_ons)
             t += 1
-            new_rows.append(GrafikRow(
-                project=p, tartib=t, name=nm[:500],
-                unit=(units[i] if i < len(units) else "").strip()[:32],
-                qty=qv, plan=pv,
-                muddat_boshi=mb, muddat=max(0, min(md, 366)),
-                srok_off=off, srok_on=qoshimcha,
-                responsible=(resps[i] if i < len(resps) else "").strip()[:255],
-                note=yangi_note, note_tarix=tarix,
-                days=days,
-            ))
+            if r is None:
+                r = GrafikRow(project=p, days={}, note_tarix=[])
+                yangi.append(r)
+            else:
+                ishlatildi.add(r.pk)
+                saqlash.append(r)
+                # izoh o'zgargan bo'lsa ESKISI TARIXGA tushadi
+                eski_note = (r.note or "").strip()
+                if eski_note and eski_note != yangi_note:
+                    r.note_tarix = (list(r.note_tarix or []) + [{"s": bugun.isoformat(), "t": eski_note}])[-30:]
+            r.tartib = t
+            r.name = nm[:500]
+            r.unit = (units[i] if i < len(units) else "").strip()[:32]
+            r.qty, r.plan = qv, pv
+            r.muddat_boshi, r.muddat = mb, max(0, min(md, 366))
+            r.srok_off, r.srok_on = _idx_list(srok_offs), _idx_list(srok_ons)
+            r.responsible = (resps[i] if i < len(resps) else "").strip()[:255]
+            r.note = yangi_note
         with transaction.atomic():
-            p.grafik_rows.all().delete()
-            GrafikRow.objects.bulk_create(new_rows)
-        messages.success(request, f"Grafik saqlandi ({len(new_rows)} qator).")
+            p.grafik_rows.exclude(pk__in=ishlatildi).delete()
+            for r in saqlash:
+                r.save()
+            GrafikRow.objects.bulk_create(yangi)
+        messages.success(request, f"Grafik saqlandi ({len(saqlash) + len(yangi)} qator).")
         return redirect("grafik_web", pk=pk)
 
     # GET — sana doim ko'rinsin (tanlanmagan bo'lsa: obyekt boshi yoki bugun)
-    eff_start = p.grafik_start or p.start_date or bugun
+    eff_start = _grafik_boshi(p, bugun)
     N = _grafik_kunlar(eff_start, bugun, p.grafik_end)
-    # Har bir kun: sana, o'tganmi (bugundan oldin), qaysi haftaga tegishli
+    rows = list(p.grafik_rows.all())
+    kunliklar = {k.sana: k for k in GrafikKunlik.objects.filter(
+        project=p, sana__gte=eff_start, sana__lt=eff_start + datetime.timedelta(days=N)
+    ).select_related("kiritdi", "rad_by")}
+    kunlik_huquq = tasdiqlangan and is_prorab(request.user)
+    # Har bir kun: sana, o'tganmi (bugundan oldin), qaysi haftaga tegishli, kunlik hisobot holati
     days = []
     for j in range(N):
         d = eff_start + datetime.timedelta(days=j)
+        k = kunliklar.get(d)
+        eski_bor = k is None and any(str(j) in (r.days or {}) for r in rows)
         days.append({
             "i": j, "label": d.strftime("%d.%m"), "iso": d.isoformat(),
-            "is_past": d < bugun, "week": (d - eff_start).days // 7,
+            "is_past": d < bugun, "week": (d - eff_start).days // 7, "k": k,
+            "kst": k.status if k else ("approved" if eski_bor else ""),
+            "tahrir": kunlik_huquq and d <= bugun and not eski_bor and (k is None or k.status == "rejected"),
         })
     # Hafta guruhlari — sarlavha ustuni uchun (colspan)
     week_groups = []
@@ -2963,44 +3059,61 @@ def grafik_web(request, pk):
             "label": f"{wdays[0]['label']} — {wdays[-1]['label']}",
             "all_past": all(dd["is_past"] for dd in wdays),
         })
-    day_headers = [dd["label"] for dd in days]
     eski_kun = sum(1 for dd in days if dd["is_past"])
     grows = []
+
     def _kun_str(v):
         # «%g» katta sonlarni 1.23e+06 ko'rinishida buzardi — aniq format
         s = f"{float(v):.3f}".rstrip("0").rstrip(".")
         return s or "0"
-    for r in p.grafik_rows.all():
+    for r in rows:
         kunlar = []
-        for j in range(N):
-            v = r.days.get(str(j))
-            kunlar.append("" if v is None else _kun_str(v))
+        for dd in days:
+            k = dd["k"]
+            if k is not None and k.status != "approved":
+                v = (k.qiymatlar or {}).get(str(r.pk))     # tekshiruvdagi / qaytarilgan qiymat
+            else:
+                v = (r.days or {}).get(str(dd["i"]))
+            kunlar.append({"v": "" if v is None else _kun_str(v), "kst": dd["kst"], "e": dd["tahrir"]})
         grows.append({"r": r, "days": kunlar})
-    g_tasdiq = p.grafik_tasdiqlar.select_related(
-        "yubordi", "director_by", "decided_by").first()
+    # Shu foydalanuvchi tekshiradigan kunlik hisobotlar (o'z bosqichida)
+    kut_kunlar = [k for k in GrafikKunlik.objects.filter(project=p, status__in=GK_ZANJIR)
+                  .select_related("kiritdi").order_by("sana")]
+    for k in kut_kunlar:
+        k.mening = _gk_bosqich_ruxsat(request.user, k.status)
+        k.bosqich_nom = GK_NOM.get(k.status, k.status)
     return render(request, "projects/grafik_web.html", {
-        "p": p, "grows": grows, "N_range": list(range(N)), "day_headers": day_headers,
+        "p": p, "grows": grows, "N_range": list(range(N)),
         "days": days, "week_groups": week_groups, "eski_kun": eski_kun,
         "eski_hafta": sum(1 for wg in week_groups if wg["all_past"]),
-        "can_edit": can_edit, "N": N,
+        "can_edit": can_edit, "reja_huquq": reja_huquq, "N": N,
         "grafik_start": eff_start.isoformat(),
         "grafik_end": p.grafik_end.isoformat() if p.grafik_end else "",
-        "g_tasdiq": g_tasdiq,
-        "tasdiq_jarayonda": bool(g_tasdiq and g_tasdiq.status in ("dir", "adm")),
+        "g_tasdiq": gt, "tasdiqlangan": tasdiqlangan,
+        "tasdiq_jarayonda": tasdiq_jarayonda,
+        "kunlik_huquq": kunlik_huquq,
+        "kunlik_tahrir_bor": any(dd["tahrir"] for dd in days) and bool(rows),
+        "kut_kunlar": kut_kunlar,
+        "is_admin": is_admin(request.user),
+        "gk_nom": GK_NOM,
     })
 
 
 @login_required
 def grafik_tasdiq_yubor(request, pk):
-    """PTO grafikni TASDIQQA yuboradi (limit zanjiriga o'xshash boshlanish)."""
+    """PTO yoki prorab grafikni (rejani) TASDIQQA yuboradi: direktor -> proverchik -> admin."""
     p = _firma_yoki_403(request, get_object_or_404(Project, pk=pk))
-    if not is_pto(request.user):
-        raise PermissionDenied("Grafikni tasdiqqa faqat PTO yuboradi.")
+    if not (is_pto(request.user) or is_prorab(request.user)):
+        raise PermissionDenied("Grafikni tasdiqqa PTO yoki prorab yuboradi.")
     if request.method != "POST":
         return redirect("grafik_web", pk=pk)
     from .models import GrafikTasdiq
-    if p.grafik_tasdiqlar.filter(status__in=("dir", "adm")).exists():
+    _gt, _tb, jarayonda, ochiq = _grafik_holat(p)
+    if jarayonda:
         messages.error(request, "Grafik allaqachon tasdiq jarayonida.")
+        return redirect("grafik_web", pk=pk)
+    if not ochiq:
+        messages.error(request, "Grafik tasdiqlangan. O'zgartirish uchun admin «Таҳрирга очиш» qilishi kerak.")
         return redirect("grafik_web", pk=pk)
     if not p.grafik_rows.exists():
         messages.error(request, "Grafik bo'sh — avval qatorlarni kiritib saqlang.")
@@ -3012,15 +3125,16 @@ def grafik_tasdiq_yubor(request, pk):
 
 @login_required
 def grafik_tasdiq_action(request, pk):
-    """Grafik tasdig'i: direktor (yoki asosiy admin) -> admin — limitdagidek."""
+    """Grafik (reja) tasdig'i: direktor (yoki asosiy admin) -> proverchik -> admin."""
     from .models import GrafikTasdiq
-    from .roles import is_asosiy_admin as _asos, is_director as _isdir
+    from .roles import is_asosiy_admin as _asos, is_asosiy_prov as _asos_prov
     gt = get_object_or_404(GrafikTasdiq.objects.select_related("project"), pk=pk)
     _firma_yoki_403(request, gt.project)
     if request.method != "POST":
         return redirect(reverse("dashboard") + "?tab=tasdiqlar")
     a = request.POST.get("action")
     from django.utils import timezone as _tz
+    qayt = _xavfsiz_referer(request, "dashboard")
 
     def _rad():
         izoh = (request.POST.get("decision_note") or "").strip()
@@ -3039,34 +3153,166 @@ def grafik_tasdiq_action(request, pk):
         if request.user.is_superuser and not _asos(request.user):
             messages.error(request, "Direktor bosqichini HAQIQIY direktor yoki "
                                     "ASOSIY admin tasdiqlaydi.")
-            return redirect(reverse("dashboard") + "?tab=tasdiqlar")
-        if not (_isdir(request.user) or _asos(request.user)):
+            return redirect(qayt)
+        if not (is_director(request.user) or _asos(request.user)):
             raise PermissionDenied("Faqat direktor.")
         if gt.status != "dir":
             messages.error(request, "Bu grafik direktor bosqichida emas.")
         elif a == "dir_approve":
-            gt.status = "adm"
+            gt.status = "prov" if _prov_bor() else "adm"
             gt.director_by = request.user
             gt.director_at = _tz.now()
             gt.save(update_fields=["status", "director_by", "director_at"])
-            messages.success(request,
-                f"{gt.project.code} grafigi — direktor tasdiqladi, admin tasdig'iga o'tdi.")
+            messages.success(request, f"{gt.project.code} grafigi — direktor tasdiqladi, "
+                             + ("proverchik tekshiruviga o'tdi." if gt.status == "prov" else "admin tasdig'iga o'tdi."))
+        else:
+            _rad()
+    elif a in ("prov_approve", "prov_reject"):
+        if not (_asos_prov(request.user) or is_admin(request.user)):
+            raise PermissionDenied("Faqat (asosiy) proverchik.")
+        if gt.status != "prov":
+            messages.error(request, "Bu grafik proverchik bosqichida emas.")
+        elif a == "prov_approve":
+            gt.status = "adm"
+            gt.prov_by = request.user
+            gt.prov_at = _tz.now()
+            gt.save(update_fields=["status", "prov_by", "prov_at"])
+            messages.success(request, f"{gt.project.code} grafigi — proverchik tekshirdi, admin tasdig'iga o'tdi.")
         else:
             _rad()
     elif a in ("approve", "reject"):
         if not is_admin(request.user):
             raise PermissionDenied("Faqat admin.")
         if gt.status != "adm":
-            messages.error(request, "Bu grafik admin bosqichida emas (avval direktor tasdiqlaydi).")
+            messages.error(request, "Bu grafik admin bosqichida emas (avval direktor va proverchik tekshiradi).")
         elif a == "approve":
             gt.status = "approved"
             gt.decided_by = request.user
             gt.decided_at = _tz.now()
             gt.save(update_fields=["status", "decided_by", "decided_at"])
-            messages.success(request, f"{gt.project.code} grafigi TASDIQLANDI.")
+            p = gt.project
+            if not p.grafik_start:
+                # kunlik hisobotlar sanasi ustunga shu sana orqali bog'lanadi — «bugun»ga suzib ketmasin
+                p.grafik_start = _grafik_boshi(p, _tz.localdate())
+                p.save(update_fields=["grafik_start"])
+            messages.success(request, f"{gt.project.code} grafigi TASDIQLANDI. Endi prorab har kuni bajarilganni kiritadi.")
         else:
             _rad()
-    return redirect(reverse("dashboard") + "?tab=tasdiqlar")
+    elif a == "ochish":
+        # Tasdiqlangan rejani o'zgartirish uchun ochish — PTO/prorab tahrirlab qayta yuboradi
+        if not is_admin(request.user):
+            raise PermissionDenied("Faqat admin.")
+        if gt.status != "approved" or gt.project.grafik_tasdiqlar.first() != gt:
+            messages.error(request, "Faqat oxirgi tasdiqlangan grafikni ochish mumkin.")
+        else:
+            gt.ochildi = True
+            gt.save(update_fields=["ochildi"])
+            messages.success(request, f"{gt.project.code} grafigi tahrirga ochildi. O'zgartirilgach qayta tasdiqqa yuboriladi.")
+    return redirect(qayt)
+
+
+@login_required
+def grafik_kunlik_yubor(request, pk):
+    """Prorab tasdiqlangan grafik bo'yicha kunlik bajarilganni yuboradi (har kun — alohida hisobot)."""
+    import re as _re
+    from collections import defaultdict
+    from django.utils import timezone as _tz
+    from .models import GrafikKunlik
+    p = _firma_yoki_403(request, get_object_or_404(Project, pk=pk))
+    if not is_prorab(request.user):
+        raise PermissionDenied("Kunlik bajarilganni prorab kiritadi.")
+    if request.method != "POST":
+        return redirect("grafik_web", pk=pk)
+    _gt, tasdiqlangan, _j, _o = _grafik_holat(p)
+    if not tasdiqlangan:
+        messages.error(request, "Grafik hali tasdiqlanmagan — kunlik bajarilgan admin tasdig'idan keyin kiritiladi.")
+        return redirect("grafik_web", pk=pk)
+    bugun = _tz.localdate()
+    boshi = _grafik_boshi(p, bugun)
+    rows = {str(r.pk): r for r in p.grafik_rows.all()}
+    kunlar = defaultdict(dict)
+    for kalit, qiymat in request.POST.items():
+        m = _re.fullmatch(r"kv_(\d+)_(\d+)", kalit)
+        if not m or m.group(1) not in rows:
+            continue
+        j = int(m.group(2))
+        v = (qiymat or "").strip()
+        if not v or not (0 <= j < GRAFIK_CAP):
+            continue
+        d = _to_dec(v)
+        if d is None or d < 0:
+            continue
+        kunlar[j][m.group(1)] = float(d)    # 0 ham — «ish bo'lmagan kun»
+    yuborildi, otkazildi = [], []
+    now = _tz.now()
+    for j, qiym in sorted(kunlar.items()):
+        sana = boshi + datetime.timedelta(days=j)
+        k = GrafikKunlik.objects.filter(project=p, sana=sana).first()
+        eski_bor = k is None and any(str(j) in (r.days or {}) for r in rows.values())
+        if sana > bugun or eski_bor or (k is not None and k.status != "rejected"):
+            otkazildi.append(sana.strftime("%d.%m"))
+            continue
+        if k is None:
+            k = GrafikKunlik(project=p, sana=sana)
+        k.qiymatlar = qiym
+        k.status = _gk_keyingi(p, None)
+        k.kiritdi = request.user
+        k.yuborildi_at = now
+        for f in ("pto", "dir", "prov", "adm", "rad"):
+            setattr(k, f + "_by", None)
+            setattr(k, f + "_at", None)
+        k.decision_note = ""
+        k.save()
+        yuborildi.append(f"{sana.strftime('%d.%m')} → {GK_NOM.get(k.status, k.status)}")
+    if yuborildi:
+        messages.success(request, "Kunlik hisobot tekshiruvga yuborildi: " + ", ".join(yuborildi) + ".")
+    if otkazildi:
+        messages.error(request, "Bu kunlar yuborilmadi (kelajak, tekshiruvda yoki tasdiqlangan): " + ", ".join(otkazildi) + ".")
+    if not yuborildi and not otkazildi:
+        messages.error(request, "Hech qanday qiymat kiritilmagan. Ish bo'lmagan kunga 0 yozing.")
+    return redirect("grafik_web", pk=pk)
+
+
+@login_required
+def grafik_kunlik_action(request, pk):
+    """Kunlik hisobot: PTO -> Direktor -> Proverchik -> Admin tasdiqlaydi yoki sabab bilan qaytaradi."""
+    from django.utils import timezone as _tz
+    from .models import GrafikKunlik
+    k = get_object_or_404(GrafikKunlik.objects.select_related("project"), pk=pk)
+    _firma_yoki_403(request, k.project)
+    qayt = _xavfsiz_referer(request, "dashboard")
+    if request.method != "POST":
+        return redirect(qayt)
+    if k.status not in GK_ZANJIR:
+        messages.error(request, f"{k.sana:%d.%m} hisoboti tekshiruvda emas.")
+        return redirect(qayt)
+    if not _gk_bosqich_ruxsat(request.user, k.status):
+        raise PermissionDenied(f"Bu hisobot hozir «{GK_NOM.get(k.status)}» bosqichida.")
+    a = request.POST.get("action")
+    if a == "approve":
+        st = k.status
+        setattr(k, st + "_by", request.user)
+        setattr(k, st + "_at", _tz.now())
+        k.status = _gk_keyingi(k.project, st)
+        with transaction.atomic():
+            k.save()
+            if k.status == "approved":
+                _gk_qolla(k)
+        messages.success(request, f"{k.project.code} · {k.sana:%d.%m} — "
+                         + ("TASDIQLANDI, grafikka yozildi." if k.status == "approved"
+                            else f"{GK_NOM.get(k.status)} bosqichiga o'tdi."))
+    elif a == "reject":
+        izoh = (request.POST.get("decision_note") or "").strip()
+        if not izoh:
+            messages.error(request, "Qaytarish sababini yozing.")
+            return redirect(qayt)
+        k.status = "rejected"
+        k.rad_by = request.user
+        k.rad_at = _tz.now()
+        k.decision_note = izoh[:500]
+        k.save()
+        messages.info(request, f"{k.project.code} · {k.sana:%d.%m} prorabga qaytarildi: {izoh}")
+    return redirect(qayt)
 
 
 @login_required

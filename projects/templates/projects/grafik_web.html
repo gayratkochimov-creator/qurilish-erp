@@ -65,6 +65,25 @@
   .gstat { font-size:12.5px; font-weight:700; padding:7px 13px; border-radius:999px; }
   .gstat.s-dir { background:#e0ecfd; color:#1d4ed8; }
   .gstat.s-adm { background:#ede9fe; color:#6d28d9; }
+  .gstat.s-prov { background:#fef3c7; color:#92400e; }
+  /* KUNLIK hisobot (2026-12-02): tekshiruvdagi qiymat — to'q sariq ramka, qaytarilgan — qizil ramka */
+  table.g td.d.k-pto, table.g td.d.k-dir, table.g td.d.k-prov, table.g td.d.k-adm { box-shadow:inset 0 0 0 2px #f59e0b; }
+  table.g td.d.k-pto input, table.g td.d.k-dir input, table.g td.d.k-prov input, table.g td.d.k-adm input { font-style:italic; }
+  table.g td.d.k-rejected { box-shadow:inset 0 0 0 2px #dc2626; }
+  table.g td.d input.kin { background:#fff; border-color:#93c5fd; }
+  table.g thead tr.krow th { position:static; background:#eef2f8; font-size:11px; font-weight:700; padding:4px 3px; }
+  table.g thead tr.krow th.kst.s-approved { color:#15803d; }
+  table.g thead tr.krow th.kst.s-rejected { color:#fff; background:#dc2626; }
+  table.g thead tr.krow th.kst.s-pto, table.g thead tr.krow th.kst.s-dir, table.g thead tr.krow th.kst.s-prov, table.g thead tr.krow th.kst.s-adm { background:#fef3c7; color:#92400e; }
+  table.g thead tr.krow th.kst.s-tahrir { color:#2563eb; }
+  .kpanel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; }
+  .kpanel h4 { margin:0 0 8px; font-size:13.5px; }
+  .kpanel .ki { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:7px 0; border-top:1px solid #f1f5f9; }
+  .kpanel .ki form { display:flex; gap:6px; align-items:center; margin:0; }
+  .kpanel .ki input[type=text] { padding:6px 9px; border:1px solid var(--line); border-radius:8px; font-size:12.5px; min-width:200px; }
+  .kpanel .kb { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:#fef3c7; color:#92400e; }
+  .kpanel .kb.rad { background:#fee2e2; color:#b91c1c; }
+  .btn.no { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
   .gstat.s-approved { background:#dcfce7; color:#15803d; }
   .gstat.s-rejected { background:#fee2e2; color:#b91c1c; }
   /* Izoh katagi — matnga qarab PASTGA kengayadi */
@@ -91,6 +110,26 @@
   <a class="hint" href="{% url 'limit_jadval' p.id %}" style="color:var(--brand); font-weight:600; display:inline-block; margin-bottom:12px;">← {{ p.code }} — {{ p.name }}</a>
   {% if messages %}{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
 
+  {% if kunlik_huquq or kut_kunlar %}
+  <div class="kpanel">
+    <h4>Кунлик бажарилган иш</h4>
+    {% if kunlik_huquq %}<div class="hint" style="margin-bottom:6px;">Бугунги (ёки ўтказиб юборилган) кун устунига бажарилган ҳажмни ёзинг — иш бўлмаса <b>0</b>. Сўнг пастдаги <b>«Кунлик ҳисоботни юбориш»</b>. Текширув: ПТО → Директор → Проверчик → Админ.</div>{% endif %}
+    {% for d in days %}{% if d.kst == 'rejected' %}
+    <div class="ki"><span class="kb rad">✕ {{ d.label }} қайтарилди</span> <span>{{ d.k.rad_by.username|default:"" }}: <b>{{ d.k.decision_note }}</b></span>{% if kunlik_huquq %}<span class="hint">— тузатиб қайта юборинг</span>{% endif %}</div>
+    {% endif %}{% endfor %}
+    {% for k in kut_kunlar %}
+    <div class="ki">
+      <span class="kb">{{ k.sana|date:"d.m" }} · {{ k.bosqich_nom }}да</span>
+      <span class="hint">киритди: {{ k.kiritdi.username|default:"—" }} · {{ k.yuborildi_at|date:"d.m H:i" }}</span>
+      {% if k.mening %}
+      <form method="post" action="{% url 'grafik_kunlik_action' k.id %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn ok">✓ Тасдиқлаш</button></form>
+      <form method="post" action="{% url 'grafik_kunlik_action' k.id %}" onsubmit="var s=this.querySelector('[name=decision_note]'); if(!s.value.trim()){ alert('Қайтариш сабабини ёзинг.'); s.focus(); return false; }">{% csrf_token %}<input type="hidden" name="action" value="reject"><input type="text" name="decision_note" placeholder="Қайтариш сабаби..."><button class="btn no">Қайтариш</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <form method="post" action="{% url 'grafik_web' p.id %}">
     {% csrf_token %}
     <div class="bar">
@@ -108,10 +147,14 @@
         {% if g_tasdiq %}
         <span class="gstat s-{{ g_tasdiq.status }}">
           {% if g_tasdiq.status == 'dir' %}⏳ Direktor tasdig'ida · yubordi: {{ g_tasdiq.yubordi.username|default:"—" }}
-          {% elif g_tasdiq.status == 'adm' %}⏳ Admin tasdig'ida{% if g_tasdiq.director_by %} · direktor: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}
-          {% elif g_tasdiq.status == 'approved' %}✓ Tasdiqlangan{% if g_tasdiq.director_by %} · dir: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}{% if g_tasdiq.decided_by %} · adm: {{ g_tasdiq.decided_by.get_full_name|default:g_tasdiq.decided_by.username }} · {{ g_tasdiq.decided_at|date:"d.m.Y H:i" }}{% endif %}
+          {% elif g_tasdiq.status == 'prov' %}⏳ Proverchik tekshiruvida{% if g_tasdiq.director_by %} · direktor: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}
+          {% elif g_tasdiq.status == 'adm' %}⏳ Admin tasdig'ida{% if g_tasdiq.director_by %} · direktor: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}{% if g_tasdiq.prov_by %} · prov: {{ g_tasdiq.prov_by.username }}{% endif %}
+          {% elif g_tasdiq.status == 'approved' %}✓ Tasdiqlangan{% if g_tasdiq.director_by %} · dir: {{ g_tasdiq.director_by.get_full_name|default:g_tasdiq.director_by.username }}{% endif %}{% if g_tasdiq.decided_by %} · adm: {{ g_tasdiq.decided_by.get_full_name|default:g_tasdiq.decided_by.username }} · {{ g_tasdiq.decided_at|date:"d.m.Y H:i" }}{% endif %}{% if g_tasdiq.ochildi %} · 🔓 tahrirga ochilgan{% endif %}
           {% else %}✕ Rad etilgan{% if g_tasdiq.decision_note %}: {{ g_tasdiq.decision_note }}{% endif %}{% endif %}
         </span>
+        {% if is_admin and g_tasdiq.status == 'approved' and not g_tasdiq.ochildi %}
+        <button type="submit" class="btn" form="gochForm" title="Rejani o'zgartirish uchun PTO/prorabga ochish (keyin qayta tasdiqlanadi)">🔓 Таҳрирга очиш</button>
+        {% endif %}
         {% endif %}
       </div>
       <div class="legend">
@@ -135,19 +178,26 @@
             {% for d in days %}<th class="dhead{% if d.is_past %} past-col{% endif %}" data-i="{{ d.i }}">{{ d.label }}</th>{% endfor %}
             <th>Қолдиқ<br>иш</th><th>масъул<br>шахс</th><th>иш прогнози</th><th></th>
           </tr>
+          {% if tasdiqlangan %}
+          <tr class="krow">
+            <th colspan="8" style="text-align:right;">кунлик ҳисобот</th>
+            {% for d in days %}<th class="kst s-{% if d.tahrir and d.kst != 'rejected' %}tahrir{% else %}{{ d.kst|default:'yoq' }}{% endif %}" data-i="{{ d.i }}"{% if d.kst == 'rejected' %} title="Қайтарилди: {{ d.k.decision_note }}"{% elif d.k and d.kst != 'approved' %} title="{{ d.k.get_status_display }}"{% endif %}>{% if d.kst == 'approved' %}✓{% elif d.kst == 'rejected' %}✕{% elif d.kst == 'pto' %}ПТО{% elif d.kst == 'dir' %}Дир{% elif d.kst == 'prov' %}Пров{% elif d.kst == 'adm' %}Адм{% elif d.tahrir %}✎{% endif %}</th>{% endfor %}
+            <th colspan="4"></th>
+          </tr>
+          {% endif %}
         </thead>
         <tbody id="grows">
           {% for g in grows %}
           <tr>
             <td class="no">{{ forloop.counter }}</td>
-            <td class="nm"><textarea name="name" rows="1" class="notegrow" {% if not can_edit %}readonly{% endif %} placeholder="ish nomi...">{{ g.r.name }}</textarea></td>
+            <td class="nm"><input type="hidden" name="rid" value="{{ g.r.id }}"><textarea name="name" rows="1" class="notegrow" {% if not can_edit %}readonly{% endif %} placeholder="ish nomi...">{{ g.r.name }}</textarea></td>
             <td><input type="text" name="unit" value="{{ g.r.unit }}" {% if not can_edit %}readonly{% endif %}></td>
             <td class="num"><input type="text" inputmode="decimal" class="numinp" name="qty" value="{{ g.r.qty|floatformat:'-3' }}" {% if not can_edit %}readonly{% endif %}></td>
             <td class="num"><input type="text" inputmode="decimal" class="numinp" name="plan" value="{{ g.r.plan|floatformat:'-3' }}" {% if not can_edit %}readonly{% endif %}></td>
             <td><input type="date" name="muddat_boshi" class="mbinp" value="{{ g.r.muddat_boshi|date:'Y-m-d' }}" {% if not can_edit %}disabled{% endif %} title="Bo'sh qolsa — grafik boshidan"></td>
             <td class="num"><input type="text" inputmode="numeric" class="numinp" name="muddat" value="{% if g.r.muddat %}{{ g.r.muddat }}{% endif %}" placeholder="kun" {% if not can_edit %}readonly{% endif %} title="Masalan 7 — shu ishning srok kunlari och ko'k bo'ladi"><input type="hidden" name="srok_off" value="{{ g.r.srok_off|join:',' }}"><input type="hidden" name="srok_on" value="{{ g.r.srok_on|join:',' }}"></td>
             <td class="foiz">0%</td>
-            {% for dv in g.days %}<td class="d" data-i="{{ forloop.counter0 }}"><input type="text" inputmode="decimal" class="numinp" name="d{{ forloop.counter0 }}" value="{{ dv }}" {% if not can_edit %}readonly{% endif %}></td>{% endfor %}
+            {% for dv in g.days %}<td class="d{% if dv.kst and dv.kst != 'approved' %} k-{{ dv.kst }}{% endif %}" data-i="{{ forloop.counter0 }}"><input type="text" inputmode="decimal" class="numinp{% if dv.e %} kin{% endif %}" {% if dv.e %}name="kv_{{ g.r.id }}_{{ forloop.counter0 }}"{% else %}readonly tabindex="-1"{% endif %} value="{{ dv.v }}"></td>{% endfor %}
             <td class="qoldiq">0</td>
             <td class="resp"><input type="text" class="respinp" name="responsible" value="{{ g.r.responsible }}" {% if not can_edit %}readonly{% endif %}></td>
             <td class="nm">
@@ -166,24 +216,25 @@
       </table>
     </div>
 
-    {% if can_edit %}
+    {% if can_edit or kunlik_tahrir_bor %}
     <div class="savebar">
       <span class="hint" id="cnt"></span>
-      <button type="submit" class="btn ok">Saqlash</button>
+      {% if kunlik_tahrir_bor %}<button type="submit" class="btn primary" formaction="{% url 'grafik_kunlik_yubor' p.id %}" onclick="return confirm('Кунлик ҳисобот текширувга юборилсинми? Текширув тугагунча ўзгартириб бўлмайди.');">Кунлик ҳисоботни юбориш</button>{% endif %}
+      {% if can_edit %}<button type="submit" class="btn ok">Saqlash</button>{% endif %}
     </div>
     {% endif %}
 
     <template id="rowtpl">
       <tr>
         <td class="no"></td>
-        <td class="nm"><textarea name="name" rows="1" class="notegrow" placeholder="ish nomi..."></textarea></td>
+        <td class="nm"><input type="hidden" name="rid" value=""><textarea name="name" rows="1" class="notegrow" placeholder="ish nomi..."></textarea></td>
         <td><input type="text" name="unit"></td>
         <td class="num"><input type="text" inputmode="decimal" class="numinp" name="qty"></td>
         <td class="num"><input type="text" inputmode="decimal" class="numinp" name="plan"></td>
         <td><input type="date" name="muddat_boshi" class="mbinp" title="Bo'sh qolsa — grafik boshidan"></td>
         <td class="num"><input type="text" inputmode="numeric" class="numinp" name="muddat" placeholder="kun"><input type="hidden" name="srok_off" value=""><input type="hidden" name="srok_on" value=""></td>
         <td class="foiz">0%</td>
-        {% for j in N_range %}<td class="d" data-i="{{ j }}"><input type="text" inputmode="decimal" class="numinp" name="d{{ j }}"></td>{% endfor %}
+        {% for j in N_range %}<td class="d" data-i="{{ j }}"><input type="text" inputmode="decimal" class="numinp" readonly tabindex="-1"></td>{% endfor %}
         <td class="qoldiq">0</td>
         <td class="resp"><input type="text" class="respinp" name="responsible"></td>
         <td class="nm"><textarea name="note" rows="1" class="notegrow" placeholder="bugungi izoh..."></textarea></td>
@@ -193,6 +244,9 @@
   </form>
   {% if can_edit and not tasdiq_jarayonda %}
   <form id="gtasForm" method="post" action="{% url 'grafik_tasdiq_yubor' p.id %}" onsubmit="return confirm('Grafik direktor tasdig\'iga yuborilsinmi?');">{% csrf_token %}</form>
+  {% endif %}
+  {% if is_admin and g_tasdiq.status == 'approved' and not g_tasdiq.ochildi %}
+  <form id="gochForm" method="post" action="{% url 'grafik_tasdiq_action' g_tasdiq.id %}" onsubmit="return confirm('Grafik rejasi tahrirga ochilsinmi? O\'zgartirilgach qayta tasdiqlanadi.');">{% csrf_token %}<input type="hidden" name="action" value="ochish"></form>
   {% endif %}
 
 <script>
@@ -212,7 +266,7 @@
   var hidden={};
   (Array.isArray(saqlangan)?saqlangan:PASTW).forEach(function(w){ if(ALLW.indexOf(w)!==-1) hidden[w]=1; });
   function apply(){
-    tbl.querySelectorAll('th.dhead[data-i], td.d[data-i]').forEach(function(el){
+    tbl.querySelectorAll('th.dhead[data-i], th.kst[data-i], td.d[data-i]').forEach(function(el){
       el.classList.toggle('wk-hid', !!hidden[Math.floor(+el.dataset.i/7)]);
     });
     tbl.querySelectorAll('th.wkgrp[data-week]').forEach(function(th){
