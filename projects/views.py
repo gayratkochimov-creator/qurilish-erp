@@ -1716,6 +1716,44 @@ def _faol(u):
     return u if (u is not None and u.is_active) else None
 
 
+def _lim_qoralamaga_qaytar(request, req, sabab):
+    from django.utils import timezone
+    qayt = redirect(reverse("dashboard") + "?tab=tasdiqlar")
+    if not is_admin(request.user):
+        raise PermissionDenied("1-bosqichga (qoralamaga) faqat admin qaytaradi.")
+    if req.status not in LIM_JARAYON:
+        messages.error(request, "So'rov zanjirda emas — qaytarib bo'lmaydi.")
+        return qayt
+    lim = req.limit or req.project.joriy_limit()
+    if lim is not None and lim.requests.filter(status="draft").exclude(pk=req.pk).exists():
+        messages.error(request, "Bu limitda boshqa qoralama bor — avval uni o'chiring yoki yuboring.")
+        return qayt
+    sabab = sabab or "сабаб кўрсатилмаган"
+    req.status = "draft"
+    for f in ("snab", "pto2", "director", "prov"):
+        setattr(req, f + "_by", None)
+        setattr(req, f + "_at", None)
+    req.decision_note = f"↩ 1-BOSQICHGA QAYTARILDI ({request.user.username}): {sabab}"[:500]
+    req.edited_by = request.user
+    req.edited_at = timezone.now()
+    req.save(update_fields=["status", "snab_by", "snab_at", "pto2_by", "pto2_at", "director_by", "director_at",
+                            "prov_by", "prov_at", "decision_note", "edited_by", "edited_at"])
+    oluvchi = _limit_bosqich_egasi(req, "pto2")
+    tg = False
+    if oluvchi is not None and oluvchi.pk != request.user.pk:
+        _link = request.build_absolute_uri(_lj_url(lim)) if lim else ""
+        _, tg = _lj_xabar_yubor(
+            f"↩ «{req.project.name}» limit so'rovi sizga 1-BOSQICHGA (qoralama) QAYTARILDI "
+            f"({request.user.username}). Sabab: {sabab}\n"
+            f"Tuzatib, «Лимитни юбориш» bilan qayta yuboring — zanjir boshidan o'tadi: {_link}",
+            oluvchi, request.user)
+    messages.info(request, f"↩ So'rov 1-bosqichga (PTO qoralamasi) qaytarildi (sabab: {sabab})."
+                           + (f" {oluvchi.username}ga xabar yuborildi"
+                              + (" (Telegram yuborildi)." if tg else " (Telegram bog'lanmagan).")
+                              if oluvchi is not None else ""))
+    return qayt
+
+
 def _limit_bosqich_egasi(req, status):
     """Limit so'rovining shu bosqichida javob beradigan foydalanuvchi: avval shu
     so'rovda o'sha bosqichni bajargan odam (faol bo'lsa), bo'lmasa obyekt/firmaga biriktirilgani."""
@@ -1827,6 +1865,10 @@ def _limit_request_action_asl(request, pk):
         if a == "orqaga":
             sabab = " ".join((request.POST.get("sabab") or "").split())[:300]
             target = request.POST.get("target") or ""
+            if target == "draft":
+                # 2026-12-02: ADMIN so'rovni 1-BOSQICHGA qaytaradi — zanjirdan chiqib PTO QORALAMASIGA
+                # aylanadi; PTO tuzatib «Лимитни юбориш» bilan zanjirni BOSHIDAN o'tkazadi
+                return _lim_qoralamaga_qaytar(request, req, sabab)
             RUXSAT = {
                 # joriy status: (kim qaytara oladi, ruxsat etilgan targetlar) —
                 # har bir foydalanuvchi YUBORGAN foydalanuvchiga to'g'rilash uchun qaytaradi
@@ -5334,6 +5376,7 @@ def _lj_qoralama_amal(request, lim, amal):
             q.old_material, q.old_labor = p.limit_material, p.limit_labor
             q.old_machinery, q.old_other = p.limit_machinery, p.limit_other
             q.reason = "Limit jadvalidan tahrir"
+            q.decision_note = ""
             q.save()
             lim.items.filter(tahrir_ruxsat=True).update(tahrir_ruxsat=False)   # qator ruxsatlari ham bir martalik
             if lim.tahrir_ruxsat:
@@ -6148,7 +6191,7 @@ def limit_jadval(request, pk):
                      "orqaga": [("snab", "Снабжениега")] if (r0.snab_by_id or _snab_bor(p)) else []}
         elif _st == "dir" and _dir_actor:
             _amal = {"oldinga": ("dir_approve", "✓ Тасдиқлаш (директор)" + (" — проверчикга" if _prov_bor(p.firma) else "")),
-                     "orqaga": [("pto2", "ПТОга")]}
+                     "orqaga": [("pto2", "ПТО хулосасига")]}
         elif _st == "prov" and (_asos_prov_u(_u) or is_admin(_u)):
             _amal = {"oldinga": ("prov_approve", "✓ Текширилди — админга"),
                      "orqaga": [("dir", "Директорга")]}
@@ -6157,8 +6200,9 @@ def limit_jadval(request, pk):
                      "orqaga": [("pto2", "ПТОга"), ("dir", "Директорга")]}
         if _amal and is_admin(_u):
             # Admin — snab / PTO / direktor / proverchikning istalganiga qaytaradi (joriy bosqichdan tashqari)
-            _amal["orqaga"] = [(k, n) for k, n in (("pto2", "ПТОга"), ("snab", "Снабжениега"), ("dir", "Директорга"), ("prov", "Проверчикга"))
-                               if k != _st and (k != "prov" or prov_bor)]
+            _amal["orqaga"] = [("draft", "ПТОга (1-босқич — қоралама)")] + [
+                (k, n) for k, n in (("pto2", "ПТО хулосасига"), ("snab", "Снабжениега"), ("dir", "Директорга"), ("prov", "Проверчикга"))
+                if k != _st and (k != "prov" or prov_bor)]
         if _amal:
             _amal["id"] = r0.id
         lim_holat["amal"] = _amal
@@ -6186,6 +6230,8 @@ def limit_jadval(request, pk):
         qoralama = {"kim": qoralama_obj.requested_by.username if qoralama_obj.requested_by_id else "",
                     "vaqt": _v(qoralama_obj.edited_at or qoralama_obj.created_at),
                     "soni": qoralama_obj.proposed_items.count(),
+                    "qaytarildi": (qoralama_obj.decision_note
+                                   if (qoralama_obj.decision_note or "").startswith("↩ 1-BOSQICH") else ""),
                     "huquq": taklif_huquq, "apply": is_admin(request.user) and taklif_huquq}
     # ---- Sahifa tepasidagi KARTALAR: zanjir qadamlari, keyingi qabul qiluvchi, holat ----
     _ism = _kim

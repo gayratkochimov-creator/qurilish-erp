@@ -112,7 +112,8 @@
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
         <input type="hidden" name="action" value="orqaga">{% csrf_token %}
         <select name="target" style="padding:6px; border:1px solid var(--line); border-radius:7px; font-size:12px;">
-          <option value="pto2">PTOga (tahrirga)</option>
+          <option value="draft">PTOga (1-bosqich — qoralama)</option>
+          <option value="pto2">PTO xulosasiga</option>
           <option value="dir">Direktorga</option>
           {% if r.obj.prov_by %}<option value="prov">Proverchikga</option>{% endif %}
           {% if r.snab_bor %}<option value="snab">Snabjeniyega</option>{% endif %}
