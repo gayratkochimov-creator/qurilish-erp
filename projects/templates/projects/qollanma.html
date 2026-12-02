@@ -1,0 +1,72 @@
+{% extends "base_site.html" %}
+{% block title %}Қўлланма{% endblock %}
+{% block page_title %}Фойдаланувчи қўлланмаси{% endblock %}
+
+{% block extra_head %}
+<style>
+  .qm { display:grid; grid-template-columns:260px minmax(0,1fr); gap:24px; align-items:start; }
+  .qm-toc { position:sticky; top:16px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 12px; font-size:13px; }
+  .qm-toc h3 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); }
+  .qm-toc a { display:flex; gap:8px; align-items:baseline; padding:6px 8px; border-radius:8px; color:#1f2937; text-decoration:none; line-height:1.3; }
+  .qm-toc a:hover { background:#f1f5f9; }
+  .qm-toc a.on { background:#eff6ff; color:#1d4ed8; font-weight:600; }
+  .qm-toc a .n { color:var(--mut); min-width:20px; font-variant-numeric:tabular-nums; }
+  .qm-toc a .st { margin-left:auto; color:#d97706; font-size:12px; }
+  .qm-sen { background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:12px 16px; margin-bottom:16px; font-size:13.5px; color:#1e3a8a; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .qm-sen a { color:#1d4ed8; font-weight:600; }
+  .qm-sen button { margin-left:auto; border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:8px; padding:6px 12px; font-weight:600; cursor:pointer; font-size:12.5px; }
+  .qm-sec { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:16px; scroll-margin-top:16px; }
+  .qm-sec.asosiy { border-left:4px solid #2563eb; }
+  .qm-sec h2 { margin:0 0 12px; font-size:18px; display:flex; align-items:center; gap:10px; }
+  .qm-sec h2 .tag { font-size:11px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:3px 9px; }
+  .qm-sec p, .qm-sec li { font-size:14px; line-height:1.6; color:#1f2937; }
+  .qm-sec p { margin:0 0 10px; }
+  .qm-sec ol, .qm-sec ul { margin:0 0 12px; padding-left:22px; }
+  .qm-sec li { margin-bottom:4px; }
+  .qm-tw { overflow-x:auto; margin:0 0 12px; }
+  .qm-t { border-collapse:collapse; width:100%; font-size:13px; }
+  .qm-t th, .qm-t td { border:1px solid #e5e7eb; padding:8px 10px; text-align:left; vertical-align:top; line-height:1.45; }
+  .qm-t th { background:#f8fafc; font-weight:700; }
+  body.qm-faqat .qm-sec:not(.asosiy):not(.doim), body.qm-faqat .qm-toc a:not(.asosiy):not(.doim) { display:none; }
+  @media (max-width:900px) { .qm { grid-template-columns:minmax(0,1fr); } .qm-toc { position:static; } }
+  @media print { .qm-toc, .qm-sen { display:none !important; } .qm { display:block; } .qm-sec { break-inside:avoid; } }
+</style>
+{% endblock %}
+
+{% block content %}
+  {% if asosiy_bor %}
+  <div class="qm-sen">
+    <span>Сиз учун ({{ rol_nom }}) асосий бўлимлар:
+      {% for b in asosiylar %}<a href="#q{{ b.n }}">{{ b.n }}. {{ b.nom }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+    <button type="button" id="qmFaqat" aria-pressed="false">Фақат мен учун</button>
+  </div>
+  {% endif %}
+  <div class="qm">
+    <nav class="qm-toc" aria-label="Бўлимлар">
+      <h3>Бўлимлар</h3>
+      {% for b in bolimlar %}<a href="#q{{ b.n }}" class="{% if b.asosiy %}asosiy{% endif %}{% if b.n == 1 or b.n == 2 or b.n == 11 %} doim{% endif %}"><span class="n">{{ b.n }}.</span><span>{{ b.nom }}</span>{% if b.asosiy %}<span class="st" title="Сизнинг ролингиз учун">★</span>{% endif %}</a>{% endfor %}
+    </nav>
+    <div>
+      {% for b in bolimlar %}
+      <section class="qm-sec{% if b.asosiy %} asosiy{% endif %}{% if b.n == 1 or b.n == 2 or b.n == 11 %} doim{% endif %}" id="q{{ b.n }}">
+        <h2>{{ b.n }}. {{ b.nom }}{% if b.asosiy %} <span class="tag">сиз учун</span>{% endif %}</h2>
+        {{ b.html|safe }}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+<script>
+(function(){
+  var btn = document.getElementById('qmFaqat'), KEY = 'qerp.qollanma.faqat';
+  function qoll(on){ document.body.classList.toggle('qm-faqat', on); if (btn){ btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = on ? 'Ҳамма бўлимлар' : 'Фақат мен учун'; } }
+  var on = false; try { on = localStorage.getItem(KEY) === '1'; } catch(e){}
+  if (btn){ qoll(on); btn.addEventListener('click', function(){ on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch(e){} qoll(on); }); }
+  // Joriy bo'lim TOC'da belgilanadi
+  var links = {}; document.querySelectorAll('.qm-toc a').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ Object.keys(links).forEach(function(k){ links[k].classList.toggle('on', k === e.target.id); }); } }); }, {rootMargin:'0px 0px -70% 0px'});
+    document.querySelectorAll('.qm-sec').forEach(function(s){ io.observe(s); });
+  }
+})();
+</script>
+{% endblock %}
