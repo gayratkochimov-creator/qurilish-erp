@@ -84,6 +84,35 @@
   .kpanel .kb { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:#fef3c7; color:#92400e; }
   .kpanel .kb.rad { background:#fee2e2; color:#b91c1c; }
   .btn.no { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
+  /* ZANJIR kartalari — limit jadvalidagidek (2026-12-02): har qadamda kim tasdiqlagan / kim kutilmoqda */
+  .gz-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin-bottom:14px; }
+  .gz-card { background:#fff; border:1px solid #E3E6EB; border-top:4px solid #1E5BB8; border-radius:12px; overflow:hidden; min-width:0; }
+  .gz-card.kun { border-top-color:#7E3AF2; }
+  .gz-card .hd { padding:12px 18px 10px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #EEF0F3; flex-wrap:wrap; }
+  .gz-card .hd .ttl { font-size:14.5px; font-weight:600; }
+  .gz-card .bd { padding:14px 18px; display:flex; flex-direction:column; gap:10px; }
+  .gz-pill { margin-left:auto; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .gz-pill.chain { background:#EDE9FE; color:#5B21B6; } .gz-pill.ok { background:#DCFCE7; color:#166534; }
+  .gz-pill.none { background:#EEF0F3; color:#374151; } .gz-pill.draft { background:#FFF4D6; color:#92400E; } .gz-pill.bad { background:#FEE2E2; color:#B91C1C; }
+  .gz-steps { position:relative; display:flex; align-items:flex-start; }
+  .gz-steps:before { content:""; position:absolute; left:9%; right:9%; top:12px; height:2px; background:#D5D9E0; }
+  .gz-step { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; flex:1 1 0; min-width:0; text-align:center; padding:0 3px; }
+  .gz-step .n { width:26px; height:26px; border-radius:50%; border:2px solid #D5D9E0; box-sizing:border-box; background:#fff; color:#64748b; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
+  .gz-step .nm { font-size:11.5px; color:#475569; line-height:1.2; font-weight:600; }
+  .gz-step .kim { font-size:11px; color:#1f2937; line-height:1.25; max-width:100%; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
+  .gz-step .vq { font-size:10.5px; color:#64748b; }
+  .gz-step.keyin .kim { color:#64748b; }
+  .gz-step.ok .n { border-color:#1E5BB8; background:#1E5BB8; color:#fff; }
+  .gz-card.kun .gz-step.ok .n { border-color:#7E3AF2; background:#7E3AF2; }
+  .gz-step.joriy .n { border-color:#1E5BB8; color:#1E5BB8; box-shadow:0 0 0 4px rgba(30,91,184,.14); }
+  .gz-card.kun .gz-step.joriy .n { border-color:#7E3AF2; color:#5B21B6; box-shadow:0 0 0 4px rgba(126,58,242,.14); }
+  .gz-step.joriy .nm::after { content:" · ҳозир"; color:#1E5BB8; }
+  .gz-card.kun .gz-step.joriy .nm::after { color:#5B21B6; }
+  .gz-step.otkaz .n { border-style:dashed; background:#f8fafc; } .gz-step.otkaz .kim { font-style:italic; color:#64748b; }
+  .gz-step.rad .n { border-color:#dc2626; background:#dc2626; color:#fff; } .gz-step.rad .kim { color:#b91c1c; font-weight:600; }
+  .gz-izoh { font-size:12.5px; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; }
+  .gz-card .kpanel { border:0; padding:0; margin:0; border-top:1px solid #EEF0F3; padding-top:8px; border-radius:0; }
+  @media (max-width:900px) { .gz-grid { grid-template-columns:minmax(0,1fr); } }
   .gstat.s-approved { background:#dcfce7; color:#15803d; }
   .gstat.s-rejected { background:#fee2e2; color:#b91c1c; }
   /* Izoh katagi — matnga qarab PASTGA kengayadi */
@@ -110,9 +139,24 @@
   <a class="hint" href="{% url 'limit_jadval' p.id %}" style="color:var(--brand); font-weight:600; display:inline-block; margin-bottom:12px;">← {{ p.code }} — {{ p.name }}</a>
   {% if messages %}{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
 
+  <div class="gz-grid">
+    <section class="gz-card">
+      <div class="hd"><span class="ttl">График (режа) — тасдиқлаш занжири</span><span class="gz-pill {{ reja_pill.tur }}">{{ reja_pill.matn }}</span></div>
+      <div class="bd">
+        <div class="gz-steps">
+          {% for q in reja_qadam %}<div class="gz-step {{ q.holat }}"><span class="n">{% if q.holat == 'ok' %}✓{% elif q.holat == 'rad' %}✕{% elif q.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ q.nom }}</span><span class="kim" title="{{ q.kim }}">{{ q.kim }}</span>{% if q.vaqt %}<span class="vq">{{ q.vaqt }}</span>{% endif %}</div>{% endfor %}
+        </div>
+        {% for q in reja_qadam %}{% if q.holat == 'rad' and q.izoh %}<div class="gz-izoh">✕ Рад этиш сабаби: {{ q.izoh }}</div>{% endif %}{% endfor %}
+      </div>
+    </section>
+    <section class="gz-card kun">
+      <div class="hd"><span class="ttl">Кунлик ҳисобот — текширув занжири</span><span class="gz-pill {{ kun_pill.tur }}">{% if tasdiqlangan %}{{ kun_pill.matn }}{% else %}График тасдиқлангач{% endif %}</span></div>
+      <div class="bd">
+        <div class="gz-steps">
+          {% for q in kun_qadam %}<div class="gz-step {% if tasdiqlangan %}{{ q.holat }}{% else %}keyin{% endif %}"><span class="n">{% if q.holat == 'ok' %}✓{% elif q.holat == 'rad' %}✕{% elif q.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ q.nom }}</span><span class="kim" title="{{ q.kim }}">{{ q.kim }}</span>{% if q.vaqt %}<span class="vq">{{ q.vaqt }}</span>{% endif %}</div>{% endfor %}
+        </div>
   {% if kunlik_huquq or kut_kunlar %}
   <div class="kpanel">
-    <h4>Кунлик бажарилган иш</h4>
     {% if kunlik_huquq %}<div class="hint" style="margin-bottom:6px;">Бугунги (ёки ўтказиб юборилган) кун устунига бажарилган ҳажмни ёзинг — иш бўлмаса <b>0</b>. Сўнг пастдаги <b>«Кунлик ҳисоботни юбориш»</b>. Текширув: ПТО → Директор → Проверчик → Админ.</div>{% endif %}
     {% for d in days %}{% if d.kst == 'rejected' %}
     <div class="ki"><span class="kb rad">✕ {{ d.label }} қайтарилди</span> <span>{{ d.k.rad_by.username|default:"" }}: <b>{{ d.k.decision_note }}</b></span>{% if kunlik_huquq %}<span class="hint">— тузатиб қайта юборинг</span>{% endif %}</div>
@@ -129,6 +173,9 @@
     {% endfor %}
   </div>
   {% endif %}
+      </div>
+    </section>
+  </div>
 
   <form method="post" action="{% url 'grafik_web' p.id %}">
     {% csrf_token %}

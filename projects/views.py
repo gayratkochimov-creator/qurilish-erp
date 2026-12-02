@@ -2918,6 +2918,93 @@ def _gk_qolla(k):
         r.save(update_fields=["days"])
 
 
+def _grafik_qadamlar(p, gt, k):
+    """Grafik sahifasi tepasidagi ZANJIR qadamlari (limit jadvalidagidek, 2026-12-02):
+    har qadamda — kim tasdiqlagan (ism, vaqt) yoki kim tasdiqlashi kutilmoqda (mas'ul xodimlar).
+    Qaytaradi: (reja_qadamlar, reja_pill, kunlik_qadamlar, kunlik_pill)."""
+    from django.conf import settings as _st
+    from django.contrib.auth import get_user_model
+    from django.utils import timezone as _tz
+    UU = get_user_model()
+
+    def _v(dt):
+        return f"{_tz.localtime(dt):%d.%m %H:%M}" if dt else ""
+
+    def _rol(rol, firma=False):
+        qs = UU.objects.filter(is_active=True, is_superuser=False, profile__role=rol)
+        qs = qs.filter(profile__firma=p.firma) if firma else qs.filter(profile__projects=p)
+        return list(qs.order_by("username"))
+
+    def _ismlar(us):
+        return ", ".join(_kim(u) for u in us)
+    adm_u = list(UU.objects.filter(is_active=True, is_superuser=True,
+                                   username=getattr(_st, "ASOSIY_ADMIN_LOGIN", "admin")))
+    kut = {"prorab": _ismlar(_rol("prorab")), "pto": _ismlar(_rol("pto")),
+           "dir": _ismlar(_rol("director", True)), "prov": _ismlar(_provlar()), "adm": _ismlar(adm_u)}
+    kut["yub"] = ", ".join(x for x in (kut["pto"], kut["prorab"]) if x)
+
+    def _qur(tartib, joriy_i, meta, rad_i=None, rad_kim="", rad_izoh=""):
+        """tartib: [(kalit, nom)], meta: kalit -> (user, vaqt). joriy_i — hozirgi qadam indeksi."""
+        out = []
+        for i, (kl, nom) in enumerate(tartib):
+            u, vq = meta.get(kl, (None, None))
+            if rad_i is not None and i == rad_i:
+                out.append({"nom": nom, "holat": "rad", "kim": rad_kim, "vaqt": "", "izoh": rad_izoh})
+            elif i < joriy_i:
+                if u is None and kl in ("pto", "prov"):
+                    out.append({"nom": nom, "holat": "otkaz", "kim": "ўтказилди", "vaqt": ""})
+                else:
+                    out.append({"nom": nom, "holat": "ok", "kim": _kim(u), "vaqt": _v(vq)})
+            else:
+                out.append({"nom": nom, "holat": "joriy" if i == joriy_i else "keyin",
+                            "kim": kut.get(kl, "") or "бириктирилмаган", "vaqt": ""})
+        return out
+
+    # ---- REJA: ПТО/Прораб -> Директор -> Проверчик -> Админ ----
+    rt = [("yub", "ПТО / Прораб"), ("dir", "Директор"), ("prov", "Проверчик"), ("adm", "Админ")]
+    if gt is None:
+        reja = _qur(rt, 0, {})
+        rpill = {"tur": "none", "matn": "Тасдиққа юборилмаган"}
+    else:
+        meta = {"yub": (gt.yubordi, gt.created_at), "dir": (gt.director_by, gt.director_at),
+                "prov": (gt.prov_by, gt.prov_at), "adm": (gt.decided_by, gt.decided_at)}
+        if gt.status == "approved":
+            reja = _qur(rt, 4, meta)
+            rpill = ({"tur": "draft", "matn": "🔓 Таҳрирга очилган"} if gt.ochildi
+                     else {"tur": "ok", "matn": "✓ Тасдиқланган"})
+        elif gt.status == "rejected":
+            ri = 1 if not gt.director_by_id else (2 if (not gt.prov_by_id and _prov_bor()) else 3)
+            reja = _qur(rt, ri, meta, rad_i=ri, rad_kim=_kim(gt.decided_by), rad_izoh=gt.decision_note)
+            rpill = {"tur": "bad", "matn": "✕ Рад этилган"}
+        else:
+            ji = {"dir": 1, "prov": 2, "adm": 3}[gt.status]
+            reja = _qur(rt, ji, meta)
+            rpill = {"tur": "chain", "matn": "Занжирда · " + rt[ji][1]}
+
+    # ---- KUNLIK: Прораб -> ПТО -> Директор -> Проверчик -> Админ ----
+    kt = [("prorab", "Прораб"), ("pto", "ПТО"), ("dir", "Директор"), ("prov", "Проверчик"), ("adm", "Админ")]
+    if k is None:
+        kun = _qur(kt, 0, {})
+        kpill = {"tur": "none", "matn": "Ҳисобот юборилмаган"}
+    else:
+        meta = {"prorab": (k.kiritdi, k.yuborildi_at), "pto": (k.pto_by, k.pto_at), "dir": (k.dir_by, k.dir_at),
+                "prov": (k.prov_by, k.prov_at), "adm": (k.adm_by, k.adm_at)}
+        sana = f"{k.sana:%d.%m}"
+        if k.status == "approved":
+            kun = _qur(kt, 5, meta)
+            kpill = {"tur": "ok", "matn": f"✓ {sana} тасдиқланган"}
+        elif k.status == "rejected":
+            ri = next((i for i, (kl, _n) in enumerate(kt) if i and meta[kl][0] is None
+                       and not (kl == "pto" and not _pto_bor(p)) and not (kl == "prov" and not _prov_bor())), 4)
+            kun = _qur(kt, ri, meta, rad_i=ri, rad_kim=_kim(k.rad_by), rad_izoh=k.decision_note)
+            kpill = {"tur": "bad", "matn": f"✕ {sana} қайтарилган"}
+        else:
+            ji = {"pto": 1, "dir": 2, "prov": 3, "adm": 4}[k.status]
+            kun = _qur(kt, ji, meta)
+            kpill = {"tur": "chain", "matn": f"{sana} · {kt[ji][1]}да"}
+    return reja, rpill, kun, kpill
+
+
 @login_required
 def grafik_web(request, pk):
     """Ish grafigi — brauzerda (namunadagi «график работа» kabi tahrirlanadigan jadval)."""
@@ -3082,6 +3169,11 @@ def grafik_web(request, pk):
     for k in kut_kunlar:
         k.mening = _gk_bosqich_ruxsat(request.user, k.status)
         k.bosqich_nom = GK_NOM.get(k.status, k.status)
+    # Zanjir kartasidagi kunlik hisobot: tekshiruvdagi eng eskisi, bo'lmasa oxirgi qaytarilgan/tasdiqlangan
+    k_kart = (kut_kunlar[0] if kut_kunlar else
+              GrafikKunlik.objects.filter(project=p).select_related(
+                  "kiritdi", "pto_by", "dir_by", "prov_by", "adm_by", "rad_by").order_by("-yuborildi_at", "-id").first())
+    reja_qadam, reja_pill, kun_qadam, kun_pill = _grafik_qadamlar(p, gt, k_kart)
     return render(request, "projects/grafik_web.html", {
         "p": p, "grows": grows, "N_range": list(range(N)),
         "days": days, "week_groups": week_groups, "eski_kun": eski_kun,
@@ -3094,6 +3186,7 @@ def grafik_web(request, pk):
         "kunlik_huquq": kunlik_huquq,
         "kunlik_tahrir_bor": any(dd["tahrir"] for dd in days) and bool(rows),
         "kut_kunlar": kut_kunlar,
+        "reja_qadam": reja_qadam, "reja_pill": reja_pill, "kun_qadam": kun_qadam, "kun_pill": kun_pill,
         "is_admin": is_admin(request.user),
         "gk_nom": GK_NOM,
     })
