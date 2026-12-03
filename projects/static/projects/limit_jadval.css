@@ -330,6 +330,16 @@
   .lj-sor-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.sor-faqat.sor-nol .lj-sor-bosh { display:block; }
   #btnSoralgan.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+  /* Тасдиқланган лимитга қўшимча (2026-12-03): занжирда фақат янги/ўзгарган қаторлар */
+  .lj-wrap.farq-faqat tr.farq-yoq { display:none !important; }
+  .lj-farq-bosh, .lj-farq-izoh { display:none; margin:10px 0; padding:10px 14px; border-radius:8px; font-size:13px; }
+  .lj-farq-izoh { border:1px solid #bfdbfe; background:#eff6ff; color:#1e3a8a; }
+  .lj-farq-izoh button { margin-left:8px; border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:6px; padding:3px 10px; font:inherit; font-weight:600; cursor:pointer; }
+  .lj-farq-bosh { border:1px dashed #B8BFC9; color:#1f2937; text-align:center; }
+  .lj-wrap.farq-faqat .lj-farq-izoh { display:block; }
+  .lj-wrap.farq-faqat.farq-nol .lj-farq-izoh { display:none; }
+  .lj-wrap.farq-faqat.farq-nol .lj-farq-bosh { display:block; }
+  #btnFarq.on { background:#2563eb; border-color:#2563eb; color:#fff; }
   .lj-toliq-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.toliq-faqat.toliq-nol .lj-toliq-bosh { display:block; }
   .lh-ft .acts button:disabled { opacity:.45; cursor:not-allowed; }

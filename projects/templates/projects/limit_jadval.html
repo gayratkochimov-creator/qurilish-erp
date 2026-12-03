@@ -88,7 +88,7 @@
             <span class="t">Жадвалда: {% if qoralama %}ҚОРАЛАМА{% else %}ЗАНЖИРДАГИ ТАКЛИФ{% endif %}</span>
             <span class="m">{% if taklif_edit %}қаторларни тўлиқ таҳрирлайсиз (ном, бирлик, объём, нарх, қўшиш/ўчириш){% else %}фақат кўриш — таҳрир жорий босқич эгасида{% endif %}{% if amaldagi_bor and not taklif_edit %} · <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-weight:700;">янги</span> / <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-weight:700;">ўзгарди</span> белгилари амалдагига нисбатан{% endif %}</span>
             {% if taklif_ochirilgan %}<span class="m" style="color:#b91c1c;">✕ Ўчирилаётган қаторлар: {% for n in taklif_ochirilgan %}{% if not forloop.first %}, {% endif %}«{{ n }}»{% endfor %}</span>{% endif %}
-            <span class="r"><a href="?korinish=amaldagi" class="lh-btn xs">Амалдаги лимит ва ҳафталик →</a></span>
+            <span class="r">{% if farq_rejim %}<button type="button" class="lh-btn xs" id="btnFarq" aria-pressed="false" title="Тасдиқланган лимитдаги ўзгармаган қаторлар яширилади — фақат янги ва ўзгарган қаторлар кўринади">Фақат янгилари</button> {% endif %}<a href="?korinish=amaldagi" class="lh-btn xs">Амалдаги лимит ва ҳафталик →</a></span>
           {% else %}
             <span class="t">Жадвалда: амалдаги лимит ва ҳафталик</span>
             {% if taklif_sum %}<span class="m">занжирдаги сўров эски усулда (фақат сумма): <b>{{ taklif_sum }}</b></span>
@@ -217,6 +217,8 @@
 </div>
 <div class="lj-wrap" id="jadvalWrap">
   <div class="lj-toliq-bosh">Бу лимитда ҳали тўлиқ олинган (қолган = 0) қатор йўқ.</div>
+  <div class="lj-farq-bosh">Бу таклифда янги ёки ўзгарган қатор йўқ. Тўлиқ рўйхат учун «Ҳаммасини кўрсатиш»ни босинг.</div>
+  <div class="lj-farq-izoh">Фақат <b>янги ва ўзгарган</b> қаторлар кўрсатилмоқда — тасдиқланган <b id="farqYashN">0</b> та қатор яширин. <button type="button" id="btnFarqOch">Ҳаммасини кўрсатиш</button></div>
   <div class="lj-sor-bosh">Бу ҳафтада ҳали ҳеч бир қаторга миқдор ёзилмаган. Тўлиқ жадвални кўриш учун «Фақат сўралганлар» тугмасини қайта босинг.</div>
 <table class="lj" id="ljTbl">
   <thead><tr>
@@ -246,7 +248,7 @@
     {% if g.ota_bosh %}<tr class="pblock" data-ota="{{ g.ota }}"><td></td><td colspan="14">{{ g.ota }}</td><td></td></tr>{% endif %}
     <tr class="block{% if g.bola %} blokcha{% endif %}" data-bolim="{{ g.bolim }}" data-masul="{{ g.masul }}"><td></td><td colspan="14">{% if g.bola %}<span class="bch-belgi">↳</span> {{ g.bola }}{% else %}{{ g.bolim|default:"Бўлимсиз қаторлар" }}{% endif %}{% if g.masul %} &nbsp;·&nbsp; Масъул: {{ g.masul }}{% endif %}</td><td></td></tr>
     {% for r in g.rows %}
-    <tr class="ish" data-id="{{ r.id|default:"" }}" data-key="{{ r.key }}" data-name="{{ r.name }}" data-bolim="{{ r.bolim }}"
+    <tr class="ish{% if r.ozg %} farq{% endif %}" data-id="{{ r.id|default:"" }}" data-key="{{ r.key }}" data-name="{{ r.name }}" data-bolim="{{ r.bolim }}"
         data-unit="{{ r.unit }}" data-kind="{{ r.kind }}" data-n="{{ forloop.counter }}"
         data-vol="{{ r.vol|unlocalize }}" data-price="{{ r.price|unlocalize }}"
         data-fqty="{{ r.fakt_qty|unlocalize }}" data-fsum="{{ r.fakt_sum|unlocalize }}"
@@ -335,7 +337,9 @@ window.LJ_CFG = (function(){
   var LIM_QOSH = {{ lim_qosh_huquq|yesno:"true,false" }};
   var TAKLIF_QULF = {{ taklif_qulf|yesno:"true,false" }};
   var TAKLIF_NOM = {{ taklif_nom|yesno:"true,false" }};    // snabjeniye — narx bilan birga NOM ham (2026-11-27)
-  var TAKLIF_NARX = {{ taklif_narx|yesno:"true,false" }};   // ta'minotchi/direktor/proverchik — faqat narx
+  var TAKLIF_NARX = {{ taklif_narx|yesno:"true,false" }};
+  var FARQ_REJIM = {{ farq_rejim|yesno:"true,false" }};      // tasdiqlangan limitga qo'shimcha — faqat yangi/o'zgarganlar
+  var FARQ_BOSH = FARQ_REJIM && !{{ qoralama|yesno:"true,false" }};   // zanjirda — boshidan yashirin   // ta'minotchi/direktor/proverchik — faqat narx
   var LIM_QATOR = {{ lim_qator|yesno:"true,false" }};        // qulf limit — faqat admin ruxsat bergan qatorlar tahrirlanadi
   var QATOR_RUXSAT = {{ qator_ruxsat_ids }};                  // ruxsatli LimitItem id'lari
   var QR_ADMIN = {{ qr_admin|yesno:"true,false" }};          // admin qatorga ruxsat bera oladi (qulf limit)
@@ -354,7 +358,7 @@ window.LJ_CFG = (function(){
   var LIM_TOKEN = "{{ lim_token|escapejs }}";  // amaldagi limit qatorlari holati (eskirgan lokal tahrirni tashlash)
   var PK = {{ p.pk }}; var LIM_RAQAM = {{ lim.raqam }};
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {CAN_EDIT: CAN_EDIT, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL};
+  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>

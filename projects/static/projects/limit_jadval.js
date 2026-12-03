@@ -68,7 +68,10 @@
     try { yangiBloklar = JSON.parse(document.getElementById('taklifJson').textContent) || []; } catch(e){}
     // Serverdan kelgan (zanjirdagi taklif) bloklar — MAVJUD bloklar: ular qayta nomlanmaydi
     yangiBloklar.forEach(function(b){ b.srv = 1; });
+    // Asl holat izi — qator tahrirlansa «ўзгарган» bo'lib yashirin rejimda ham ko'rinib qoladi
+    yangiBloklar.forEach(function(b){ (b.rows||[]).forEach(function(x){ x._o = farqIz(x); }); });
   }
+  function farqIz(x){ return [x.name||'', x.unit||'', x.kind||'material', +(x.vol||0), +(x.price||0)].join('|'); }
   var ybSubs = [];         // yangi/taklif bloklarining «Блок якуни» qatorlari
   // Mavjud limit qatorlari/bloklarining TAHRIR holati (LIM_EDIT): id -> {...}, bolim0 -> {bolim, masul}
   var limRows = {}, limBloklar = {};
@@ -119,6 +122,42 @@
     });
     if (ozg){ taklifDirty = true; chizYangiBloklar(); hisobla(); }
     return ozg;
+  }
+  // Тасдиқланган лимитга қўшимча: янги/ўзгарган қатор — «farq»; ўзгармаганлар ва фақат шулардан иборат
+  // блок (сарлавҳа, якун, «+ Қатор») — «farq-yoq» (яшириш CSS'да, .farq-faqat ёқилганда)
+  function farqBelgila(){
+    if (!C.FARQ_REJIM) return;
+    var blk = [], bor = false, yash = 0, kor = 0, oldingi = false;
+    function yop(){ blk.forEach(function(t){ t.classList.toggle('farq-yoq', !bor); }); blk = []; bor = false; }
+    ['ljBody', 'yangiBody'].forEach(function(id){
+      var tb = document.getElementById(id); if (!tb) return;
+      Array.prototype.forEach.call(tb.rows, function(tr){
+        var c = tr.classList;
+        if (c.contains('block') || c.contains('exhdr') || c.contains('pblock')){ yop(); blk.push(tr); return; }
+        if (c.contains('subtotal') || c.contains('yb-addrow') || c.contains('lim-addrow')){ blk.push(tr); return; }
+        var f;
+        if (c.contains('split')) f = oldingi;
+        else if (c.contains('ish')) f = c.contains('farq');
+        else if (c.contains('extra') && tr._ybx){
+          var x = tr._ybx;
+          f = !x.asl || !!x.ozg || (x._o !== undefined && farqIz(x) !== x._o);
+        } else return;
+        if (!c.contains('split')){ if (f) kor++; else yash++; }
+        oldingi = f;
+        c.toggle('farq-yoq', !f);
+        if (f) bor = true;
+      });
+      yop();
+    });
+    otaGuruhlar().forEach(function(g){
+      var yoq = !g.bloklar.some(function(b){ return !b.classList.contains('farq-yoq'); });
+      g.p.classList.toggle('farq-yoq', yoq); if (g.s) g.s.classList.toggle('farq-yoq', yoq);
+    });
+    var wrp = document.getElementById('jadvalWrap'), on = wrp && wrp.classList.contains('farq-faqat');
+    if (wrp) wrp.classList.toggle('farq-nol', kor === 0);
+    var n = document.getElementById('farqYashN'); if (n) n.textContent = yash;
+    var b = document.getElementById('btnFarq');
+    if (b) b.textContent = on ? ('Ҳаммасини кўрсатиш (' + yash + ' та яширин)') : ('Фақат янгилари (' + kor + ')');
   }
   // Асосий блок гуруҳлари: [pblock, [блок сарлавҳалари], psubtotal] — кўриниш/чоп учун
   function otaGuruhlar(){
@@ -1040,6 +1079,20 @@
       var sR0 = false; try { sR0 = localStorage.getItem(sKey) === '1'; } catch(e){}
       sQoy(sR0);
     }
+    // Тасдиқланган лимитга қўшимча сўров (2026-12-03): фақат янги/ўзгарган қаторлар, қолгани яширин
+    var fBtn = document.getElementById('btnFarq'), fWrap = document.getElementById('jadvalWrap');
+    if (C.FARQ_REJIM && fBtn && fWrap){
+      var fOch = document.getElementById('btnFarqOch');
+      function fQoy(on){
+        fWrap.classList.toggle('farq-faqat', on);
+        fBtn.classList.toggle('on', on); fBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        farqBelgila();
+        nomKengayHammasi();
+      }
+      fBtn.onclick = function(){ fQoy(!fWrap.classList.contains('farq-faqat')); };
+      if (fOch) fOch.onclick = function(){ fQoy(false); };
+      fQoy(!!C.FARQ_BOSH);
+    }
     // «Жараён қандай ишлайди» — очиш/ёпиш
     var hBtn = document.getElementById('lhHelpBtn'), hBox = document.getElementById('lhHelp');
     if (hBtn && hBox) hBtn.onclick = function(){
@@ -1722,6 +1775,7 @@
       var wrp = document.getElementById('jadvalWrap');
       if (wrp) wrp.classList.toggle('sor-nol', jami === 0);
     })();
+    farqBelgila();
     setT(document.getElementById('gTotal'), fmt(gT));
     setT(document.getElementById('gFsum'), fmt(gF));
     setT(document.getElementById('gLsum'), fmt(gL));

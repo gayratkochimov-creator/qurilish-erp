@@ -6086,7 +6086,7 @@ def limit_jadval(request, pk):
                 "rows": [{"name": r["name"], "unit": r["unit"], "kind": r["kind"],
                           "vol": r["vol"], "price": r["price"], "izoh": r["izoh"],
                           "asl": r.get("asl"), "tid": r.get("id"), "bq": r["bq"], "bs": r["bs"], "sana": r.get("sana", ""),
-                          "fq": r["wq"], "fs": r["ws"], "tf": r.get("tf") or []} for r in g["rows"]],
+                          "fq": r["wq"], "fs": r["ws"], "tf": r.get("tf") or [], "ozg": r.get("ozg", "")} for r in g["rows"]],
             } for g in guruhlar]
             # Haftalik qatorlar taklif qatorlariga KALIT bo'yicha bog'lanadi (aks holda ular
             # «Лимитда йўқ ишлар»ga ham tushib, jadvalda ikki marta chiqib/saqlanib qolardi)
@@ -6338,6 +6338,9 @@ def limit_jadval(request, pk):
             limit_bor and not amaldagi_bor and not lim.tahrir_ruxsat),
         "taklif_sum": taklif_sum,
         "amaldagi_bor": amaldagi_bor, "eski_sum": eski_sum,
+        # 2026-12-03: tasdiqlangan limitga qo'shimcha so'rov — zanjirda faqat YANGI/O'ZGARGAN qatorlar
+        # ko'rinadi, qolganlari yashirin («Ҳаммасини кўрсатиш» bilan ochiladi)
+        "farq_rejim": bool(taklif_view and amaldagi_bor),
         "lim_ruxsat": lim.tahrir_ruxsat,
         "lim_start": lim.start.isoformat() if lim.start else "",
         "lim_end": lim.end.isoformat() if lim.end else "",
