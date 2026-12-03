@@ -6,6 +6,7 @@
     <div class="cats">
       {% for nom, old, new in r.cats %}<span class="catline"><span class="n">{{ nom }}:</span> <span class="v">{{ old }}</span><span class="arr">→</span><span class="v new">{{ new }}</span></span>{% endfor %}
     </div>
+    {% if r.farq_faqat %}<div style="margin:6px 0; padding:7px 10px; border:1px solid #bfdbfe; background:#eff6ff; color:#1e3a8a; border-radius:8px; font-size:12.5px;">Фақат <b>янги ва ўзгарган</b> қаторлар{% if r.yashirin %} — тасдиқланган <b>{{ r.yashirin }}</b> та қатор яширин{% endif %}. {% if r.jadval_url %}<a href="{{ r.jadval_url }}" style="color:#1d4ed8; font-weight:600;">Ҳаммасини жадвалда кўриш →</a>{% endif %}</div>{% endif %}
     {% if r.groups %}
     <div style="overflow-x:auto;">
     <table class="pitems tjad" style="min-width:1000px;">

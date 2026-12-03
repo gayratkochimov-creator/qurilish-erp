@@ -1530,10 +1530,20 @@ def _tasdiqlar_data(status="dir", user=None):
             g_["u"] += it_["_sum"]; g_["f"] += it_["_f"]
         lgroups = []
         lu_j = lf_j = Decimal("0")
+        # 2026-12-03 (tezlik + «faqat yangilari ko'rinsin»): tasdiqlangan limitga qo'shimcha so'rovda
+        # kartada faqat YANGI/O'ZGARGAN qatorlar; o'zgarmaganlari (yuzlab) chizilmaydi — jadvalda ko'riladi
+        farq_faqat = bool(r.limit and any(1 for _ in r.limit.items.all()))
+        yashirin = 0
         for kal in lgr_tartib:
             g_ = lgr[kal]
             lu_j += g_["u"]; lf_j += g_["f"]
-            lgroups.append({"bolim": kal, "masul": g_["masul"], "rows": g_["rows"],
+            qrows = g_["rows"]
+            if farq_faqat:
+                qrows = [x for x in qrows if x["holat"]]
+                yashirin += len(g_["rows"]) - len(qrows)
+                if not qrows:
+                    continue
+            lgroups.append({"bolim": kal, "masul": g_["masul"], "rows": qrows,
                             "u_str": _money(g_["u"]), "f_str": _money(g_["f"]),
                             "q_str": _money(g_["u"] - g_["f"])})
         lim_list.append({
@@ -1548,7 +1558,8 @@ def _tasdiqlar_data(status="dir", user=None):
                 ("Mashina chasti", _money(r.old_machinery), _money(r.new_machinery)),
                 ("Ko'zda tutilmagan", _money(r.old_other), _money(r.new_other)),
             ],
-            "items": items, "groups": lgroups,
+            "items": items, "groups": lgroups, "farq_faqat": farq_faqat, "yashirin": yashirin,
+            "jadval_url": _lj_url(r.limit) if r.limit else "",
             "u_jami_str": _money(lu_j), "f_jami_str": _money(lf_j),
             "q_jami_str": _money(lu_j - lf_j),
         })
@@ -1735,7 +1746,11 @@ def _taklif_farq_soni(req, lim):
         if ((j.quantity, j.unit_price) != (it.quantity, it.unit_price)
                 or _lj_key(j.name, j.bolim, j.kind) != _lj_key(it.name, it.bolim, it.kind)):
             ozg += 1
-    ochir = sum(1 for pk0, li in joriy.items() if pk0 not in t_asl and not tolovli_limit_qatori(li))
+    from .models import Moliya
+    qolgan = [pk0 for pk0 in joriy if pk0 not in t_asl]
+    tolovli = set(Moliya.objects.filter(limit_item_id__in=qolgan, bekor=False)
+                  .values_list("limit_item_id", flat=True)) if qolgan else set()   # bitta so'rov (N+1 emas)
+    ochir = sum(1 for pk0 in qolgan if pk0 not in tolovli)
     return {"yangi": yangi, "ozg": ozg, "ochir": ochir, "jami": yangi + ozg + ochir}
 
 
@@ -6424,6 +6439,7 @@ def _xl_tnr(ws, jadval_boshi, ncol=None, olcham=14):
     ncol = ncol or ws.max_column
     qora = Side(style="thin", color="000000")
     chegara = Border(left=qora, right=qora, top=qora, bottom=qora)
+    shriftlar = {}   # TEZLIK: bir xil shrift — bitta obyekt (har katakka yangi Font yaratilmaydi)
     for qator in ws.iter_rows(min_row=1, max_row=ws.max_row, max_col=ncol):
         for x in qator:
             f = x.font
@@ -6432,7 +6448,11 @@ def _xl_tnr(ws, jadval_boshi, ncol=None, olcham=14):
             else:
                 s = olcham
                 x.border = chegara
-            x.font = Font(name=XL_SHRIFT, size=s, bold=f.bold, italic=f.italic, color=f.color)
+            k = (s, f.bold, f.italic, repr(f.color))
+            yf = shriftlar.get(k)
+            if yf is None:
+                yf = shriftlar[k] = Font(name=XL_SHRIFT, size=s, bold=f.bold, italic=f.italic, color=f.color)
+            x.font = yf
 
 
 @login_required
@@ -6622,6 +6642,16 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
     hdr_font = Font(name=AR, bold=True, color="FFFFFF", size=10)
     blok_font = Font(name=AR, bold=True, size=11)
     tot_font = Font(name=AR, bold=True, size=10)
+    # TEZLIK (2026-12-03): kataklar sikl ichida bir xil stil OBYEKTINI oladi (har katakka yangi Font emas)
+    FN10 = Font(name=AR, size=10)
+    FN11B = Font(name=AR, bold=True, size=11)
+    FN12B = Font(name=AR, bold=True, size=12)
+    FN_IZ = Font(name=AR, size=10, italic=True, color="0F766E")
+    FN_JAMI = Font(name=AR, bold=True, size=12, color="0B6E4F")
+    A_MARKAZ = Alignment(horizontal="center", vertical="top", wrap_text=False)
+    A_MARKAZ_W = Alignment(horizontal="center", vertical="top", wrap_text=True)
+    A_WRAP = Alignment(wrap_text=True, vertical="top")
+    F_OTA2 = PatternFill("solid", fgColor="FBE3A6")
 
     # Устунлар: № | Иш тури | Тури | Изоҳ | Умумий (4) | Бажарилган (2) | Қолган (2) |
     #           ҳар ҳафта 5 тадан: Бирл., Объём, Нархи, Сумма, Изоҳ (ҳафталик изоҳ)
@@ -6704,7 +6734,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
             ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=NCOL)
             for c in range(1, NCOL + 1):
                 ws.cell(r, c).fill = F_OTA
-                ws.cell(r, c).font = Font(name=AR, bold=True, size=12)
+                ws.cell(r, c).font = FN12B
                 ws.cell(r, c).border = border
             ota_yakunlar = []
             ota_qatorlar, ota_bor = [r], False
@@ -6759,16 +6789,16 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
             for c in range(1, NCOL + 1):
                 cell = ws.cell(r, c)
                 cell.border = border
-                cell.font = Font(name=AR, size=10)
+                cell.font = FN10
                 qism = (c - W0) % WN if c >= W0 else None
                 if c in (6, 9, 11) or qism == 1:
                     cell.number_format = _qfmt(qv.get(c)); cell.alignment = right
                 if c in (7, 8, 10, 12) or qism in (2, 3):
                     cell.number_format = money; cell.alignment = right
                 if c in (1, 3, 5) or qism == 0:
-                    cell.alignment = Alignment(horizontal="center", vertical="top", wrap_text=(c == 3))
+                    cell.alignment = A_MARKAZ_W if c == 3 else A_MARKAZ
                 if c in (2, 4) or qism == 4:       # nom / izoh — katak ichida, qatorga bo'linib
-                    cell.alignment = Alignment(wrap_text=True, vertical="top")
+                    cell.alignment = A_WRAP
             if sorildi:
                 g_bor = True
             else:
@@ -6792,7 +6822,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
             for c in range(1, NCOL + 1):
                 cell = ws.cell(r, c)
                 cell.border = border
-                cell.font = Font(name=AR, size=10, italic=True, color="0F766E")
+                cell.font = FN_IZ
                 qism = (c - W0) % WN if c >= W0 else None
                 if qism in (2, 3):
                     cell.number_format = money; cell.alignment = right
@@ -6833,10 +6863,10 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
                 cell = ws.cell(r, c)
                 cell.value = "=" + "+".join(f"{harf}{j}" for j in ota_yakunlar)
                 cell.number_format = money
-                cell.font = Font(name=AR, bold=True, size=11)
+                cell.font = FN11B
                 cell.alignment = right
             for c in range(1, NCOL + 1):
-                ws.cell(r, c).fill = PatternFill("solid", fgColor="FBE3A6")
+                ws.cell(r, c).fill = F_OTA2
                 ws.cell(r, c).border = border
             ota_yakunlar = []
 
@@ -6852,7 +6882,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
         cell.value = ("=" + "+".join(f"{harf}{j}" for j in qatorlar_)) \
             if qatorlar_ else 0
         cell.number_format = money
-        cell.font = Font(name=AR, bold=True, size=12, color="0B6E4F")
+        cell.font = FN_JAMI
         cell.alignment = right
     for c in range(1, NCOL + 1):
         ws.cell(r, c).fill = F_GRAND
