@@ -140,7 +140,12 @@
         else if (c.contains('ish')) f = c.contains('farq');
         else if (c.contains('extra') && tr._ybx){
           var x = tr._ybx;
-          f = !x.asl || !!x.ozg || (x._o !== undefined && farqIz(x) !== x._o);
+          var yangi = !x.asl || x.ozg === 'yangi';
+          f = yangi || !!x.ozg || (x._o !== undefined && farqIz(x) !== x._o);
+          // Админ тасдиқлагунча: янги — яшил, ўзгаргани — сариқ
+          c.toggle('q-yangi', yangi); c.toggle('q-ozg', f && !yangi);
+          var qb = tr.querySelector('.q-belgi');
+          if (qb) qb.textContent = yangi ? 'янги' : (f ? 'ўзгарди' : '');
         } else return;
         if (!c.contains('split')){ if (f) kor++; else yash++; }
         oldingi = f;
@@ -734,6 +739,7 @@
         r.innerHTML = '<td class="ctr"></td>'+
           '<td><textarea class="wkin tx yb-n" rows="1" placeholder="иш номи..."'+(x.sana ? ' title="Киритилган: '+esc(x.sana)+'"' : '')+'>'+esc(x.name||'')+'</textarea>'+
           (x.sana ? '<span style="font-size:10px; color:#1f2937; white-space:nowrap; margin-left:4px;">'+esc(x.sana)+'</span>' : '')+
+          '<span class="q-belgi"></span>'+
           '<select class="ksel yb-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select></td>'+
           '<td><textarea class="wkin tx yb-i" rows="1" placeholder="изоҳ...">'+esc(x.izoh||'')+'</textarea></td>'+
           '<td class="ctr"><input class="wkin kichik yb-u" value="'+esc(x.unit||'')+'" placeholder="бирл."></td>'+

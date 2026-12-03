@@ -248,7 +248,7 @@
     {% if g.ota_bosh %}<tr class="pblock" data-ota="{{ g.ota }}"><td></td><td colspan="14">{{ g.ota }}</td><td></td></tr>{% endif %}
     <tr class="block{% if g.bola %} blokcha{% endif %}" data-bolim="{{ g.bolim }}" data-masul="{{ g.masul }}"><td></td><td colspan="14">{% if g.bola %}<span class="bch-belgi">↳</span> {{ g.bola }}{% else %}{{ g.bolim|default:"Бўлимсиз қаторлар" }}{% endif %}{% if g.masul %} &nbsp;·&nbsp; Масъул: {{ g.masul }}{% endif %}</td><td></td></tr>
     {% for r in g.rows %}
-    <tr class="ish{% if r.ozg %} farq{% endif %}" data-id="{{ r.id|default:"" }}" data-key="{{ r.key }}" data-name="{{ r.name }}" data-bolim="{{ r.bolim }}"
+    <tr class="ish{% if r.ozg %} farq{% endif %}{% if r.ozg == 'yangi' %} q-yangi{% elif r.ozg == 'ozgardi' %} q-ozg{% endif %}" data-id="{{ r.id|default:"" }}" data-key="{{ r.key }}" data-name="{{ r.name }}" data-bolim="{{ r.bolim }}"
         data-unit="{{ r.unit }}" data-kind="{{ r.kind }}" data-n="{{ forloop.counter }}"
         data-vol="{{ r.vol|unlocalize }}" data-price="{{ r.price|unlocalize }}"
         data-fqty="{{ r.fakt_qty|unlocalize }}" data-fsum="{{ r.fakt_sum|unlocalize }}"

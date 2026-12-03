@@ -340,6 +340,15 @@
   .lj-wrap.farq-faqat.farq-nol .lj-farq-izoh { display:none; }
   .lj-wrap.farq-faqat.farq-nol .lj-farq-bosh { display:block; }
   #btnFarq.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+  /* Тасдиқланган лимитга янги қатор (2026-12-03): админ тасдиқлагунча ЯШИЛ «янги», ўзгаргани сариқ */
+  tr.q-yangi > td { background:#ecfdf5 !important; }
+  tr.q-yangi > td:first-child { box-shadow:inset 4px 0 0 #16a34a; }
+  tr.q-yangi .wkin:not(:disabled) { background-color:#f7fef9; }
+  tr.q-ozg > td { background:#fffbeb !important; }
+  tr.q-ozg > td:first-child { box-shadow:inset 4px 0 0 #d97706; }
+  .q-belgi { display:none; margin-left:4px; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700; white-space:nowrap; }
+  tr.q-yangi .q-belgi { display:inline-block; background:#dcfce7; color:#15803d; }
+  tr.q-ozg .q-belgi { display:inline-block; background:#fef3c7; color:#92400e; }
   .lj-toliq-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.toliq-faqat.toliq-nol .lj-toliq-bosh { display:block; }
   .lh-ft .acts button:disabled { opacity:.45; cursor:not-allowed; }
