@@ -1716,6 +1716,29 @@ def _faol(u):
     return u if (u is not None and u.is_active) else None
 
 
+def _taklif_farq_soni(req, lim):
+    """Tasdiqlangan limitga nisbatan taklifdagi TASDIQLANMAGAN o'zgarishlar soni (2026-12-03):
+    yangi / o'zgargan / o'chiriladigan qatorlar. Bog'lash — asl_id bo'yicha (tasdiqdagi kabi)."""
+    if req is None or lim is None:
+        return None
+    joriy = {li.pk: li for li in lim.items.all()}
+    if not joriy:
+        return None
+    yangi = ozg = 0
+    t_asl = set()
+    for it in req.proposed_items.all():
+        j = joriy.get(it.asl_id)
+        if j is None:
+            yangi += 1
+            continue
+        t_asl.add(j.pk)
+        if ((j.quantity, j.unit_price) != (it.quantity, it.unit_price)
+                or _lj_key(j.name, j.bolim, j.kind) != _lj_key(it.name, it.bolim, it.kind)):
+            ozg += 1
+    ochir = sum(1 for pk0, li in joriy.items() if pk0 not in t_asl and not tolovli_limit_qatori(li))
+    return {"yangi": yangi, "ozg": ozg, "ochir": ochir, "jami": yangi + ozg + ochir}
+
+
 def _lim_qoralamaga_qaytar(request, req, sabab):
     from django.utils import timezone
     qayt = redirect(reverse("dashboard") + "?tab=tasdiqlar")
@@ -6232,7 +6255,8 @@ def limit_jadval(request, pk):
                     "soni": qoralama_obj.proposed_items.count(),
                     "qaytarildi": (qoralama_obj.decision_note
                                    if (qoralama_obj.decision_note or "").startswith("↩ 1-BOSQICH") else ""),
-                    "huquq": taklif_huquq, "apply": is_admin(request.user) and taklif_huquq}
+                    "huquq": taklif_huquq, "apply": is_admin(request.user) and taklif_huquq,
+                    "farq": _taklif_farq_soni(qoralama_obj, lim)}
     # ---- Sahifa tepasidagi KARTALAR: zanjir qadamlari, keyingi qabul qiluvchi, holat ----
     _ism = _kim
 
@@ -6341,6 +6365,7 @@ def limit_jadval(request, pk):
         # 2026-12-03: tasdiqlangan limitga qo'shimcha so'rov — zanjirda faqat YANGI/O'ZGARGAN qatorlar
         # ko'rinadi, qolganlari yashirin («Ҳаммасини кўрсатиш» bilan ochiladi)
         "farq_rejim": bool(taklif_view and amaldagi_bor),
+        "zanjir_farq": _taklif_farq_soni(lim_pend_obj, lim) if lim_pend_obj else None,
         "lim_ruxsat": lim.tahrir_ruxsat,
         "lim_start": lim.start.isoformat() if lim.start else "",
         "lim_end": lim.end.isoformat() if lim.end else "",

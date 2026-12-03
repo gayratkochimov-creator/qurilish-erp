@@ -52,10 +52,10 @@
             {% else %}<b style="color:#1f2937;">Киритилмаган</b><span class="mt">Умумий устунни тўлдириб юборинг</span>{% endif %}
           </div>
           {% if qoralama %}
-          <div class="lh-tile warn"><span class="tl">Қоралама</span><b>{{ qoralama.soni }} қатор, ҳали юборилмаган</b><span class="mt">{{ qoralama.kim|default:"—" }}{% if qoralama.vaqt %} · {{ qoralama.vaqt }}{% endif %}</span></div>
+          <div class="lh-tile warn"><span class="tl">Қоралама</span><b>{{ qoralama.soni }} қатор, ҳали юборилмаган</b>{% include "projects/_lim_farq_soni.html" with f=qoralama.farq %}<span class="mt">{{ qoralama.kim|default:"—" }}{% if qoralama.vaqt %} · {{ qoralama.vaqt }}{% endif %}</span></div>
           {% if qoralama.qaytarildi %}<div class="lh-tile" style="grid-column:1 / -1; border-color:#fecaca; background:#fef2f2;"><span class="tl" style="color:#b91c1c;">Қайтарилди</span><b style="color:#b91c1c;">{{ qoralama.qaytarildi }}</b><span class="mt" style="color:#b91c1c;">Тузатиб «Лимитни юбориш»ни босинг — занжир бошидан ўтади</span></div>{% endif %}
           {% elif lim_pending %}
-          <div class="lh-tile chain"><span class="tl">Занжирда</span><b>{% for s in lj_qadamlar %}{% if s.holat == 'joriy' %}{{ s.nom }} кутилмоқда{% endif %}{% endfor %}</b><span class="mt">{% if taklif_edit %}ҳозир сизнинг босқичингиз{% elif taklif_sum %}эски усулда (фақат сумма): {{ taklif_sum }}{% else %}жадвалда таклиф кўринади{% endif %}</span></div>
+          <div class="lh-tile chain"><span class="tl">Занжирда</span><b>{% for s in lj_qadamlar %}{% if s.holat == 'joriy' %}{{ s.nom }} кутилмоқда{% endif %}{% endfor %}</b>{% include "projects/_lim_farq_soni.html" with f=zanjir_farq %}<span class="mt">{% if taklif_edit %}ҳозир сизнинг босқичингиз{% elif taklif_sum %}эски усулда (фақат сумма): {{ taklif_sum }}{% else %}жадвалда таклиф кўринади{% endif %}</span></div>
           {% elif lim_ruxsat %}
           <div class="lh-tile warn"><span class="tl">Рухсат</span><b>🔓 Админ таҳрирга рухсат берган</b><span class="mt">Умумийни ўзгартириб «Юбориш»ни босинг (бир марталик)</span></div>
           {% else %}
