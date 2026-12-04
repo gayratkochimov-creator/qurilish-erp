@@ -189,6 +189,8 @@ def smeta_oqi(fayl, sukut_tur="material"):
                 masul = ""
         if not nom:
             continue
+        if str(ws.cell(r, 1).value or "").strip() == "📋":
+            continue                 # saytning o'z Exceli: 📋 tafsilot qatori (asosiy qatorda bor)
         past = nom.lower()
         if past.startswith(JAMI) or "— жами" in past or "- жами" in past:
             continue

@@ -6567,6 +6567,9 @@ def limit_jadval_export(request, pk):
     return resp
 
 
+TF_XL_BELGI = "📋"   # Excelда 📋 тафсилот қатори (А устуни) — смета юклашда ўтказиб юборилади
+
+
 def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
     """«Эксел» тугмасидаги файл: (bytes, кирилча ном, лотинча захира ном).
     Сайтдаги юклаш ҳам, кунлик архив боти ҳам ШУ функцияни ишлатади — иккаласи бир хил (2026-11-28).
@@ -6666,7 +6669,8 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
                           "qty": li.quantity, "price": li.unit_price,
                           "f_qty": f_qty + (li.boshlangich_qty or 0),
                           "f_sum": f_sum + (li.boshlangich_sum or 0),
-                          "bq": li.boshlangich_qty or Decimal("0"), "bs": li.boshlangich_sum or Decimal("0")})
+                          "bq": li.boshlangich_qty or Decimal("0"), "bs": li.boshlangich_sum or Decimal("0"),
+                          "tf": getattr(li, "tafsilot", None) or []})
 
     guruhlar = {g["bolim"]: g for g in blok_tartibla(list(guruhlar.values()))}   # blokchalar o'z bloki ichida
 
@@ -6708,6 +6712,8 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
     A_MARKAZ_W = Alignment(horizontal="center", vertical="top", wrap_text=True)
     A_WRAP = Alignment(wrap_text=True, vertical="top")
     F_OTA2 = PatternFill("solid", fgColor="FBE3A6")
+    FN_TF = Font(name=AR, size=9, italic=True, color="475569")
+    F_TF = PatternFill("solid", fgColor="F8FAFC")
 
     # Устунлар: № | Иш тури | Тури | Изоҳ | Умумий (4) | Бажарилган (2) | Қолган (2) |
     #           ҳар ҳафта 5 тадан: Бирл., Объём, Нархи, Сумма, Изоҳ (ҳафталик изоҳ)
@@ -6806,6 +6812,7 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
             ws.cell(r, c).font = blok_font
             ws.cell(r, c).border = border
         boshi = r + 1
+        tf_bor = False
         for i, it in enumerate(g["rows"], start=1):
             r += 1
             ws.cell(r, 1, i)
@@ -6859,6 +6866,34 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
                 g_bor = True
             else:
                 yashir.add(r)
+            # 📋 тафсилот (қатор ичидаги ёзувлар) — асосий қатор остида, курсив; «Блок якуни»га кирмайди
+            # (2026-12-04, фойдаланувчи: «Паталок» ичидаги материаллар Excelда ҳам кўринсин)
+            for t in it["tf"]:
+                r += 1
+                tf_bor = True
+                ws.cell(r, 1, TF_XL_BELGI)
+                ws.cell(r, 2, "      • " + (t.get("name") or ""))
+                ws.cell(r, 3, KIND_KIRILL.get(t.get("kind"), t.get("kind") or ""))
+                ws.cell(r, 4, " ".join(x for x in ((t.get("sana") or ""), (t.get("note") or "")) if x))
+                ws.cell(r, 5, t.get("unit") or "")
+                ws.cell(r, 6, float(t.get("qty") or 0))
+                ws.cell(r, 7, float(t.get("price") or 0))
+                ws.cell(r, 8).value = f"=F{r}*G{r}"
+                for c in range(1, NCOL + 1):
+                    cell = ws.cell(r, c)
+                    cell.border = border
+                    cell.font = FN_TF
+                    cell.fill = F_TF
+                    if c == 6:
+                        cell.number_format = _qfmt(Decimal(str(t.get("qty") or 0))); cell.alignment = right
+                    elif c in (7, 8):
+                        cell.number_format = money; cell.alignment = right
+                    elif c in (1, 3, 5):
+                        cell.alignment = A_MARKAZ
+                    elif c in (2, 4):
+                        cell.alignment = A_WRAP
+                if not sorildi:
+                    yashir.add(r)
         # Аванс (масъулга) — фақат ҳафта устунларида; умумий жамига кирмайди
         if any(havans[wi_].get(g["bolim"]) for wi_ in range(len(haftalar))):
             r += 1
@@ -6891,6 +6926,8 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
         for c, harf in yak_cols:
             cell = ws.cell(r, c)
             cell.value = f"=SUM({harf}{boshi}:{harf}{r-1})"
+            if tf_bor:      # 📋 тафсилот қаторлари асосий қаторда аллақачон бор — иккинчи марта қўшилмайди
+                cell.value += f'-SUMIF($A{boshi}:$A{r-1},"{TF_XL_BELGI}",{harf}{boshi}:{harf}{r-1})'
             cell.number_format = money
             cell.font = tot_font
             cell.alignment = right
