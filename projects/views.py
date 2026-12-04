@@ -5168,6 +5168,40 @@ def _lj_qulf_normalla(lim, items):
     return natija, sums
 
 
+def _lj_zanjir_qulf(user, req, lim):
+    """Tasdiqlangan limitga qo'shimcha ZANJIRDA (2026-12-04, foydalanuvchi): admin bo'lmagan
+    bosqich egasi mavjud (asl) qatorlarni o'zgartira/o'chira olmaydi — faqat YANGI qatorlarni
+    tahrirlab saqlaydi, admin tasdiqlaguncha."""
+    return bool(req is not None and req.status in LIM_JARAYON and not is_admin(user)
+                and lim.items.exists())
+
+
+def _lj_zanjir_normalla(req, lim, items):
+    """Zanjir qulfi: taklifdagi asl qatorlar SO'ROVDAGIDEK qoladi (PTO yuborgan holida) va
+    tushib qolmaydi — kelgan ro'yxatdan faqat yangi qatorlar olinadi. Qaytaradi: (items, sums)."""
+    ozim = set(lim.items.values_list("pk", flat=True))
+    asl = [{"asl_id": it.asl_id, "kind": it.kind, "name": it.name, "unit": it.unit or "",
+            "quantity": it.quantity, "unit_price": it.unit_price,
+            "boshlangich_qty": it.boshlangich_qty or Decimal("0"),
+            "boshlangich_sum": it.boshlangich_sum or Decimal("0"),
+            "note": it.note or "", "bolim": it.bolim or "", "masul": it.masul or "",
+            "tafsilot": it.tafsilot or []}
+           for it in req.proposed_items.all().order_by("id") if it.asl_id in ozim]
+    asl_ids = {it["asl_id"] for it in asl}
+    yangi = []
+    for it in items:
+        if it.get("asl_id") in asl_ids:
+            continue
+        it["asl_id"] = None
+        yangi.append(it)
+    natija = asl + yangi
+    sums = {k: Decimal("0") for k in KINDS}
+    for it in natija:
+        if it["kind"] in sums:
+            sums[it["kind"]] += (it["quantity"] * it["unit_price"]).quantize(Decimal("0.01"))
+    return natija, sums
+
+
 def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
     """Zanjirdagi taklif qatorlarini limit jadvalining O'ZIDAN saqlash
     (avval alohida «so'rovni tahrirlash» formasi edi)."""
@@ -5215,6 +5249,8 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
             raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
         if req.status == "draft" and _lj_qulf(lim):
             items, sums = _lj_qulf_normalla(lim, items)
+        elif _lj_zanjir_qulf(request.user, req, lim):
+            items, sums = _lj_zanjir_normalla(req, lim, items)
         req.proposed_items.all().delete()
         LimitChangeItem.objects.bulk_create(
             [LimitChangeItem(request=req, **it) for it in items])
@@ -5245,7 +5281,7 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
     kalit_nav = defaultdict(deque)
     for it in req.proposed_items.all().order_by("id"):
         kalit_nav[_lj_key(it.name, it.bolim, it.kind)].append(it.pk)
-    yangi_narx, yangi_nom = {}, {}
+    yangi_narx, yangi_nom, yangi_tf = {}, {}, {}
     for e in payload.get("req_items") or []:
         if not isinstance(e, dict):
             continue
@@ -5265,6 +5301,9 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
                 continue          # taklifda yo'q qator — narx-faqat rejimida qo'shilmaydi
             tid = nav.popleft()
         yangi_narx[tid] = pr.quantize(Decimal("0.01"))
+        if isinstance(e.get("tf"), list):
+            # 📋 batafsil — har bir bosqich egasi tahrirlaydi (2026-12-04, foydalanuvchi)
+            yangi_tf[tid] = _lj_tafsilot(e.get("tf"))
     ozgardi = 0
     with transaction.atomic():
         req = (LimitChangeRequest.objects.select_for_update()
@@ -5275,7 +5314,10 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
         if not _lj_taklif_huquq(request.user, req):
             raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
         nom_ham = _lj_nom_ham(request.user, req)
-        itlar = list(req.proposed_items.all())
+        # Zanjir qulfi: tasdiqlangan (asl) qatorlarning narxi/nomi ham o'zgarmaydi
+        qulf_asl = (set(lim.items.values_list("pk", flat=True))
+                    if _lj_zanjir_qulf(request.user, req, lim) else set())
+        itlar = [it for it in req.proposed_items.all() if it.asl_id not in qulf_asl]
         if nom_ham:
             # Yangi nomlar bir blokda bir xil nomli (tur ham bir xil) qator hosil qilmasin
             korildi = {}
@@ -5288,6 +5330,18 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
                 korildi[k_] = it.pk
         for it in itlar:
             maydon = []
+            tf_ = yangi_tf.get(it.pk)
+            if tf_ is not None and tf_ != (it.tafsilot or []):
+                it.tafsilot = tf_
+                maydon.append("tafsilot")
+                a_ = _tf_asosiy(tf_)
+                if a_:
+                    # Asosiy qator 📋 ichidan hisoblanadi (JS tfAsosiy bilan bir xil)
+                    for f_, v_ in a_.items():
+                        if getattr(it, f_) != v_:
+                            setattr(it, f_, v_)
+                            maydon.append(f_)
+                    yangi_narx.pop(it.pk, None)
             pr = yangi_narx.get(it.pk)
             if pr is not None and pr != it.unit_price:
                 it.unit_price = pr
@@ -6365,7 +6419,9 @@ def limit_jadval(request, pk):
         "lim_edit_huquq": lim_edit_huquq and not taklif_view,
         "lim_qosh_huquq": lim_qosh_huquq and not taklif_view and not lim_pend_obj,
         # Qoralama tahririda qulf: asl qatorlar faqat o'qiladi
-        "taklif_qulf": bool(taklif_view and qoralama_obj and _lj_qulf(lim)),
+        # Zanjirda ham (tasdiqlangan limitga qo'shimcha): bosqich egasi asl qatorlarni o'zgartirmaydi
+        "taklif_qulf": bool(taklif_view and ((qoralama_obj and _lj_qulf(lim)) or (
+            lim_pend_obj and taklif_huquq and _lj_zanjir_qulf(request.user, lim_pend_obj, lim)))),
         "taklif_view": taklif_view, "taklif_edit": taklif_view and taklif_huquq,
         "taklif_narx": bool(taklif_view and taklif_huquq and _lj_narx_faqat(request.user, taklif_obj)),
         "taklif_nom": bool(taklif_view and taklif_huquq and _lj_nom_ham(request.user, taklif_obj)),

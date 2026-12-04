@@ -1336,7 +1336,10 @@
   function tfManba(tr){
     if (tr._ybx){
       var yn = tr.querySelector('.yb-n');
-      return { x:tr._ybx, edit:!!(BLOK_EDIT && !TAKLIF_NARX && yn && !yn.disabled), q:'.yb-q', p:'.yb-p', u:'.yb-u' };
+      // 📋 — har bir bosqich egasi (narx-faqat ham) tahrirlaydi; tasdiqlangan (qulf) qator — yo'q (2026-12-04)
+      var qulfQ = TAKLIF_QULF && tr._ybx.asl;
+      return { x:tr._ybx, edit:!!(BLOK_EDIT && !qulfQ && (TAKLIF_NARX || (yn && !yn.disabled))), kuch:TAKLIF_NARX && !qulfQ,
+               q:'.yb-q', p:'.yb-p', u:'.yb-u' };
     }
     if (!tr.classList.contains('ish')) return null;
     // Тасдиқланган (мавжуд) қатор: ПТО/админ ДАРҲОЛ сақлайди — занжирсиз (сумма ўзгармайди)
@@ -1386,10 +1389,12 @@
     var vol, narx, birl;
     if (bir && q > 0 && u0){ vol = Math.round(q * 1000) / 1000; narx = Math.round(j / q * 100) / 100; birl = String(rows[0].unit).trim(); }
     else { vol = 1; narx = Math.round(j * 100) / 100; birl = 'компл'; }
-    [[m.u, birl], [m.q, vol], [m.p, narx]].forEach(function(pr){
-      var i = tr.querySelector(pr[0]); if (!i || i.disabled) return;
+    [[m.u, birl, 'unit'], [m.q, vol, 'vol'], [m.p, narx, 'price']].forEach(function(pr){
+      var i = tr.querySelector(pr[0]); if (!i || (i.disabled && !m.kuch)) return;
       if (String(i.value) === String(pr[1])) return;
-      i.value = pr[1]; i.dispatchEvent(new Event('input', { bubbles:true }));
+      i.value = pr[1];
+      if (i.disabled){ m.x[pr[2]] = pr[1]; taklifDirty = true; hisoblaKechik(50); }   // narx-faqat: miqdor/birlik 📋 dan
+      else i.dispatchEvent(new Event('input', { bubbles:true }));
     });
   }
   function tfOch(tr, m){
