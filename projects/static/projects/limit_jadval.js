@@ -141,7 +141,8 @@
           f = c.contains('farq');
           var rw = rowWeek(tr); hf = rw.q > 0.0001 || Math.abs(rw.s) > 0.0001;
         }
-        else if (c.contains('avans') || (c.contains('extra') && !tr._ybx)){ f = false; hf = true; }
+        else if (c.contains('avans')){ c.toggle('farq-yoq', true); return; }   // avans — farq rejimida kerak emas (foydalanuvchi)
+        else if (c.contains('extra') && !tr._ybx){ f = false; hf = true; }   // limitda yo'q, haftada so'ralgan
         else if (c.contains('extra') && tr._ybx){
           var x = tr._ybx;
           var yangi = !x.asl || x.ozg === 'yangi';
