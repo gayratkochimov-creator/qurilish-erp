@@ -47,7 +47,7 @@ def _money(value):
 def _firma_yoki_403(request, project):
     """Obyekt foydalanuvchining firmasiga tegishli bo'lmasa 403 (firma izolyatsiyasi)."""
     if not can_access_project(request.user, project):
-        raise PermissionDenied("Bu obyekt sizning firmangizga tegishli emas.")
+        raise PermissionDenied("Бу объект сизга бириктирилмаган ёки бошқа фирмага тегишли.")
     return project
 
 # eslatma: _qty pastda (bitta joyda) aniqlangan — oldin shu yerda dublikat bor edi
