@@ -135,9 +135,13 @@
         var c = tr.classList;
         if (c.contains('block') || c.contains('exhdr') || c.contains('pblock')){ yop(); blk.push(tr); return; }
         if (c.contains('subtotal') || c.contains('yb-addrow') || c.contains('lim-addrow')){ blk.push(tr); return; }
-        var f;
+        var f, hf = false;   // hf — tanlangan haftada so'ralgan: o'zgarmagan bo'lsa ham yashirilmaydi (2026-12-04)
         if (c.contains('split')) f = oldingi;
-        else if (c.contains('ish')) f = c.contains('farq');
+        else if (c.contains('ish')){
+          f = c.contains('farq');
+          var rw = rowWeek(tr); hf = rw.q > 0.0001 || Math.abs(rw.s) > 0.0001;
+        }
+        else if (c.contains('avans') || (c.contains('extra') && !tr._ybx)){ f = false; hf = true; }
         else if (c.contains('extra') && tr._ybx){
           var x = tr._ybx;
           var yangi = !x.asl || x.ozg === 'yangi';
@@ -146,11 +150,12 @@
           c.toggle('q-yangi', yangi); c.toggle('q-ozg', f && !yangi);
           var qb = tr.querySelector('.q-belgi');
           if (qb) qb.textContent = yangi ? 'янги' : (f ? 'ўзгарди' : '');
+          hf = (x.wq || 0) > 0;
         } else return;
-        if (!c.contains('split')){ if (f) kor++; else yash++; }
-        oldingi = f;
-        c.toggle('farq-yoq', !f);
-        if (f) bor = true;
+        if (!c.contains('split')){ if (f) kor++; else if (!hf) yash++; }
+        oldingi = f || hf;
+        c.toggle('farq-yoq', !(f || hf));
+        if (f || hf) bor = true;
       });
       yop();
     });
