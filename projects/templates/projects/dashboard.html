@@ -184,6 +184,13 @@
   /* «Tasdiqlar» tab — scoped */
   .tabbar .tbadge { background:var(--bad); color:#fff; font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 7px; margin-left:6px; }
   #pane-tasdiqlar .sec { margin-bottom:26px; }
+  #pane-tasdiqlar .tas-tur { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 16px; padding:4px; background:#eef1f6; border-radius:12px; width:fit-content; max-width:100%; }
+  #pane-tasdiqlar .tas-tur button { border:0; background:transparent; color:#334155; font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:9px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  #pane-tasdiqlar .tas-tur button:hover { color:var(--brand); }
+  #pane-tasdiqlar .tas-tur button.on { background:#fff; color:var(--brand); box-shadow:var(--shadow-sm); }
+  #pane-tasdiqlar .tas-tur button b { background:#e2e8f0; color:#1f2937; border-radius:999px; padding:1px 8px; font-size:11.5px; }
+  #pane-tasdiqlar .tas-tur button.on b { background:var(--bad); color:#fff; }
+  #pane-tasdiqlar .tas-tur button b:empty { display:none; }
   #pane-tasdiqlar .tas-boshqa-btn { display:flex; align-items:center; gap:8px; margin:6px 0 18px; padding:10px 16px; border:1px dashed #94a3b8;
     border-radius:12px; background:#f8fafc; color:#1f2937; font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit; }
   #pane-tasdiqlar .tas-boshqa-btn b { background:#e5e7eb; color:#1f2937; border-radius:999px; padding:1px 9px; font-size:12px; }
@@ -570,25 +577,31 @@
 
   {% if tas_show %}
   <div class="pane" id="pane-tasdiqlar" {% if active_tab != 'tasdiqlar' %}style="display:none"{% endif %}>
+    {# Umumiy limit / Haftalik limit / Grafik — alohida (2026-12-04, foydalanuvchi talabi) #}
+    <div class="tas-tur" id="tasTur" role="tablist" aria-label="So'rov turi">
+      <button type="button" role="tab" data-tur="lim">Umumiy limit <b></b></button>
+      <button type="button" role="tab" data-tur="wk">Haftalik limit <b></b></button>
+      <button type="button" role="tab" data-tur="graf">Grafik <b></b></button>
+    </div>
     {% if request.user.is_superuser %}
     {# ===== ADMIN NAVBATI (direktordan o'tganlar) ===== #}
     <div class="stage-head adm">Admin tasdig'ida <span class="sh-note">— direktordan o'tgan, yakuniy tasdiqlash</span></div>
-    <div class="sec">
+    <div class="sec" data-tur="lim">
       <h3>Limit o'zgartirish so'rovlari {% if tas_lim2 %}<span class="c">{{ tas_lim2|length }}</span>{% endif %}</h3>
       {% for r in tas_lim2 %}{% include "projects/_tas_lim_card.html" with r=r stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
     </div>
-    <div class="sec">
+    <div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar {% if tas_wk2 %}<span class="c">{{ tas_wk2|length }}</span>{% endif %}</h3>
       {% for w in tas_wk2 %}{% include "projects/_tas_wk_card.html" with w=w stage='adm' %}{% empty %}<div class="tempty">Admin tasdig'ini kutayotgan haftalik so'rov yo'q.</div>{% endfor %}
     </div>
     {% if graf_adm %}
-    <div class="sec">
+    <div class="sec" data-tur="graf">
       <h3>Grafik ishlar <span class="c">{{ graf_adm|length }}</span></h3>
       {% for g in graf_adm %}{% include "projects/_tas_graf_card.html" with g=g stage='adm' %}{% endfor %}
     </div>
     {% endif %}
     {% if kun_adm %}
-    <div class="sec">
+    <div class="sec" data-tur="graf">
       <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_adm|length }}</span></h3>
       {% for k in kun_adm %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
     </div>
@@ -606,11 +619,11 @@
     {% if tas_lim_s or tas_wk_s %}
     {# ===== SNABJENIYE NAVBATI (narxlash) ===== #}
     <div class="stage-head snab">Snabjeniye ko'rigida <span class="sh-note">— narxlarni ko'rib chiqib PTOga qaytariladi</span></div>
-    {% if tas_lim_s %}<div class="sec">
+    {% if tas_lim_s %}<div class="sec" data-tur="lim">
       <h3>Limit so'rovlari <span class="c">{{ tas_lim_s|length }}</span></h3>
       {% for r in tas_lim_s %}{% include "projects/_tas_lim_card.html" with r=r stage='snab' %}{% endfor %}
     </div>{% endif %}
-    {% if tas_wk_s %}<div class="sec">
+    {% if tas_wk_s %}<div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar <span class="c">{{ tas_wk_s|length }}</span></h3>
       {% for w in tas_wk_s %}{% include "projects/_tas_wk_card.html" with w=w stage='snab' %}{% endfor %}
     </div>{% endif %}
@@ -618,11 +631,11 @@
     {% if tas_lim_p2 or tas_wk_p2 %}
     {# ===== PTO XULOSASI NAVBATI ===== #}
     <div class="stage-head pto2">PTO xulosasida <span class="sh-note">— snabjeniyedan qaytgan, yakuniy xulosa berib direktorga yuboriladi</span></div>
-    {% if tas_lim_p2 %}<div class="sec">
+    {% if tas_lim_p2 %}<div class="sec" data-tur="lim">
       <h3>Limit so'rovlari <span class="c">{{ tas_lim_p2|length }}</span></h3>
       {% for r in tas_lim_p2 %}{% include "projects/_tas_lim_card.html" with r=r stage='pto2' %}{% endfor %}
     </div>{% endif %}
-    {% if tas_wk_p2 %}<div class="sec">
+    {% if tas_wk_p2 %}<div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar <span class="c">{{ tas_wk_p2|length }}</span></h3>
       {% for w in tas_wk_p2 %}{% include "projects/_tas_wk_card.html" with w=w stage='pto2' %}{% endfor %}
     </div>{% endif %}
@@ -631,7 +644,7 @@
     {% if kun_pto %}
     {# ===== PTO: grafik kunlik hisobotlari (prorab kiritgan) ===== #}
     <div class="stage-head pto2">PTO tekshiruvida <span class="sh-note">— prorab kiritgan kunlik bajarilgan ish; tekshirib direktorga o'tadi</span></div>
-    <div class="sec">
+    <div class="sec" data-tur="graf">
       <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_pto|length }}</span></h3>
       {% for k in kun_pto %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
     </div>
@@ -640,22 +653,22 @@
     {% if is_director %}
     {# ===== DIREKTOR NAVBATI ===== #}
     <div class="stage-head dir">Direktor tasdig'ida <span class="sh-note">— siz tasdiqlaganingizdan keyin adminga o'tadi</span></div>
-    <div class="sec">
+    <div class="sec" data-tur="lim">
       <h3>Limit o'zgartirish so'rovlari {% if tas_lim %}<span class="c">{{ tas_lim|length }}</span>{% endif %}</h3>
       {% for r in tas_lim %}{% include "projects/_tas_lim_card.html" with r=r stage='dir' %}{% empty %}<div class="tempty">Direktor tasdig'ini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
     </div>
-    <div class="sec">
+    <div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar {% if tas_wk %}<span class="c">{{ tas_wk|length }}</span>{% endif %}</h3>
       {% for w in tas_wk %}{% include "projects/_tas_wk_card.html" with w=w stage='dir' %}{% empty %}<div class="tempty">Direktor tasdig'ini kutayotgan haftalik so'rov yo'q.</div>{% endfor %}
     </div>
     {% if graf_dir %}
-    <div class="sec">
+    <div class="sec" data-tur="graf">
       <h3>Grafik ishlar <span class="c">{{ graf_dir|length }}</span></h3>
       {% for g in graf_dir %}{% include "projects/_tas_graf_card.html" with g=g stage='dir' %}{% endfor %}
     </div>
     {% endif %}
     {% if kun_dir %}
-    <div class="sec">
+    <div class="sec" data-tur="graf">
       <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_dir|length }}</span></h3>
       {% for k in kun_dir %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
     </div>
@@ -665,19 +678,19 @@
     {% if is_prov or tas_lim_pr or graf_prov or kun_prov %}
     {# ===== PROVERCHIK NAVBATI (direktordan o'tgan, admindan oldin) ===== #}
     <div class="stage-head dir">Proverchik tekshiruvida <span class="sh-note">— direktordan o'tgan; tekshirib adminga yuboriladi</span></div>
-    <div class="sec">
+    <div class="sec" data-tur="lim">
       <h3>Limit o'zgartirish so'rovlari {% if tas_lim_pr %}<span class="c">{{ tas_lim_pr|length }}</span>{% endif %}</h3>
       {% for r in tas_lim_pr %}{% include "projects/_tas_lim_card.html" with r=r stage='prov' %}{% empty %}<div class="tempty">Proverchik tekshiruvini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
     </div>
-    {% if tas_wk_pr %}<div class="sec">
+    {% if tas_wk_pr %}<div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar <span class="c">{{ tas_wk_pr|length }}</span></h3>
       {% for w in tas_wk_pr %}{% include "projects/_tas_wk_card.html" with w=w stage='prov' %}{% endfor %}
     </div>{% endif %}
-    {% if graf_prov %}<div class="sec">
+    {% if graf_prov %}<div class="sec" data-tur="graf">
       <h3>Grafik ishlar <span class="c">{{ graf_prov|length }}</span></h3>
       {% for g in graf_prov %}{% include "projects/_tas_graf_card.html" with g=g stage='prov' %}{% endfor %}
     </div>{% endif %}
-    {% if kun_prov %}<div class="sec">
+    {% if kun_prov %}<div class="sec" data-tur="graf">
       <h3>Grafik — kunlik bajarilgan <span class="c">{{ kun_prov|length }}</span></h3>
       {% for k in kun_prov %}{% include "projects/_tas_kun_card.html" with k=k %}{% endfor %}
     </div>{% endif %}
@@ -690,6 +703,53 @@
 </div>
 
 <script>
+  // Tasdiqlar: Umumiy limit / Haftalik limit / Grafik — faqat tanlangan tur bo'limlari ko'rinadi.
+  // Bosqich sarlavhasi (stage-head) ostida tanlangan turdan bo'lim bo'lmasa — sarlavha ham yashirinadi.
+  (function(){
+    var bar = document.getElementById('tasTur');
+    if (!bar) return;
+    var pane = document.getElementById('pane-tasdiqlar');
+    var tugmalar = bar.querySelectorAll('button[data-tur]');
+    var boshqa = document.getElementById('tasBoshqa');
+    function soni(t){            // faqat o'z navbatidagi kartalar (admin uchun «boshqa bosqichlar» hisobga kirmaydi)
+      var n = 0;
+      pane.querySelectorAll('.sec[data-tur="' + t + '"] .tcard').forEach(function(c){
+        if (!boshqa || !boshqa.contains(c)) n++;
+      });
+      return n;
+    }
+    var bor = {};
+    tugmalar.forEach(function(b){
+      var t = b.getAttribute('data-tur'), n = soni(t);
+      bor[t] = !!pane.querySelector('.sec[data-tur="' + t + '"]');
+      b.querySelector('b').textContent = n ? n : '';
+      if (!bor[t]) b.style.display = 'none';
+    });
+    function tanla(t){
+      tugmalar.forEach(function(b){
+        var on = b.getAttribute('data-tur') === t;
+        b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      pane.querySelectorAll('.sec[data-tur]').forEach(function(s){ s.style.display = s.getAttribute('data-tur') === t ? '' : 'none'; });
+      pane.querySelectorAll('.stage-head').forEach(function(h){
+        var el = h.nextElementSibling, kor = false;
+        while (el && !el.classList.contains('stage-head') && el.id !== 'tasBoshqaBtn' && el.id !== 'tasBoshqa') {
+          if (el.matches('.sec[data-tur="' + t + '"]')) { kor = true; break; }
+          el = el.nextElementSibling;
+        }
+        h.style.display = kor ? '' : 'none';
+      });
+      try { localStorage.setItem('tas_tur', t); } catch (e) {}
+    }
+    tugmalar.forEach(function(b){ b.addEventListener('click', function(){ tanla(b.getAttribute('data-tur')); }); });
+    var t0 = null;
+    try { t0 = localStorage.getItem('tas_tur'); } catch (e) {}
+    if (!t0 || !bor[t0]) {       // eslab qolingan tur yo'q bo'lsa — kutayotgani bor birinchi tur
+      t0 = ['lim', 'wk', 'graf'].filter(function(t){ return soni(t) > 0; })[0] || 'lim';
+    }
+    tanla(t0);
+  })();
+
   // Admin: boshqa bosqichdagi so'rovlarni ko'rsatish/yashirish (holat brauzerda eslab qolinadi)
   (function(){
     var b = document.getElementById('tasBoshqaBtn'), box = document.getElementById('tasBoshqa');
