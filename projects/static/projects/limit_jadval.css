@@ -316,7 +316,8 @@
   .lh-seg button { height:32px; padding:0 12px; border:none; background:#fff; color:#374151; font:inherit; font-size:12px; font-weight:500; cursor:pointer; }
   .lh-seg button + button { border-left:1px solid #D5D9E0; }
   .lh-seg button.on { background:#1E5BB8; color:#fff; font-weight:600; }
-  .lj-wrap.toliq-yashir tr.ish.toliq, .lj-wrap.toliq-yashir tr.split.toliq { display:none !important; }
+  /* tanlangan haftada so'ralgan qator (qoldig'i shu so'rov bilan 0 bo'lgan) yashirilmaydi — 2026-12-04 */
+  .lj-wrap.toliq-yashir tr.ish.toliq:not(.soralgan), .lj-wrap.toliq-yashir tr.split.toliq:not(.soralgan) { display:none !important; }
   .lj-wrap.toliq-faqat tr.ish:not(.toliq), .lj-wrap.toliq-faqat tr.split:not(.toliq),
   .lj-wrap.toliq-faqat tr.block.toliq-yoq, .lj-wrap.toliq-faqat tr.subtotal.toliq-yoq,
   .lj-wrap.toliq-faqat tr.pblock.toliq-yoq, .lj-wrap.toliq-faqat tr.psubtotal.toliq-yoq { display:none !important; }
