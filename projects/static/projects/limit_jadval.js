@@ -1896,20 +1896,23 @@
   // EXCEL KABI (2026-12-05, foydalanuvchi: «пастга босганда нархлар ўзгариб кетаяпти»): raqam/matn katagida
   // ↑/↓ (va Enter) qiymatni O'ZGARTIRMAYDI — yuqori/pastki qatordagi XUDDI SHU katakka o'tadi
   function ljQoshniKatak(inp, yon){
-    var td = inp.closest('td'), tr = inp.closest('tr'); if (!td || !tr) return null;
+    var td = inp.closest('td'), tr = inp.closest('tr'), tbl = document.getElementById('ljTbl');
+    if (!td || !tr || !tbl) return null;
     var cls = Array.prototype.filter.call(inp.classList, function(c){ return c !== 'wkin' && c !== 'kichik' && c !== 'tx'; })[0];
-    var r = yon > 0 ? tr.nextElementSibling : tr.previousElementSibling;
+    // butun jadval bo'ylab (ljBody, yangiBody — yangi bloklar, boshqaBody — limitda yo'q ishlar)
+    var qatorlar = tbl.tBodies.length ? [].concat.apply([], Array.prototype.map.call(tbl.tBodies, function(b){ return Array.prototype.slice.call(b.rows); })) : [];
+    var i0 = qatorlar.indexOf(tr), r = qatorlar[i0 + yon];
     while (r){
       if (r.offsetParent !== null){
         var cand = cls ? r.querySelector('input.' + cls) : null;
         if (!cand){ var c2 = r.cells[td.cellIndex]; cand = c2 ? c2.querySelector('input') : null; }
         if (cand && !cand.disabled && !cand.readOnly && cand.offsetParent !== null) return cand;
       }
-      r = yon > 0 ? r.nextElementSibling : r.previousElementSibling;
+      i0 += yon; r = qatorlar[i0 + yon];
     }
     return null;
   }
-  document.getElementById('ljBody').addEventListener('keydown', function(e){
+  document.getElementById('ljTbl').addEventListener('keydown', function(e){
     var t = e.target;
     if (t.tagName !== 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
     var ty = (t.type || 'text').toLowerCase();
@@ -1921,7 +1924,7 @@
     if (n){ n.focus(); try { n.select(); } catch(_){} }
   }, true);
   // Sichqoncha g'ildiragi raqam katagini o'zgartirmasin — sahifa aylanadi
-  document.getElementById('ljBody').addEventListener('wheel', function(e){
+  document.getElementById('ljTbl').addEventListener('wheel', function(e){
     var t = e.target;
     if (t.tagName === 'INPUT' && t.type === 'number' && document.activeElement === t) t.blur();
   }, { passive: true });
