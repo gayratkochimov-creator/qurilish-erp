@@ -1893,6 +1893,38 @@
   document.getElementById('ljBody').addEventListener('keydown', function(e){
     if (e.key === 'Enter' && (e.target.classList.contains('lim-n') || e.target.classList.contains('yb-n'))) e.preventDefault();
   });
+  // EXCEL KABI (2026-12-05, foydalanuvchi: «пастга босганда нархлар ўзгариб кетаяпти»): raqam/matn katagida
+  // ↑/↓ (va Enter) qiymatni O'ZGARTIRMAYDI — yuqori/pastki qatordagi XUDDI SHU katakka o'tadi
+  function ljQoshniKatak(inp, yon){
+    var td = inp.closest('td'), tr = inp.closest('tr'); if (!td || !tr) return null;
+    var cls = Array.prototype.filter.call(inp.classList, function(c){ return c !== 'wkin' && c !== 'kichik' && c !== 'tx'; })[0];
+    var r = yon > 0 ? tr.nextElementSibling : tr.previousElementSibling;
+    while (r){
+      if (r.offsetParent !== null){
+        var cand = cls ? r.querySelector('input.' + cls) : null;
+        if (!cand){ var c2 = r.cells[td.cellIndex]; cand = c2 ? c2.querySelector('input') : null; }
+        if (cand && !cand.disabled && !cand.readOnly && cand.offsetParent !== null) return cand;
+      }
+      r = yon > 0 ? r.nextElementSibling : r.previousElementSibling;
+    }
+    return null;
+  }
+  document.getElementById('ljBody').addEventListener('keydown', function(e){
+    var t = e.target;
+    if (t.tagName !== 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
+    var ty = (t.type || 'text').toLowerCase();
+    if (ty !== 'number' && ty !== 'text') return;
+    var yon = e.key === 'ArrowDown' || (e.key === 'Enter' && !e.shiftKey) ? 1 : (e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey) ? -1 : 0);
+    if (!yon) return;
+    if (ty === 'number' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') e.preventDefault();   // ±1 qadam yo'q
+    var n = ljQoshniKatak(t, yon);
+    if (n){ n.focus(); try { n.select(); } catch(_){} }
+  }, true);
+  // Sichqoncha g'ildiragi raqam katagini o'zgartirmasin — sahifa aylanadi
+  document.getElementById('ljBody').addEventListener('wheel', function(e){
+    var t = e.target;
+    if (t.tagName === 'INPUT' && t.type === 'number' && document.activeElement === t) t.blur();
+  }, { passive: true });
   document.getElementById('ljBody').addEventListener('input', function(e){
     var c = e.target.classList;
     if (c.contains('lim-n') || c.contains('yb-n')){ if (e.target.value.indexOf('\n') >= 0) e.target.value = e.target.value.replace(/\n/g, ' '); izohKengay(e.target); }
