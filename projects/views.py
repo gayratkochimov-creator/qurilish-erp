@@ -1938,11 +1938,11 @@ def _limit_request_action_asl(request, pk):
                 S.PROV: (lambda u: is_asosiy_prov(u) or is_admin(u), {S.DIR}),
                 S.ADM: (lambda u: is_admin(u), {S.DIR, S.PTO2, S.PROV}),
             }
-            NOMI = {S.SNAB: "Snabjeniyega", S.PTO2: "PTOga", S.DIR: "Direktorga", S.PROV: "Proverchikga"}
+            NOMI = {S.SNAB: "Snabjeniyega", S.PTO2: "PTOga", S.DIR: "Direktorga", S.PROV: "Proverchikga", S.ADM: "Adminga"}
             if is_admin(request.user) and req.status in LIM_JARAYON:
                 # ADMIN — istalgan bosqichdan snab / PTO / direktor / proverchikning
                 # istalganiga (xato qilganiga) qaytaradi
-                mumkin = {S.SNAB, S.PTO2, S.DIR, S.PROV}
+                mumkin = {S.SNAB, S.PTO2, S.DIR, S.PROV, S.ADM}
                 mumkin.discard(req.status)
                 ruxsat_bor, targetlar = True, mumkin
             elif req.status in RUXSAT:
@@ -1959,10 +1959,14 @@ def _limit_request_action_asl(request, pk):
                 # Sabab IXTIYORIY (2026-11-27, foydalanuvchi talabi). Qaytarish faqat BOSQICHNI
                 # o'zgartiradi — taklif qatorlari (proposed_items) o'chirilmaydi.
                 sabab = sabab or "сабаб кўрсатилмаган"
-                req.qaytargan_bosqich = req.status       # tuzatilgach shu bosqichga qayta yuboriladi
+                oldinga_ = LIM_JARAYON.index(target) > LIM_JARAYON.index(req.status)   # admin OLDINGA o'tkazdi
+                req.qaytargan_bosqich = "" if oldinga_ else req.status   # tuzatilgach shu bosqichga qayta yuboriladi
                 req.status = target
-                req.decision_note = (f"↩ ORQAGA QAYTARILDI ({request.user.username}): "
-                                     f"{sabab}")[:500]
+                if oldinga_:
+                    req.decision_note = ("" if sabab == "сабаб кўрсатилмаган"
+                                         else f"⇄ ADMIN O'TKAZDI ({request.user.username}): {sabab}"[:500])
+                else:
+                    req.decision_note = (f"↩ ORQAGA QAYTARILDI ({request.user.username}): {sabab}")[:500]
                 req.edited_by = request.user
                 req.edited_at = timezone.now()
                 req.save(update_fields=["status", "qaytargan_bosqich", "decision_note", "edited_by", "edited_at"])
@@ -5560,6 +5564,14 @@ def _lj_qoralama_amal(request, lim, amal):
         return qayt
     if amal == "send":
         _st = _limit_boshlangich(p)
+        # ADMIN zanjirni istalgan bosqichga yuboradi (2026-12-05, foydalanuvchi: «админ занжирни хоҳлаган
+        # узерга ўтказиш имконияти бўлиши керак»)
+        _tanl = request.POST.get("bosqich") or ""
+        if _tanl and is_admin(request.user):
+            if _tanl not in LIM_JARAYON:
+                messages.error(request, "Bosqich noto'g'ri.")
+                return qayt
+            _st = _tanl
         with transaction.atomic():
             q.status = _st
             q.requested_by = request.user
@@ -6414,7 +6426,7 @@ def limit_jadval(request, pk):
         if _amal and is_admin(_u):
             # Admin — snab / PTO / direktor / proverchikning istalganiga qaytaradi (joriy bosqichdan tashqari)
             _amal["orqaga"] = [("draft", "ПТОга (1-босқич — қоралама)")] + [
-                (k, n) for k, n in (("pto2", "ПТО хулосасига"), ("snab", "Снабжениега"), ("dir", "Директорга"), ("prov", "Проверчикга"))
+                (k, n) for k, n in (("snab", "Снабжениега"), ("pto2", "ПТО хулосасига"), ("dir", "Директорга"), ("prov", "Проверчикга"), ("adm", "Админга"))
                 if k != _st and (k != "prov" or prov_bor)]
         if _amal:
             _amal["id"] = r0.id
