@@ -5047,12 +5047,15 @@ def _lj_narx_faqat(user, req):
     from .roles import is_snab
     if req.status == "snab" and is_snab(user):
         return False
+    # Proverchik o'z bosqichida — TO'LIQ tahrir (foydalanuvchi qarori, 2026-12-05). Direktor — faqat narx.
+    if _lj_hajm_ham(user, req):
+        return False
     return True
 
 
 def _lj_hajm_ham(user, req):
-    """Proverchik o'z bosqichida (status=prov) taklifning NARXI bilan birga HAJMINI (miqdorini) ham
-    o'zgartiradi (foydalanuvchi qarori, 2026-12-05). Nom/qator qo'shish-o'chirish — yo'q."""
+    """Proverchik o'z bosqichida (status=prov) — TO'LIQ tahrir (2026-12-05: avval narx+hajm edi;
+    endi nom, tur, qator qo'shish/o'chirish ham — _lj_narx_faqat False qaytaradi)."""
     from .roles import is_prov
     return bool(req is not None and req.status == "prov" and is_prov(user)
                 and not is_admin(user) and not is_pto(user))
