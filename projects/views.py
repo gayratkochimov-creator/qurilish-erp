@@ -5022,6 +5022,9 @@ def _lj_narx_faqat(user, req):
         return False
     if is_admin(user) or is_pto(user):
         return False
+    # Admin «🔓 Таҳрирга рухсат» bergan — zanjirdagi bosqich egasi TO'LIQ tahrirlaydi (2026-12-05)
+    if req.status in LIM_JARAYON and req.limit_id and req.limit.tahrir_ruxsat:
+        return False
     # Snabjeniye o'z bosqichida — TO'LIQ tahrir: nom, narx, miqdor, tur, qator qo'shish/o'chirish
     # (foydalanuvchi qarori, 2026-11-27). Direktor/proverchik — hamon faqat narx.
     from .roles import is_snab

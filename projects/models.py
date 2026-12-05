@@ -386,9 +386,9 @@ class LimitChangeRequest(models.Model):
     @staticmethod
     def _ruxsat_yop(lim):
         """Admin zanjirdagi taklifga bergan «🔓 Таҳрирга рухсат» — bir martalik: so'rov yakunlangach yopiladi."""
-        if lim is not None and lim.tahrir_ruxsat:
+        if lim is not None:      # bazada — xotiradagi nusxa eskirgan bo'lishi mumkin
+            type(lim).objects.filter(pk=lim.pk, tahrir_ruxsat=True).update(tahrir_ruxsat=False)
             lim.tahrir_ruxsat = False
-            lim.save(update_fields=["tahrir_ruxsat"])
 
     def reject(self, admin_user, izoh=""):
         from django.utils import timezone

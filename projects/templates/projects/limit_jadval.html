@@ -96,15 +96,15 @@
           {% endif %}
         </div>
         {% endif %}
-        {% if is_adm and amaldagi_bor and not lim_holat.mode == 'ok' or is_adm and amaldagi_bor and taklif_view %}
+        {% if is_adm and lim_pending or is_adm and qoralama or is_adm and amaldagi_bor %}{% if not lim_holat.mode == 'ok' or taklif_view %}
         {# Admin: tasdiqlanmagan (zanjirdagi / qoralama) taklifda ham qulfni ochib bera oladi (2026-12-05) #}
         <div class="lh-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          {% if lim_ruxsat %}<span>🔓 Рухсат очиқ — тасдиқланган (эски) қаторларни ҳам босқич эгаси таҳрирлайди; сўров тасдиқланса ёки рад этилса рухсат ўзи ёпилади.</span>
-          {% else %}<span>🔒 Тасдиқланган (эски) қаторлар қулф — босқич эгаси фақат янги қаторларни таҳрирлайди.</span>{% endif %}
+          {% if lim_ruxsat %}<span>🔓 Рухсат очиқ — занжирдаги босқич эгаси таклифни тўлиқ таҳрирлайди (эски қаторлар, ном, миқдор, нарх); сўров тасдиқланса ёки рад этилса рухсат ўзи ёпилади.</span>
+          {% else %}<span>🔒 Таклиф қулф — {% if amaldagi_bor %}тасдиқланган (эски) қаторлар ўзгармайди, {% endif %}директор ва проверчик фақат нархни ўзгартиради. Тўлиқ таҳрир учун рухсат беринг.</span>{% endif %}
           <form method="post" action="{% url 'limit_tahrir_ruxsat' p.pk %}?limit={{ lim.raqam }}{% if taklif_view %}&korinish=taklif{% endif %}" style="margin:0; margin-left:auto;">{% csrf_token %}<button type="submit" class="lh-btn xs" id="btnLimRuxsat" style="{% if lim_ruxsat %}color:#92400E; border-color:#F3D9A4;{% else %}color:#1E5BB8; border-color:#BFDBFE;{% endif %}">{% if lim_ruxsat %}🔒 Рухсатни ёпиш{% else %}🔓 Таҳрирга рухсат бериш{% endif %}</button></form>
         </div>
-        {% endif %}
+        {% endif %}{% endif %}
         {% if eski_sum and not taklif_view %}
         <div class="lh-row warn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
