@@ -4929,7 +4929,7 @@ def blok_tartibla(guruhlar):
     return out
 
 
-def _lj_guruhlar(items, fakt):
+def _lj_guruhlar(items, fakt, fakt_tas=None):
     """Limit qatorlari (LimitItem YOKI zanjirdagi LimitChangeItem) bo'lim guruhlari bilan.
     Bir xil nom+bo'lim BIR NECHTA qatorda bo'lsa, fakt TAQSIMLANADI:
     har qator o'z limitigacha to'ladi, ortig'i keyingisiga; eng oxirgisiga
@@ -4940,6 +4940,10 @@ def _lj_guruhlar(items, fakt):
         k0 = _lj_key(li.name, li.bolim, li.kind)
         dublikat_soni[k0] = dublikat_soni.get(k0, 0) + 1
     fakt_kalgan = {k0: {"qty": v["qty"], "sum": v["sum"]} for k0, v in fakt.items()}
+    # Бажарилган УСТУНИ = фақат АДМИН ТАСДИҚЛАГАН ҳафталиклар (2026-12-05); занжирдаги ҳафталар
+    # «жараёнда» — Қолганни камайтиради (лимит назорати ўзгармайди), лекин бажарилган эмас
+    tas_kalgan = ({k0: {"qty": v["qty"], "sum": v["sum"]} for k0, v in fakt_tas.items()}
+                  if fakt_tas is not None else None)
     korilgan_dubl = {}
     _g = {}
     for li in items:
@@ -4965,6 +4969,18 @@ def _lj_guruhlar(items, fakt):
                     if rem["qty"] else Decimal("0")
             rem["qty"] -= f_qty
             rem["sum"] -= f_sum
+        t_qty, t_sum = f_qty, f_sum
+        if tas_kalgan is not None:
+            t_qty = t_sum = Decimal("0")
+            rt = tas_kalgan.get(k)
+            if rt is not None and (rt["qty"] > 0 or rt["sum"] > 0):
+                if oxirgi_dubl:
+                    t_qty, t_sum = rt["qty"], rt["sum"]
+                else:
+                    t_qty = min(li.quantity, rt["qty"])
+                    t_sum = (rt["sum"] * t_qty / rt["qty"]).quantize(Decimal("0.01"))                         if rt["qty"] else Decimal("0")
+                rt["qty"] -= t_qty
+                rt["sum"] -= t_sum
         bq = getattr(li, "boshlangich_qty", None) or Decimal("0")
         bs = getattr(li, "boshlangich_sum", None) or Decimal("0")
         _ca = getattr(li, "created_at", None)
@@ -4981,6 +4997,7 @@ def _lj_guruhlar(items, fakt):
             "tf": getattr(li, "tafsilot", None) or [],
             "tf_json": json.dumps(getattr(li, "tafsilot", None) or [], ensure_ascii=False),
             "fakt_qty": float(f_qty + bq), "fakt_sum": float(f_sum + bs),
+            "tas_qty": float(t_qty + bq), "tas_sum": float(t_sum + bs),
         })
     guruhlar = blok_tartibla([g for kk, g in _g.items() if kk] + [g for kk, g in _g.items() if not kk])
     nr = 0
@@ -6140,6 +6157,7 @@ def limit_jadval(request, pk):
     # Fakt nom+bo'lim kesimida: yozilgan haftalik = olingan (rad etilgandan tashqari
     # hammasi); hozirgi QORALAMA hafta jadvalda jonli qo'shiladi (serverda emas)
     fakt = {}
+    fakt_tas = {}         # фақат admin тасдиқлаган ҳафталар — «Бажарилган» устуни
     for w in haftalar:
         if w.status == "rejected" or (draft is not None and w.id == draft.id) or w.tahrir_ruxsat:
             continue
@@ -6147,9 +6165,10 @@ def limit_jadval(request, pk):
             if it.kind == "avans":
                 continue          # avans — bajarilgan emas, alohida (av_fakt)
             k = _lj_key(it.name, it.bolim, it.kind)
-            d = fakt.setdefault(k, {"qty": Decimal("0"), "sum": Decimal("0")})
-            d["qty"] += it.quantity
-            d["sum"] += it.total
+            for m_ in ((fakt, fakt_tas) if w.status == "approved" else (fakt,)):
+                d = m_.setdefault(k, {"qty": Decimal("0"), "sum": Decimal("0")})
+                d["qty"] += it.quantity
+                d["sum"] += it.total
     _av = _avans_yigindi(haftalar, lambda w: (w.status == "rejected" or (draft is not None and w.id == draft.id)
                                              or w.tahrir_ruxsat))
     av_fakt = {"blok": {b: float(v) for b, v in _av["blok"].items()},
@@ -6160,7 +6179,7 @@ def limit_jadval(request, pk):
     taklif_json, taklif_ochirilgan = None, []
     taklif_keys = set()
     if taklif_view:
-        guruhlar = _lj_guruhlar(taklif_obj.proposed_items.all().order_by("id"), fakt)
+        guruhlar = _lj_guruhlar(taklif_obj.proposed_items.all().order_by("id"), fakt, fakt_tas)
         if amaldagi_bor:
             # Amaldagi limitdan farqi: yangi / o'zgargan / o'chirilayotgan qatorlar.
             # Tasdiq (limit_qatorlarini_qolla) qatorni ASL_ID bo'yicha bog'laydi — farq ham shunday
@@ -6194,7 +6213,7 @@ def limit_jadval(request, pk):
             taklif_keys = {r["key"] for g in guruhlar for r in g["rows"]}
             guruhlar = []
     else:
-        guruhlar = _lj_guruhlar(lim.items.all().order_by("id"), fakt)
+        guruhlar = _lj_guruhlar(lim.items.all().order_by("id"), fakt, fakt_tas)
 
     limit_keys = {r["key"] for g in guruhlar for r in g["rows"]} | taklif_keys
 
@@ -6687,7 +6706,9 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
     # --- Excel ---
     # Бажарилган = бошланғич (қўлда) + РАД ЭТИЛМАГАН ҳафталар устунлари — ФОРМУЛА (2026-10-26):
     # Excelда ҳафталик объём/нарх ўзгартирилса Бажарилган, Қолган, Блок якуни, ЖАМИ ўзи янгиланади
-    hisob_haftalar = [i for i, w in enumerate(haftalar) if w.status != "rejected"]
+    # Бажарилган = фақат ТАСДИҚЛАНГАН ҳафталар (2026-12-05); занжирдаги/қоралама ҳафталар Қолганни камайтиради
+    hisob_haftalar = [i for i, w in enumerate(haftalar) if w.status == "approved"]
+    jarayon_haftalar = [i for i, w in enumerate(haftalar) if w.status not in ("rejected", "approved")]
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Лимит"
@@ -6838,8 +6859,10 @@ def lim_excel_fayl(p, lim, hid="", haftasiz=False, taklif=False):
             _s = "".join(f"+{_L(wc(i, 3))}{r}" for i in hisob_haftalar)
             ws.cell(r, 9).value = f"={_bq:g}{_q}" if _q else _bq
             ws.cell(r, 10).value = f"={_bs:.2f}{_s}" if _s else _bs
-            ws.cell(r, 11).value = f"=F{r}-I{r}"
-            ws.cell(r, 12).value = f"=H{r}-J{r}"
+            _jq = "".join(f"-{_L(wc(i, 1))}{r}" for i in jarayon_haftalar)
+            _js = "".join(f"-{_L(wc(i, 3))}{r}" for i in jarayon_haftalar)
+            ws.cell(r, 11).value = f"=F{r}-I{r}{_jq}"
+            ws.cell(r, 12).value = f"=H{r}-J{r}{_js}"
             qv = {6: it["qty"], 9: it["f_qty"], 11: it["qty"] - it["f_qty"]}   # miqdor formati uchun
             sorildi = False
             for wi_ in range(len(haftalar)):

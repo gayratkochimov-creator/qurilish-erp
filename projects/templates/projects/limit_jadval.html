@@ -237,7 +237,7 @@
     <th class="g-main" rowspan="2" style="width:300px; min-width:300px;">Иш тури</th>
     <th class="g-main iz-th" id="thIzoh" rowspan="2" style="width:46px; min-width:46px; font-size:11px;" title="Изоҳ — ✎ тугмаси орқасида (чоп ва Excelда тўлиқ матн)">Изоҳ</th>
     <th class="g-main" colspan="4">Умумий</th>
-    <th class="g-done" colspan="2" title="Лимитгача бажарилган (қўлда) + ёзилган ҳафталиклар (автоматик, жорий ҳафта ҳам жонли қўшилади)">Бажарилган</th>
+    <th class="g-done" colspan="2" title="Лимитгача бажарилган (қўлда) + АДМИН ТАСДИҚЛАГАН ҳафталиклар. Тасдиқланмагани (занжирда) остида «⏳ +…» — Қолгандан айирилган">Бажарилган</th>
     <th class="g-left" colspan="2">Қолган</th>
     <th class="g-mat" colspan="4" id="wkHead">Ҳафталик материал</th>
     <th class="g-mat" rowspan="2" style="width:44px;">Амал</th>
@@ -262,7 +262,7 @@
     <tr class="ish{% if r.ozg %} farq{% endif %}{% if r.ozg == 'yangi' %} q-yangi{% elif r.ozg == 'ozgardi' %} q-ozg{% endif %}" data-id="{{ r.id|default:"" }}" data-key="{{ r.key }}" data-name="{{ r.name }}" data-bolim="{{ r.bolim }}"
         data-unit="{{ r.unit }}" data-kind="{{ r.kind }}" data-n="{{ forloop.counter }}"
         data-vol="{{ r.vol|unlocalize }}" data-price="{{ r.price|unlocalize }}"
-        data-fqty="{{ r.fakt_qty|unlocalize }}" data-fsum="{{ r.fakt_sum|unlocalize }}"
+        data-fqty="{{ r.fakt_qty|unlocalize }}" data-fsum="{{ r.fakt_sum|unlocalize }}" data-tq="{{ r.tas_qty|unlocalize }}" data-ts="{{ r.tas_sum|unlocalize }}"
         data-bq="{{ r.bq|unlocalize }}" data-bs="{{ r.bs|unlocalize }}" data-wq="{{ r.wq|unlocalize }}" data-ws="{{ r.ws|unlocalize }}"
         data-izoh="{{ r.izoh }}" data-sana="{{ r.sana }}" data-ruxsat="{% if r.ruxsat %}1{% endif %}"{% if r.tf %} data-tf="{{ r.tf_json }}"{% endif %}>
       <td class="ctr rn">{{ forloop.counter }}</td>

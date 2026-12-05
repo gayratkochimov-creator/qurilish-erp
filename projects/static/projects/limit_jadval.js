@@ -539,8 +539,7 @@
       } else {
         tr.querySelector('.c-vol').textContent = fmt(vol);
         tr.querySelector('.c-price').textContent = fmt(price);
-        tr.querySelector('.c-fqty').textContent = fmt(fq);
-        tr.querySelector('.c-fsum').textContent = fmt(fs);
+        bajCell(tr, fq, fs);
       }
       tr.querySelector('.c-total').textContent = fmt(vol*price);
       tr.querySelector('.c-lqty').textContent = fmt(vol-fq);
@@ -1305,7 +1304,19 @@
   var hisoblaT = null;
   function hisoblaKechik(ms){ clearTimeout(hisoblaT); hisoblaT = setTimeout(function(){ hisoblaT = null; hisobla(); }, ms || 120); }
   function matnMaydonmi(k){ return k === 'name' || k === 'izoh' || k === 'unit' || k === 'wi' || k === 'masul' || k === 'bolim'; }
-  function setT(el, v){ if (el && el.textContent !== v) el.textContent = v; }   // DOM o'zgarmasa yozmaydi (observer yuki kam)
+  function setT(el, v){ if (el && el.textContent !== v) el.textContent = v; }
+  // «Бажарилган» = фақат АДМИН ТАСДИҚЛАГАН ҳафталар (data-tq/ts); занжирдаги ҳафталар (ва жорий
+  // қоралама) — остида «⏳ жараёнда», Қолганни камайтиради, лекин бажарилганга кирмайди (2026-12-05)
+  function bajCell(tr, fqJ, fsJ){
+    var tq = tr.dataset.tq != null ? pf(tr.dataset.tq) : fqJ, ts = tr.dataset.ts != null ? pf(tr.dataset.ts) : fsJ;
+    var jq = fqJ - tq, js = fsJ - ts;
+    [['.c-fqty', tq, jq], ['.c-fsum', ts, js]].forEach(function(a){
+      var el = tr.querySelector(a[0]); if (!el) return;
+      var h = esc(fmt(a[1])) + (Math.abs(a[2]) > 0.0005 ? '<div class="baj-jar" title="Тасдиқланмаган (занжирдаги ёки жорий) ҳафталиклар — Қолгандан айирилган, лекин бажарилган эмас">⏳ +' + esc(fmt(a[2])) + '</div>' : '');
+      if (el.innerHTML !== h) el.innerHTML = h;
+    });
+    return fsJ - ts;
+  }   // DOM o'zgarmasa yozmaydi (observer yuki kam)
   // ИЗОҲ УСТУНИ ✎ ТУГМАСИ ОРҚАСИДА (2026-11-30, фойдаланувчи): ҳафталик изоҳ каби — жадвал ихчам,
   // «Иш тури» кенг. Ёзиладиган майдон ✎ босилганда катак устида очилади; матн — ✎ босилганда кўринади.
   // Чоп ва Excelда изоҳлар ТЎЛИҚ матн бўлиб чиқади. Ҳамма қатор турлари (оддий, таклиф, лимитда йўқ,
@@ -1563,20 +1574,20 @@
     var warns = [];
     var edit = tahrirmi();
     var gT=0,gF=0,gL=0,gW=0;
-    var sT=0,sF=0,sL=0,sW=0,nrk=0;
+    var sT=0,sF=0,sL=0,sW=0,nrk=0, sJ=0,pJ=0,gJ=0;   // *J — tasdiqlanmagan (жараёнда) summa
     var body = document.getElementById('ljBody');
     var toliqN = 0, lastToliq = false;
     var sorN = 0, lastSor = false;   // «Фақат сўралганлар»: шу ҳафтада миқдори бор қаторлар
     var curBolim = '', sAv = 0;    // жорий блок ва унинг шу ҳафтадаги аванслари
     var pT=0,pF=0,pL=0,pW=0;       // асосий блок (блокчалар йиғиндиси)
     Array.prototype.forEach.call(body.rows, function(tr){
-      if (tr.classList.contains('pblock')){ pT=0;pF=0;pL=0;pW=0; return; }
+      if (tr.classList.contains('pblock')){ pT=0;pF=0;pL=0;pW=0;pJ=0; return; }
       if (tr.classList.contains('psubtotal')){
-        setT(tr.querySelector('.p-total'), fmt(pT)); setT(tr.querySelector('.p-fsum'), fmt(pF));
+        setT(tr.querySelector('.p-total'), fmt(pT)); setT(tr.querySelector('.p-fsum'), fmt(pF - pJ));
         setT(tr.querySelector('.p-lsum'), fmt(pL)); setT(tr.querySelector('.p-wsum'), fmt(pW));
         return;
       }
-      if (tr.classList.contains('block')){ sT=0;sF=0;sL=0;sW=0; nrk=0; lastToliq = false; curBolim = tr.dataset.bolim||''; sAv = 0; return; }
+      if (tr.classList.contains('block')){ sT=0;sF=0;sL=0;sW=0;sJ=0; nrk=0; lastToliq = false; curBolim = tr.dataset.bolim||''; sAv = 0; return; }
       if (tr.classList.contains('avans')){
         var a = tr._av || {}; var as = a.sum||0;
         sW += as; gW += as; sAv += as;
@@ -1613,10 +1624,10 @@
         var fqJ = fq + (edit ? w.q : 0), fsJ = fs + (edit ? w.s : 0);
         // Умумий таҳрирланса — Сумма ва Қолган жонли янгиланади
         setT(tr.querySelector('.c-total'), fmt(vol*price));
-        if (!LIM_EDIT){ setT(tr.querySelector('.c-fqty'), fmt(fqJ)); setT(tr.querySelector('.c-fsum'), fmt(fsJ)); }
+        var jsR = LIM_EDIT ? 0 : bajCell(tr, fqJ, fsJ);
         setT(tr.querySelector('.c-lqty'), fmt(vol-fqJ));
         setT(tr.querySelector('.c-lsum'), fmt(vol*price-fsJ));
-        if (qatorTuri(tr) !== 'avans'){ sT+=vol*price; sF+=fsJ; sL+=vol*price-fsJ; gT+=vol*price; gF+=fsJ; gL+=vol*price-fsJ; }
+        if (qatorTuri(tr) !== 'avans'){ sT+=vol*price; sF+=fsJ; sL+=vol*price-fsJ; gT+=vol*price; gF+=fsJ; gL+=vol*price-fsJ; sJ+=jsR; gJ+=jsR; }
         sW+=w.s; gW+=w.s;
         tr.classList.remove('row-err'); tr.classList.remove('row-warn');
         nrk++; var rn = tr.querySelector('.rn'); setT(rn, nrk);
@@ -1683,9 +1694,9 @@
         return;
       }
       if (tr.classList.contains('subtotal')){
-        pT += sT; pF += sF; pL += sL; pW += sW;
+        pT += sT; pF += sF; pL += sL; pW += sW; pJ += sJ;
         setT(tr.querySelector('.s-total'), fmt(sT));
-        setT(tr.querySelector('.s-fsum'), fmt(sF));
+        setT(tr.querySelector('.s-fsum'), fmt(sF - sJ));
         setT(tr.querySelector('.s-lsum'), fmt(sL));
         setT(tr.querySelector('.s-wsum'), fmt(sW));
         // БЛОК АВАНС НАЗОРАТИ: бажарилган (+ шу ҳафта сўралган) + аванс ≤ блок лимити
@@ -1811,7 +1822,7 @@
     })();
     farqBelgila();
     setT(document.getElementById('gTotal'), fmt(gT));
-    setT(document.getElementById('gFsum'), fmt(gF));
+    setT(document.getElementById('gFsum'), fmt(gF - gJ));
     setT(document.getElementById('gLsum'), fmt(gL));
     setT(document.getElementById('gWsum'), fmt(gW));
     var panel = document.getElementById('ljErr'), list = document.getElementById('ljErrList'), ok = document.getElementById('ljOk');

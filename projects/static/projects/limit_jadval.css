@@ -406,3 +406,5 @@
 @media print{.tf-btn{display:none}}
 .tf-avto{margin-right:auto;align-self:center;font-size:12px;color:#475569}
 input.tf-hisob{background:#eff6ff !important;color:#1e3a8a;cursor:not-allowed}
+  .baj-jar { font-size:10.5px; font-weight:500; color:#b45309; line-height:13px; white-space:nowrap; }
+  @media print { .baj-jar { display:none; } }
