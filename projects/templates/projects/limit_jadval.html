@@ -96,8 +96,7 @@
           {% endif %}
         </div>
         {% endif %}
-        {# Tasdiqlangan qatorlari bor limitda — qator yonidagi 🔒 yetarli (2026-12-05, «тепа шарт эмас»);
-           tepada faqat BIRINCHI (hali tasdiqlanmagan) limit zanjirida — u yerda qator qulfchasi yo'q #}
+        {# Tasdiqlangan qatorlari bor limitda qator yonidagi qulf yetarli; tepada faqat BIRINCHI limit zanjirida (2026-12-05) #}
         {% if is_adm and lim_pending and not amaldagi_bor or is_adm and qoralama and not amaldagi_bor %}{% if not lim_holat.mode == 'ok' or taklif_view %}
         {# Admin: tasdiqlanmagan (zanjirdagi / qoralama) taklifda ham qulfni ochib bera oladi (2026-12-05) #}
         <div class="lh-note">
@@ -147,6 +146,7 @@
           {% endif %}
           {% if lim_holat.amal %}
             <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="{{ lim_holat.amal.oldinga.0 }}"><button type="submit" class="lj-ok">{{ lim_holat.amal.oldinga.1 }}</button></form>
+            {% if lim_holat.amal.qaytgan %}<form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}" onsubmit="return confirm('Сўров оралиқ босқичларсиз тўғридан {{ lim_holat.amal.qaytgan.1 }}га қайта юборилсинми?');">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="qaytgan_joyga"><button type="submit" class="lj-pri" title="Сўровни қайтарган босқичга (оралиқ босқичларсиз) қайта юбориш">↪ Қайтарган босқичга — {{ lim_holat.amal.qaytgan.1 }}</button></form>{% endif %}
             {% if lim_holat.amal.orqaga %}
             <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="orqaga">
               <select name="target">{% for tg in lim_holat.amal.orqaga %}<option value="{{ tg.0 }}">{{ tg.1 }}</option>{% endfor %}</select>

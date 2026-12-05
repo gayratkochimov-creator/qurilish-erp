@@ -1813,6 +1813,28 @@ def _limit_bosqich_egasi(req, status):
     return None
 
 
+LIM_BOSQICH_NOMI = {"snab": "Снабжения", "pto2": "ПТО хулосаси", "dir": "Директор", "prov": "Проверчик", "adm": "Админ"}
+
+
+def _lim_qaytgan_joy(req):
+    """Orqaga qaytarilgan so'rov qaysi bosqichga qayta yuboriladi (joriy bosqichdan KEYINGI bo'lsa)."""
+    q = req.qaytargan_bosqich or ""
+    if q in LIM_JARAYON and req.status in LIM_JARAYON and LIM_JARAYON.index(q) > LIM_JARAYON.index(req.status) + 1:
+        return q
+    return None
+
+
+def _lim_bosqich_egasimi(u, req):
+    """Joriy bosqich egasi (oldinga yuborish huquqi bilan bir xil)."""
+    from .roles import is_snab, is_asosiy_prov, is_asosiy_admin
+    st = req.status
+    return bool(is_admin(u)
+                or (st == "snab" and is_snab(u))
+                or (st == "pto2" and is_pto(u))
+                or (st == "dir" and ((is_director(u) and not u.is_superuser) or is_asosiy_admin(u)))
+                or (st == "prov" and is_asosiy_prov(u)))
+
+
 @login_required
 def _limit_request_action_asl(request, pk):
     """Limit o'zgartirish so'rovini tasdiqlash / rad etish (admin)."""
@@ -1937,12 +1959,13 @@ def _limit_request_action_asl(request, pk):
                 # Sabab IXTIYORIY (2026-11-27, foydalanuvchi talabi). Qaytarish faqat BOSQICHNI
                 # o'zgartiradi — taklif qatorlari (proposed_items) o'chirilmaydi.
                 sabab = sabab or "сабаб кўрсатилмаган"
+                req.qaytargan_bosqich = req.status       # tuzatilgach shu bosqichga qayta yuboriladi
                 req.status = target
                 req.decision_note = (f"↩ ORQAGA QAYTARILDI ({request.user.username}): "
                                      f"{sabab}")[:500]
                 req.edited_by = request.user
                 req.edited_at = timezone.now()
-                req.save(update_fields=["status", "decision_note", "edited_by", "edited_at"])
+                req.save(update_fields=["status", "qaytargan_bosqich", "decision_note", "edited_by", "edited_at"])
                 # Qaytarilgan bosqich EGASIGA xabar (tizim banneri + Telegram)
                 oluvchi = _limit_bosqich_egasi(req, target)
                 tg = False
@@ -1958,6 +1981,29 @@ def _limit_request_action_asl(request, pk):
                                        + (f" {oluvchi.username}ga xabar yuborildi"
                                           + (" (Telegram yuborildi)." if tg else " (Telegram bog'lanmagan).")
                                           if oluvchi is not None else ""))
+            return redirect(reverse("dashboard") + "?tab=tasdiqlar")
+        # QAYTARGAN BOSQICHGA qayta yuborish (2026-12-05): orqaga qaytarilgan so'rovni joriy bosqich
+        # egasi tuzatib, oraliq bosqichlarsiz to'g'ridan qaytargan bosqichga yuboradi
+        if a == "qaytgan_joyga":
+            tg_ = _lim_qaytgan_joy(req)
+            if tg_ is None:
+                messages.error(request, "Qaytargan bosqich yo'q — so'rovni oddiy tartibda yuboring.")
+            elif not _lim_bosqich_egasimi(request.user, req):
+                raise PermissionDenied("Bu so'rov sizning bosqichingizda emas.")
+            else:
+                req.status = tg_
+                req.qaytargan_bosqich = ""
+                req.edited_by = request.user
+                req.edited_at = timezone.now()
+                req.save(update_fields=["status", "qaytargan_bosqich", "edited_by", "edited_at"])
+                oluvchi = (_limit_bosqich_egasi(req, tg_) if tg_ != S.ADM else None)
+                xb = ""
+                if oluvchi is not None and oluvchi.pk != request.user.pk:
+                    _link = request.build_absolute_uri(_lj_url(req.limit or req.project.joriy_limit(), korinish="taklif"))
+                    _, tg = _lj_xabar_yubor(f"↪ «{req.project.name}» limit so'rovi tuzatilib sizga QAYTA YUBORILDI "
+                                            f"({request.user.username}).\nJadval: {_link}", oluvchi, request.user)
+                    xb = f" {oluvchi.username}ga xabar yuborildi" + (" (Telegram)." if tg else ".")
+                messages.success(request, f"↪ So'rov qaytargan bosqichga — {LIM_BOSQICH_NOMI.get(tg_, tg_)}ga qayta yuborildi." + xb)
             return redirect(reverse("dashboard") + "?tab=tasdiqlar")
         # DIREKTOR bosqichi: dir → adm (yoki rad)
         if a == "dir_approve":
@@ -6352,6 +6398,9 @@ def limit_jadval(request, pk):
                 if k != _st and (k != "prov" or prov_bor)]
         if _amal:
             _amal["id"] = r0.id
+            _qj = _lim_qaytgan_joy(r0)
+            if _qj:
+                _amal["qaytgan"] = (_qj, LIM_BOSQICH_NOMI.get(_qj, _qj))
         lim_holat["amal"] = _amal
     else:
         oxt = (lim.requests.filter(status="approved")

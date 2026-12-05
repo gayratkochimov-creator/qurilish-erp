@@ -313,6 +313,8 @@ class LimitChangeRequest(models.Model):
         related_name="limit_requests_decided", verbose_name="Qaror qilgan (admin)",
     )
     decision_note = models.CharField("Rad etish sababi", max_length=500, blank=True)
+    # Orqaga QAYTARGAN bosqich (2026-12-05): tuzatilgach so'rov oraliq bosqichlarsiz o'shanga qayta yuboriladi
+    qaytargan_bosqich = models.CharField("Qaytargan bosqich", max_length=10, blank=True, default="")
     pto_notified = models.BooleanField("PTO xabarni ko'rdi", default=True)
     created_at = models.DateTimeField("Yaratilgan", auto_now_add=True)
     decided_at = models.DateTimeField("Qaror sanasi", null=True, blank=True)
