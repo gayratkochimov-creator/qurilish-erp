@@ -381,6 +381,14 @@ class LimitChangeRequest(models.Model):
             self.decided_at = timezone.now()
             self.pto_notified = False   # PTO'ga "Tasdiqlandi" xabari chiqsin
             self.save(update_fields=["status", "decided_by", "decided_at", "pto_notified"])
+            self._ruxsat_yop(lim)
+
+    @staticmethod
+    def _ruxsat_yop(lim):
+        """Admin zanjirdagi taklifga bergan «🔓 Таҳрирга рухсат» — bir martalik: so'rov yakunlangach yopiladi."""
+        if lim is not None and lim.tahrir_ruxsat:
+            lim.tahrir_ruxsat = False
+            lim.save(update_fields=["tahrir_ruxsat"])
 
     def reject(self, admin_user, izoh=""):
         from django.utils import timezone
@@ -389,6 +397,7 @@ class LimitChangeRequest(models.Model):
         self.decided_at = timezone.now()
         self.decision_note = (izoh or "").strip()[:500]
         self.save(update_fields=["status", "decided_by", "decided_at", "decision_note"])
+        self._ruxsat_yop(self.limit)
 
 
 class WeeklyRequest(models.Model):

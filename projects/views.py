@@ -5171,9 +5171,10 @@ def _lj_qulf_normalla(lim, items):
 def _lj_zanjir_qulf(user, req, lim):
     """Tasdiqlangan limitga qo'shimcha ZANJIRDA (2026-12-04, foydalanuvchi): admin bo'lmagan
     bosqich egasi mavjud (asl) qatorlarni o'zgartira/o'chira olmaydi — faqat YANGI qatorlarni
-    tahrirlab saqlaydi, admin tasdiqlaguncha."""
+    tahrirlab saqlaydi, admin tasdiqlaguncha. Admin «🔓 Таҳрирга рухсат» bersa — qulf ochiladi
+    (2026-12-05: tasdiqlanmagan taklifda ham admin ochib bera oladi)."""
     return bool(req is not None and req.status in LIM_JARAYON and not is_admin(user)
-                and lim.items.exists())
+                and lim.items.exists() and not lim.tahrir_ruxsat)
 
 
 def _lj_zanjir_normalla(req, lim, items):
@@ -7061,6 +7062,8 @@ def limit_tahrir_ruxsat_toggle(request, pk):
                                       "ishtirokchilari Умумийni tahrirlab yuborishi mumkin.")
         else:
             messages.info(request, "🔒 Limit tahriri yana yopildi.")
+    if request.GET.get("korinish") == "taklif":
+        return redirect(_lj_url(lim, korinish="taklif"))   # zanjirdagi taklifdan bosilgan — o'sha ko'rinishda qolamiz
     return redirect(_lj_url(lim))
 
 
