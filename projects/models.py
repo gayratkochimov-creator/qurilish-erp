@@ -389,6 +389,7 @@ class LimitChangeRequest(models.Model):
         if lim is not None:      # bazada — xotiradagi nusxa eskirgan bo'lishi mumkin
             type(lim).objects.filter(pk=lim.pk, tahrir_ruxsat=True).update(tahrir_ruxsat=False)
             lim.tahrir_ruxsat = False
+            lim.items.filter(tahrir_ruxsat=True).update(tahrir_ruxsat=False)   # qator ruxsatlari ham
 
     def reject(self, admin_user, izoh=""):
         from django.utils import timezone

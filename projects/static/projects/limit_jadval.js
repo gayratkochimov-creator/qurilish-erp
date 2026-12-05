@@ -21,7 +21,8 @@
   var LIM_QATOR = !!C.LIM_QATOR, QATOR_RUXSAT = (C.QATOR_RUXSAT || []).map(String), QR_ADMIN = !!C.QR_ADMIN, QR_URL_TMPL = C.QR_URL_TMPL || '';
   function qatorRuxsat(tr){ return QATOR_RUXSAT.indexOf(String(tr.dataset.id||'')) >= 0; }
   function qrToggle(id){
-    var f = document.createElement('form'); f.method = 'post'; f.action = QR_URL_TMPL.replace('123456789', id);
+    if (typeof taklifDirty !== 'undefined' && taklifDirty && !confirm('Сақланмаган ўзгаришлар бор — улар йўқолади. Давом этилсинми?')) return;
+    var f = document.createElement('form'); f.method = 'post'; f.action = QR_URL_TMPL.replace('123456789', id) + (C.TAKLIF ? '?korinish=taklif' : '');
     f.innerHTML = '<input type="hidden" name="csrfmiddlewaretoken" value="'+C.CSRF_T+'">';
     document.body.appendChild(f); f.submit();
   }
@@ -768,7 +769,15 @@
           '<td class="ctr"><button type="button" class="del-btn" title="Қаторни ўчириш">✕</button></td>';
         r.querySelector('.yb-k').value = x.kind||'material';
         turChipUla(r, r.querySelector('.yb-k'), x);
-        if (TAKLIF_QULF && x.asl){
+        if (QR_ADMIN && x.asl){
+          // Админ: шу (тасдиқланган) қаторни занжирдаги таклифда таҳрирга очиш (🔒 → 🔓), 2026-12-05
+          var qrOn = QATOR_RUXSAT.indexOf(String(x.asl)) >= 0, qb2 = document.createElement('button');
+          qb2.type = 'button'; qb2.className = 'qr-btn' + (qrOn ? ' on' : ''); qb2.textContent = qrOn ? '🔓' : '🔒';
+          qb2.title = qrOn ? 'Рухсат берилган — бекор қилиш' : 'Шу қаторни босқич эгасига таҳрирга очиш';
+          qb2.onclick = function(){ qrToggle(x.asl); };
+          r.lastElementChild.insertBefore(qb2, r.lastElementChild.firstChild);
+        }
+        if (TAKLIF_QULF && x.asl && QATOR_RUXSAT.indexOf(String(x.asl)) < 0){
           // Тасдиқланган қатор — қулф: фақат ўқилади (ҳафталик устуни очиқ)
           r.querySelectorAll('.yb-n,.yb-u,.yb-q,.yb-p,.yb-i,.yb-bq,.yb-bs,.yb-k').forEach(function(i){ i.disabled = true; i.title = '🔒 Тасдиқланган қатор — ўзгартириш учун админ рухсати керак'; });
           var db0 = r.querySelector('.del-btn'); if (db0) db0.remove();
@@ -1343,7 +1352,7 @@
     if (tr._ybx){
       var yn = tr.querySelector('.yb-n');
       // 📋 — har bir bosqich egasi (narx-faqat ham) tahrirlaydi; tasdiqlangan (qulf) qator — yo'q (2026-12-04)
-      var qulfQ = TAKLIF_QULF && tr._ybx.asl;
+      var qulfQ = TAKLIF_QULF && tr._ybx.asl && QATOR_RUXSAT.indexOf(String(tr._ybx.asl)) < 0;
       return { x:tr._ybx, edit:!!(BLOK_EDIT && !qulfQ && (TAKLIF_NARX || (yn && !yn.disabled))), kuch:TAKLIF_NARX && !qulfQ,
                q:'.yb-q', p:'.yb-p', u:'.yb-u' };
     }

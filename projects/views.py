@@ -5184,6 +5184,9 @@ def _lj_zanjir_normalla(req, lim, items):
     """Zanjir qulfi: taklifdagi asl qatorlar SO'ROVDAGIDEK qoladi (PTO yuborgan holida) va
     tushib qolmaydi — kelgan ro'yxatdan faqat yangi qatorlar olinadi. Qaytaradi: (items, sums)."""
     ozim = set(lim.items.values_list("pk", flat=True))
+    # Admin 🔒→🔓 bergan QATORLAR (2026-12-05) — qulfdan chiqariladi: kelgan holida olinadi
+    ruxsatli = set(lim.items.filter(tahrir_ruxsat=True).values_list("pk", flat=True))
+    ozim -= ruxsatli
     asl = [{"asl_id": it.asl_id, "kind": it.kind, "name": it.name, "unit": it.unit or "",
             "quantity": it.quantity, "unit_price": it.unit_price,
             "boshlangich_qty": it.boshlangich_qty or Decimal("0"),
@@ -5196,7 +5199,8 @@ def _lj_zanjir_normalla(req, lim, items):
     for it in items:
         if it.get("asl_id") in asl_ids:
             continue
-        it["asl_id"] = None
+        if it.get("asl_id") not in ruxsatli:
+            it["asl_id"] = None
         yangi.append(it)
     natija = asl + yangi
     sums = {k: Decimal("0") for k in KINDS}
@@ -5319,8 +5323,8 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
             raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
         nom_ham = _lj_nom_ham(request.user, req)
         # Zanjir qulfi: tasdiqlangan (asl) qatorlarning narxi/nomi ham o'zgarmaydi
-        qulf_asl = (set(lim.items.values_list("pk", flat=True))
-                    if _lj_zanjir_qulf(request.user, req, lim) else set())
+        qulf_asl = (set(lim.items.filter(tahrir_ruxsat=False).values_list("pk", flat=True))
+                    if _lj_zanjir_qulf(request.user, req, lim) else set())   # 🔓 qator ruxsati — ochiq
         itlar = [it for it in req.proposed_items.all() if it.asl_id not in qulf_asl]
         if nom_ham:
             # Yangi nomlar bir blokda bir xil nomli (tur ham bir xil) qator hosil qilmasin
@@ -5514,7 +5518,8 @@ def limit_jadval(request, pk):
     # QATOR RUXSATI (2026-10-24): admin alohida qator(lar)ga ruxsat bergan — qulf limitda
     # faqat o'sha qatorlar tahrirlanadi (JS: LIM_QATOR, serverda lim_edits/lim_del filtrlanadi)
     ruxsat_ids = set(lim.items.filter(tahrir_ruxsat=True).values_list("id", flat=True)) if amaldagi_bor else set()
-    qator_rejim = bool(ruxsat_ids) and not lim_edit_huquq and (is_admin(request.user) or zanjir_ishtirokchi)
+    qator_rejim = (bool(ruxsat_ids) and not lim_edit_huquq and (is_admin(request.user) or zanjir_ishtirokchi)
+                   and not lim.requests.filter(status__in=LIM_JARAYON).exists())   # zanjirda — ruxsat taklifda ishlaydi
     if qator_rejim:
         lim_edit_huquq = True
     # Tasdiqlangan (qulf) limitga ham YANGI blok/qator qo'shish mumkin — faqat
@@ -6417,7 +6422,8 @@ def limit_jadval(request, pk):
         "wk_prov_actor": _is_prov_w(request.user) and not request.user.is_superuser,
         "p": p, "guruhlar": guruhlar,
         "lim_qator": qator_rejim, "qator_ruxsat_ids": sorted(ruxsat_ids),
-        "qr_admin": bool(is_admin(request.user) and amaldagi_bor and not lim.tahrir_ruxsat and not taklif_view and not lim_pend_obj),
+        # Qator qulfchasi zanjirdagi taklifda ham (2026-12-05) — o'sha qator bosqich egasiga ochiladi
+        "qr_admin": bool(is_admin(request.user) and amaldagi_bor and not lim.tahrir_ruxsat),
         # Taklif ko'rinishida haftalik va Умумий (amaldagi) tahriri o'chiq
         "can_edit": can_edit,
         "lim_edit_huquq": lim_edit_huquq and not taklif_view,
@@ -7088,6 +7094,8 @@ def limit_qator_ruxsat_toggle(request, li_id):
             messages.success(request, f"🔓 «{li.name}» qatoriga tahrir ruxsati berildi — jadvalda shu qator ochiq.")
         else:
             messages.info(request, f"🔒 «{li.name}» qatori yana qulflandi.")
+    if request.GET.get("korinish") == "taklif":
+        return redirect(_lj_url(lim, korinish="taklif"))
     return redirect(_lj_url(lim))
 
 
