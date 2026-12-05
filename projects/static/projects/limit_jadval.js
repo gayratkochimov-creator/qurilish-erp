@@ -6,6 +6,7 @@
   var TF_URL = C.TF_URL || '';   // 📋 qator ichi — darhol saqlash (faqat amaldagi limit ko'rinishida)
   var TF_MAX = 1000;              // qator ichidagi yozuvlar chegarasi (serverda ham TF_MAX)
   var CAN_EDIT = C.CAN_EDIT;
+  var WK_FAQAT_EGASI = !!C.WK_FAQAT_EGASI;   // proverchik — faqat o'z bosqichidagi haftani tahrirlaydi (2026-12-05)
   var ADMIN_RAW = C.ADMIN_RAW;
   var ADM_TOGRI = C.ADM_TOGRI;
   var IS_ADM = C.IS_ADM;
@@ -190,7 +191,8 @@
   var KSEL = '<select class="ksel lim-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select>';
   var STATUS_NOMI = { dir:"Директор тасдиғида", submitted:"Админ тасдиғида", approved:"Тасдиқланган", draft:"Қоралама" };
   var sel = DRAFT_ID !== null ? ('w'+DRAFT_ID)
-            : (CAN_EDIT ? 'yangi' : (HAFTA.length ? 'w'+HAFTA[HAFTA.length-1].id : 'yangi'));
+            : (WK_FAQAT_EGASI ? ('w' + (HAFTA.filter(function(h){ return h.egasi; })[0] || HAFTA[HAFTA.length-1] || {id:''}).id)
+            : (CAN_EDIT ? 'yangi' : (HAFTA.length ? 'w'+HAFTA[HAFTA.length-1].id : 'yangi')));
   // ?hafta=<id> — ruxsat bilan tahrirlangan hafta saqlangach shu haftada qolamiz
   (function(){
     var m = /[?&]hafta=(\d+)/.exec(location.search);
@@ -320,7 +322,7 @@
     if (pill && (!h || edit)) pill.textContent = raqam + '-ҳафта · ' + davr;
   }
   function haftaTop(id){ for(var i=0;i<HAFTA.length;i++) if('w'+HAFTA[i].id===id) return HAFTA[i]; return null; }
-  function tahrirmi(){ var h=haftaTop(sel); return CAN_EDIT && (sel==='yangi' || (h && !h.locked)); }
+  function tahrirmi(){ var h=haftaTop(sel); return CAN_EDIT && (sel==='yangi' ? !WK_FAQAT_EGASI : !!(h && !h.locked)); }
   function ishRows(){ return Array.prototype.slice.call(document.querySelectorAll('#ljBody tr.ish')); }
 
   // -------- ТАБЛАР --------
@@ -360,7 +362,7 @@
       b.onclick = function(){ sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); };
       t.appendChild(b);
     });
-    if (CAN_EDIT && DRAFT_ID===null){
+    if (CAN_EDIT && !WK_FAQAT_EGASI && DRAFT_ID===null){
       var b = document.createElement('button');
       b.textContent = '+ Янги ҳафта';
       b.className = 'yangi ' + (sel==='yangi'?'active':'');
@@ -425,9 +427,10 @@
       prev.textContent = HAFTA.length
         ? (tasdiq + ' та тасдиқланган, қулфланган' + (boshqa ? ' · ' + boshqa + ' та жараёнда' : ''))
         : 'ҳали ҳафта йўқ';
-      var ruxsatTugma = (h && h.status !== 'draft' && ADMIN_RAW)
+      var ruxsatTugma = (h && h.status !== 'draft' && ADMIN_RAW && !h.egasi)
         ? wkForma(h.id, 'tahrir_ruxsat', h.ruxsat ? '🔒 Рухсатни ёпиш' : '🔓 Таҳрирга рухсат бериш', h.ruxsat ? '#b45309' : '#1E5BB8', false) : '';
-      var ruxsatMt = (h && h.ruxsat) ? ' · 🔓 админ таҳрирга рухсат берган (бир марталик) — ўзгартириб «Сақлаш»ни босинг' : '';
+      var ruxsatMt = (h && h.egasi) ? ' · ✏️ сизнинг босқичингиз — ўзгартириб «Сақлаш», кейин тасдиқланг'
+                   : (h && h.ruxsat) ? ' · 🔓 админ таҳрирга рухсат берган (бир марталик) — ўзгартириб «Сақлаш»ни босинг' : '';
       var acts = '';
       if (!h){
         pill.textContent = raqam + '-ҳафта · янги';
@@ -455,11 +458,11 @@
           // Жорий босқич эгаси — олдинга / орқага
           var ji = TARTIB.indexOf(h.status), orq = TARTIB.slice(0, ji);
           if (h.status === 'snab' && (WK_SNAB_ACTOR || ADMIN_RAW)) acts += wkForma(h.id, 'snab_return', '✓ Нархланди — ПТО хулосасига', '#15803D', false);
-          else if (h.status === 'pto2' && CAN_EDIT) acts += wkForma(h.id, 'pto_send_dir', '▶ Директорга юбориш', '#15803D', false);
+          else if (h.status === 'pto2' && CAN_EDIT && !WK_FAQAT_EGASI) acts += wkForma(h.id, 'pto_send_dir', '▶ Директорга юбориш', '#15803D', false);
           else if (h.status === 'dir' && WK_DIR_ACTOR) acts += wkForma(h.id, 'dir_approve', '✓ Тасдиқлаш (директор)', '#15803D', false);
           else if (h.status === 'prov' && (WK_PROV_ACTOR || ADMIN_RAW)) acts += wkForma(h.id, 'prov_approve', '✓ Текширилди — админга', '#15803D', false);
           else if (h.status === 'submitted' && ADMIN_RAW) acts += wkForma(h.id, 'approve', '✓ Тасдиқлаш (админ)', '#15803D', false);
-          var egasi = (h.status === 'snab' && WK_SNAB_ACTOR) || (h.status === 'pto2' && CAN_EDIT) || (h.status === 'dir' && WK_DIR_ACTOR) ||
+          var egasi = (h.status === 'snab' && WK_SNAB_ACTOR) || (h.status === 'pto2' && CAN_EDIT && !WK_FAQAT_EGASI) || (h.status === 'dir' && WK_DIR_ACTOR) ||
                       (h.status === 'prov' && WK_PROV_ACTOR) || ADMIN_RAW;
           if (egasi){
             var targ = ADMIN_RAW ? TARTIB.filter(function(t){ return t !== h.status && t !== 'submitted'; }) : orq;
@@ -1379,7 +1382,7 @@
     }
     if (!tr.classList.contains('ish')) return null;
     // Тасдиқланган (мавжуд) қатор: ПТО/админ ДАРҲОЛ сақлайди — занжирсиз (сумма ўзгармайди)
-    var darhol = !!(CAN_EDIT && tr.dataset.id && TF_URL);
+    var darhol = !!(CAN_EDIT && !WK_FAQAT_EGASI && tr.dataset.id && TF_URL);
     if (LIM_EDIT && tr.dataset.id){
       var x = limRow(tr), ln = tr.querySelector('.lim-n');
       if (x.tf === undefined) x.tf = tfOqi(tr);

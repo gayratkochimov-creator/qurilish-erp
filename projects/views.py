@@ -5251,6 +5251,7 @@ def _lj_zanjir_qulf(user, req, lim):
     tahrirlab saqlaydi, admin tasdiqlaguncha. Admin «🔓 Таҳрирга рухсат» bersa — qulf ochiladi
     (2026-12-05: tasdiqlanmagan taklifda ham admin ochib bera oladi)."""
     return bool(req is not None and req.status in LIM_JARAYON and not is_admin(user)
+                and not _lj_hajm_ham(user, req)        # proverchik o'z bosqichida — to'liq (2026-12-05)
                 and lim.items.exists() and not lim.tahrir_ruxsat)
 
 
@@ -5621,6 +5622,23 @@ def limit_jadval(request, pk):
                     .order_by("week_start", "id")
                     .prefetch_related("items"))
     draft = next((w for w in haftalar if w.status == "draft"), None)
+    # BOSQICH EGASI TAHRIRI (2026-12-05, foydalanuvchi: «админ ва проверчик қисмида тўлиқ таҳрирлаш ва
+    # ўзгартириб тасдиқлаш»): o'z bosqichidagi haftani 🔓 ruxsatsiz tahrirlaydi — proverchik «prov»,
+    # admin «submitted» bosqichida. Saqlash ruxsat rejimi bilan bir xil (hafta holati o'zgarmaydi).
+    from .roles import is_asosiy_prov as _asos_prov_w
+    if is_admin(request.user):
+        egasi_ids = {w.id for w in haftalar if w.status == "submitted"}
+    elif _asos_prov_w(request.user) and not is_pto(request.user):
+        egasi_ids = {w.id for w in haftalar if w.status == "prov"}
+    else:
+        egasi_ids = set()
+    # Proverchik — FAQAT o'z bosqichidagi haftani (yangi hafta ochmaydi, haftani yopmaydi)
+    wk_faqat_egasi = bool(egasi_ids) and not can_edit
+    if wk_faqat_egasi:
+        can_edit = True
+
+    def _ochiq_hafta(w):
+        return w.tahrir_ruxsat or w.id in egasi_ids
 
     # Zanjirdagi limit so'rovi (taklif) — shu jadvalning o'zida ko'rinadi/tahrirlanadi
     lim_pend_obj = lim.requests.filter(status__in=LIM_JARAYON).order_by("-id").first()
@@ -5693,9 +5711,11 @@ def limit_jadval(request, pk):
             _hid = 0
         if _hid:
             ruxsat_hafta = next((w for w in haftalar if w.id == _hid and w.status != "draft"
-                                 and w.tahrir_ruxsat), None)
+                                 and _ochiq_hafta(w)), None)
             if ruxsat_hafta is not None:
                 _qayt_hafta.append(ruxsat_hafta.id)
+        if wk_faqat_egasi and (ruxsat_hafta is None or payload.get("action") == "submit"):
+            raise PermissionDenied("Proverchik faqat o'z bosqichidagi haftani tahrirlaydi.")
         # Bir obyektda IKKI PTO (2026-11-27): sahifa ochilgandan keyin qoralamani BOSHQA xodim saqlagan
         # bo'lsa — ustidan yozilmaydi; sahifa yangilanadi, kiritilganlar brauzerda tiklanadi (?ziddiyat=1)
         if (not faqat_limit and ruxsat_hafta is None and "wk_token" in payload
@@ -5722,7 +5742,7 @@ def limit_jadval(request, pk):
 
         # ---- Umumiy limit DAVRI (boshlanish/tugash sanasi) — pul emas, zanjirsiz ----
         sana_ozgardi = False
-        if (lim_edit_huquq or can_edit) and ("lim_start" in payload or "lim_end" in payload):
+        if (lim_edit_huquq or (can_edit and not wk_faqat_egasi)) and ("lim_start" in payload or "lim_end" in payload):
             def _sana(v):
                 try:
                     return datetime.date.fromisoformat(str(v)) if v else None
@@ -5948,7 +5968,7 @@ def limit_jadval(request, pk):
                                   "sum": it.quantity * it.unit_price - (it.boshlangich_sum or 0),
                                   "unit": it.unit, "nom": it.name, "kind": it.kind}
         for w in haftalar:
-            if w.status == "rejected" or (draft is not None and w.id == draft.id) or w.tahrir_ruxsat:
+            if w.status == "rejected" or (draft is not None and w.id == draft.id) or _ochiq_hafta(w):
                 continue
             for it in w.items.all():
                 k = _lj_key(it.name, it.bolim, it.kind)
@@ -6020,7 +6040,7 @@ def limit_jadval(request, pk):
                 bolim=a_bolim, avans_qator=a_li))
         # ---- AVANS NAZORATI: bajarilgan + so'ralgan + avans ≤ limit (blok va qator bo'yicha) ----
         _otkaz = lambda w: (w.status == "rejected" or (draft is not None and w.id == draft.id)
-                            or w.tahrir_ruxsat or (ruxsat_hafta is not None and w.id == ruxsat_hafta.id))
+                            or _ochiq_hafta(w) or (ruxsat_hafta is not None and w.id == ruxsat_hafta.id))
         av_prev = _avans_yigindi(haftalar, _otkaz)
         av_blok_all, av_qator_all = dict(av_prev["blok"]), dict(av_prev["qator"])
         for a_bolim, a_li, a_sum, _ in avans_yangi:
@@ -6232,7 +6252,7 @@ def limit_jadval(request, pk):
     fakt = {}
     fakt_tas = {}         # фақат admin тасдиқлаган ҳафталар — «Бажарилган» устуни
     for w in haftalar:
-        if w.status == "rejected" or (draft is not None and w.id == draft.id) or w.tahrir_ruxsat:
+        if w.status == "rejected" or (draft is not None and w.id == draft.id) or _ochiq_hafta(w):
             continue
         for it in w.items.all():
             if it.kind == "avans":
@@ -6243,7 +6263,7 @@ def limit_jadval(request, pk):
                 d["qty"] += it.quantity
                 d["sum"] += it.total
     _av = _avans_yigindi(haftalar, lambda w: (w.status == "rejected" or (draft is not None and w.id == draft.id)
-                                             or w.tahrir_ruxsat))
+                                             or _ochiq_hafta(w)))
     av_fakt = {"blok": {b: float(v) for b, v in _av["blok"].items()},
                "qator": {str(i): float(v) for i, v in _av["qator"].items()}}
 
@@ -6313,8 +6333,8 @@ def limit_jadval(request, pk):
             "id": w.id, "raqam": i,
             "sana": f"{w.week_start:%d.%m}-{w.week_end:%d.%m.%Y}",
             "ws": w.week_start.isoformat(), "we": w.week_end.isoformat(),
-            "status": w.status, "locked": w.status != "draft" and not w.tahrir_ruxsat,
-            "ruxsat": bool(w.tahrir_ruxsat),
+            "status": w.status, "locked": w.status != "draft" and not _ochiq_hafta(w),
+            "ruxsat": bool(_ochiq_hafta(w)), "egasi": w.id in egasi_ids,
             "number": w.number or "", "items": items_map, "boshqa": boshqa, "avans": avans_,
             # Zanjir holati banneri uchun imzolar
             "kiritdi": _kim(w.created_by) if w.created_by_id else "",
@@ -6520,7 +6540,7 @@ def limit_jadval(request, pk):
         # Qator qulfchasi zanjirdagi taklifda ham (2026-12-05) — o'sha qator bosqich egasiga ochiladi
         "qr_admin": bool(is_admin(request.user) and amaldagi_bor and not lim.tahrir_ruxsat),
         # Taklif ko'rinishida haftalik va Умумий (amaldagi) tahriri o'chiq
-        "can_edit": can_edit,
+        "can_edit": can_edit, "wk_faqat_egasi": wk_faqat_egasi,
         "lim_edit_huquq": lim_edit_huquq and not taklif_view,
         "lim_qosh_huquq": lim_qosh_huquq and not taklif_view and not lim_pend_obj,
         # Qoralama tahririda qulf: asl qatorlar faqat o'qiladi
