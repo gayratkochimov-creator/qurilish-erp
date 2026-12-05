@@ -5050,6 +5050,14 @@ def _lj_narx_faqat(user, req):
     return True
 
 
+def _lj_hajm_ham(user, req):
+    """Proverchik o'z bosqichida (status=prov) taklifning NARXI bilan birga HAJMINI (miqdorini) ham
+    o'zgartiradi (foydalanuvchi qarori, 2026-12-05). Nom/qator qo'shish-o'chirish — yo'q."""
+    from .roles import is_prov
+    return bool(req is not None and req.status == "prov" and is_prov(user)
+                and not is_admin(user) and not is_pto(user))
+
+
 def _lj_nom_ham(user, req):
     """Snabjeniye o'z bosqichida (status=snab) taklifning NARXI bilan birga NOMINI ham tahrirlaydi
     (foydalanuvchi qarori, 2026-11-27). Direktor/proverchik — hamon faqat narx."""
@@ -5306,10 +5314,16 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
     kalit_nav = defaultdict(deque)
     for it in req.proposed_items.all().order_by("id"):
         kalit_nav[_lj_key(it.name, it.bolim, it.kind)].append(it.pk)
-    yangi_narx, yangi_nom, yangi_tf = {}, {}, {}
+    yangi_narx, yangi_nom, yangi_tf, yangi_hajm = {}, {}, {}, {}
     for e in payload.get("req_items") or []:
         if not isinstance(e, dict):
             continue
+        hj = None
+        if e.get("vol") is not None:
+            hj = _to_dec(str(e.get("vol")))
+            if hj is None or hj < 0 or hj > Decimal("1000000000000"):
+                messages.error(request, "Hajm (miqdor) noto'g'ri (manfiy yoki juda katta) — saqlanmadi.")
+                return qayt
         if str(e.get("tid") or "").isdigit():
             nm_ = " ".join(str(e.get("name") or "").split())[:255]
             if nm_:
@@ -5326,6 +5340,8 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
                 continue          # taklifda yo'q qator — narx-faqat rejimida qo'shilmaydi
             tid = nav.popleft()
         yangi_narx[tid] = pr.quantize(Decimal("0.01"))
+        if hj is not None:
+            yangi_hajm[tid] = hj.quantize(Decimal("0.001"))
         if isinstance(e.get("tf"), list):
             # 📋 batafsil — har bir bosqich egasi tahrirlaydi (2026-12-04, foydalanuvchi)
             yangi_tf[tid] = _lj_tafsilot(e.get("tf"))
@@ -5339,6 +5355,7 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
         if not _lj_taklif_huquq(request.user, req):
             raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
         nom_ham = _lj_nom_ham(request.user, req)
+        hajm_ham = _lj_hajm_ham(request.user, req)
         # Zanjir qulfi: tasdiqlangan (asl) qatorlarning narxi/nomi ham o'zgarmaydi
         qulf_asl = (set(lim.items.filter(tahrir_ruxsat=False).values_list("pk", flat=True))
                     if _lj_zanjir_qulf(request.user, req, lim) else set())   # 🔓 qator ruxsati — ochiq
@@ -5367,6 +5384,11 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
                             setattr(it, f_, v_)
                             maydon.append(f_)
                     yangi_narx.pop(it.pk, None)
+                    yangi_hajm.pop(it.pk, None)
+            hj_ = yangi_hajm.get(it.pk) if hajm_ham else None
+            if hj_ is not None and hj_ != it.quantity:
+                it.quantity = hj_
+                maydon.append("quantity")
             pr = yangi_narx.get(it.pk)
             if pr is not None and pr != it.unit_price:
                 it.unit_price = pr
@@ -5389,6 +5411,8 @@ def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
     messages.success(request, f"Saqlandi ({ozgardi} qator o'zgardi, yangi umumiy: {_money(req.new_total)}). "
                               + ("Snabjeniye bosqichida nom va narx tahrirlanadi — miqdor PTO va admin ixtiyorida."
                                  if _lj_nom_ham(request.user, req) else
+                                 "Proverchik bosqichida narx va hajm tahrirlanadi — nom PTO va admin ixtiyorida."
+                                 if _lj_hajm_ham(request.user, req) else
                                  "Bu bosqichda faqat narx tahrirlanadi — nom/miqdor PTO va admin ixtiyorida."))
     return qayt if qayt_kerak else None
 
@@ -6454,6 +6478,7 @@ def limit_jadval(request, pk):
         "taklif_view": taklif_view, "taklif_edit": taklif_view and taklif_huquq,
         "taklif_narx": bool(taklif_view and taklif_huquq and _lj_narx_faqat(request.user, taklif_obj)),
         "taklif_nom": bool(taklif_view and taklif_huquq and _lj_nom_ham(request.user, taklif_obj)),
+        "taklif_hajm": bool(taklif_view and taklif_huquq and _lj_hajm_ham(request.user, taklif_obj)),
         "taklif_json": taklif_json, "taklif_ochirilgan": taklif_ochirilgan,
         "taklif_token": _lj_taklif_token(taklif_obj) if taklif_obj else "",
         "qoralama": qoralama,

@@ -16,6 +16,7 @@
   var QORALAMA_BOR = C.QORALAMA_BOR;
   var LIM_QOSH = C.LIM_QOSH;
   var TAKLIF_QULF = C.TAKLIF_QULF;
+  var TAKLIF_HAJM = !!C.TAKLIF_HAJM;   // proverchik: narx + HAJM (2026-12-05)
   var TAKLIF_NOM = !!C.TAKLIF_NOM;     // snabjeniye: narx + NOM (2026-11-27)
   var TAKLIF_NARX = !!C.TAKLIF_NARX;   // taklifda FAQAT NARX tahriri (ta'minotchi/direktor/proverchik)
   var LIM_QATOR = !!C.LIM_QATOR, QATOR_RUXSAT = (C.QATOR_RUXSAT || []).map(String), QR_ADMIN = !!C.QR_ADMIN, QR_URL_TMPL = C.QR_URL_TMPL || '';
@@ -790,7 +791,8 @@
           var db0 = r.querySelector('.del-btn'); if (db0) db0.remove();
         } else if (TAKLIF_NARX){
           // Таъминотчи / директор / проверчик — ФАҚАТ НАРХ (2026-10-24)
-          r.querySelectorAll((TAKLIF_NOM ? '' : '.yb-n,') + '.yb-u,.yb-q,.yb-i,.yb-bq,.yb-bs,.yb-k').forEach(function(i){ i.disabled = true; i.title = 'Бу босқичда фақат НАРХ таҳрирланади (ном/миқдор — ПТО ва админ)'; });
+          r.querySelectorAll((TAKLIF_NOM ? '' : '.yb-n,') + (TAKLIF_HAJM ? '' : '.yb-q,') + '.yb-u,.yb-i,.yb-bq,.yb-bs,.yb-k').forEach(function(i){ i.disabled = true; i.title = TAKLIF_HAJM ? 'Бу босқичда нарх ва ҳажм таҳрирланади (ном — ПТО ва админ)' : 'Бу босқичда фақат НАРХ таҳрирланади (ном/миқдор — ПТО ва админ)'; });
+          if (TAKLIF_HAJM){ var ybq = r.querySelector('.yb-q'); if (ybq){ ybq.style.background = '#fef9c3'; ybq.title = 'Проверчик: ҳажмни ўзгартириш мумкин'; } }
           var ybp = r.querySelector('.yb-p'); if (ybp){ ybp.style.background = '#fef9c3'; ybp.title = 'Нархни киритинг'; }
           if (TAKLIF_NOM){ var ybn = r.querySelector('.yb-n'); if (ybn){ ybn.style.background = '#fef9c3'; ybn.title = 'Снабжения: номни тўғрилаш мумкин'; } }
           var db1 = r.querySelector('.del-btn'); if (db1) db1.remove();
