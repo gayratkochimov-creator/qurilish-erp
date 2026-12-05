@@ -654,8 +654,16 @@
   function rowVol(tr){ var i=tr.querySelector('.lim-q'); return i?pf(i.value):pf(tr.dataset.vol); }
   function rowPrice(tr){ var i=tr.querySelector('.lim-p'); return i?pf(i.value):pf(tr.dataset.price); }
 
+  // Jadval qayta chizilganda sahifa/jadval aylantirilgan joyida qoladi (2026-12-05, «юқорига сурилиб кетаяпти»)
+  function joyiniSaqla(fn){
+    var w = document.querySelector('.lj-wrap'), y = window.scrollY, wt = w ? w.scrollTop : 0, wl = w ? w.scrollLeft : 0;
+    fn();
+    if (w){ w.scrollTop = wt; w.scrollLeft = wl; }
+    if (window.scrollY !== y) window.scrollTo(window.scrollX, y);
+  }
   // -------- + Блок (бўлим) — админ янги лимит блоки қўшади --------
-  function chizYangiBloklar(){
+  function chizYangiBloklar(){ joyiniSaqla(chizYangiBloklar0); }
+  function chizYangiBloklar0(){
     var tb = document.getElementById('yangiBody'); tb.innerHTML='';
     ybSubs = [];
     document.querySelectorAll('#ljBody tr.extra.yb-ich, #ljBody tr.yb-keyin').forEach(function(t){ t.remove(); });
@@ -2567,4 +2575,28 @@
     localStorage.removeItem('rad_' + AUTO_PREF);
   } catch(e){}
   autoTikla();
+
+  // Saqlash / qulfcha / ruxsat — sahifa qayta yuklanadi: aylantirilgan joyga qaytamiz (2026-12-05)
+  (function(){
+    var KEY = 'lj_joy_' + location.pathname;
+    function saqla(){
+      try {
+        var w = document.querySelector('.lj-wrap');
+        sessionStorage.setItem(KEY, JSON.stringify({ y: window.scrollY, wt: w ? w.scrollTop : 0, wl: w ? w.scrollLeft : 0, t: Date.now() }));
+      } catch(e){}
+    }
+    window.addEventListener('pagehide', saqla);
+    window.addEventListener('beforeunload', saqla);
+    document.addEventListener('submit', saqla, true);
+    var j = null;
+    try { j = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch(e){}
+    if (!j || Date.now() - j.t > 120000) return;      // 2 daqiqadan eski — oddiy ochilish, tiklanmaydi
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e){}
+    function tikla(){
+      var w = document.querySelector('.lj-wrap');
+      if (w){ w.scrollTop = j.wt; w.scrollLeft = j.wl; }
+      window.scrollTo(0, j.y);
+    }
+    tikla(); setTimeout(tikla, 60); setTimeout(tikla, 400);   // kech chiziladigan qatorlardan keyin ham
+  })();
 })();
