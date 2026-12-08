@@ -757,7 +757,7 @@
         r.innerHTML = '<td class="ctr"></td>'+
           '<td><textarea class="wkin tx yb-n" rows="1" placeholder="иш номи..."'+(x.sana ? ' title="Киритилган: '+esc(x.sana)+'"' : '')+'>'+esc(x.name||'')+'</textarea>'+
           (x.sana ? '<span style="font-size:10px; color:#1f2937; white-space:nowrap; margin-left:4px;">'+esc(x.sana)+'</span>' : '')+
-          '<span class="q-belgi"></span>'+
+          '<span class="q-belgi"></span>'+(x.tarix ? '<span class="q-tarix" title="'+esc(x.tarix)+'">📜</span>' : '')+
           '<select class="ksel yb-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select></td>'+
           '<td><textarea class="wkin tx yb-i" rows="1" placeholder="изоҳ...">'+esc(x.izoh||'')+'</textarea></td>'+
           '<td class="ctr"><input class="wkin kichik yb-u" value="'+esc(x.unit||'')+'" placeholder="бирл."></td>'+

@@ -5354,6 +5354,8 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
             eski = {x.pk: _lj_hafta_kalit(x) for x in req.proposed_items.all()}
             yangi = {t: _lj_hafta_kalit(it) for t, it in zip(tidlar, items) if t in eski}
             hafta_ergash = _lj_hafta_sinxron(lim, eski, yangi)
+            if req.status in LIM_JARAYON:
+                _lj_tarix_yoz(req, request.user, list(req.proposed_items.all()), tidlar, items)
         req.proposed_items.all().delete()
         LimitChangeItem.objects.bulk_create(
             [LimitChangeItem(request=req, **it) for it in items])
@@ -5375,6 +5377,74 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
         messages.info(request, f"Ҳафталикда сақланган {hafta_ergash} та қатор умумий лимитга мосланди "
                                "(ном / бирлик / нарх).")
     return qayt if qayt_kerak else None
+
+
+def _lj_son(v):
+    """Tarix uchun son: 1250000.00 -> «1 250 000», 2.500 -> «2.5»."""
+    d = Decimal(v or 0).normalize()
+    s = f"{d:,f}".replace(",", " ")
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+_LJ_TARIX_MAYDON = (("name", "ном"), ("bolim", "блок"), ("unit", "бирлик"), ("kind", "тури"),
+                    ("quantity", "ҳажм"), ("unit_price", "нарх"))
+
+
+def _lj_tarix_yoz(req, user, eski_qatorlar, tidlar, items):
+    """Zanjirdagi taklif saqlanganda — o'zgargan / qo'shilgan / o'chirilgan qatorlarni tarixga yozadi.
+    Qator nomi o'zgarsa, oldingi yozuvlar kaliti ham yangisiga ko'chadi (tarix qatorga ergashadi)."""
+    from .models import LimitTaklifTarix
+    eski = {x.pk: x for x in eski_qatorlar}
+    yoz, kochir, bor = [], [], set()
+
+    def qiymat(k, v):
+        if k in ("quantity", "unit_price"):
+            return _lj_son(v)
+        if k == "kind":
+            return KIND_KIRILL.get(v, v)
+        return v or "—"
+    for t, it in zip(tidlar, items):
+        yk = _lj_key(it["name"], it["bolim"], it["kind"])
+        x = eski.get(t)
+        if x is None:
+            yoz.append((yk, it["name"], "qoshildi",
+                        f"қўшилди: {_lj_son(it['quantity'])} {it['unit']} × {_lj_son(it['unit_price'])}"))
+            continue
+        bor.add(t)
+        farq = []
+        for k, nom in _LJ_TARIX_MAYDON:
+            e_, y_ = getattr(x, k), it[k]
+            if k in ("quantity", "unit_price"):
+                teng = Decimal(e_ or 0) == Decimal(y_ or 0)
+            else:
+                teng = (e_ or "") == (y_ or "")
+            if not teng:
+                farq.append(f"{nom} {qiymat(k, e_)} → {qiymat(k, y_)}")
+        if (x.tafsilot or []) != (it.get("tafsilot") or []):
+            farq.append("📋 батафсил ўзгарди")
+        ek = _lj_key(x.name, x.bolim, x.kind)
+        if ek != yk:
+            kochir.append((ek, yk))
+        if farq:
+            yoz.append((yk, it["name"], "ozgardi", "; ".join(farq)))
+    for pk, x in eski.items():
+        if pk not in bor:
+            yoz.append((_lj_key(x.name, x.bolim, x.kind), x.name, "ochirildi",
+                        f"ўчирилди (эди: {_lj_son(x.quantity)} {x.unit or ''} × {_lj_son(x.unit_price)})"))
+    # A↔B almashsa ham aralashmasin: avval vaqtinchalik kalitga, keyin yangisiga
+    idlar = [(list(req.tarix.filter(kalit=ek).values_list("pk", flat=True)), yk) for ek, yk in kochir]
+    for pks, yk in idlar:
+        LimitTaklifTarix.objects.filter(pk__in=pks).update(kalit=yk[:500])
+    LimitTaklifTarix.objects.bulk_create([
+        LimitTaklifTarix(request=req, user=user, bosqich=req.status, kalit=k[:500], qator=n[:255], amal=a, tafsil=t_[:1000])
+        for k, n, a, t_ in yoz])
+    return len(yoz)
+
+
+def _lj_tarix_matn(t):
+    from django.utils.timezone import localtime as _lt
+    kim = t.user.username if t.user_id else "—"
+    return f"{LIM_BOSQICH_NOMI.get(t.bosqich, t.bosqich)} · {kim} · {_lt(t.vaqt):%d.%m %H:%M}: {t.tafsil}"
 
 
 def _lj_hafta_kalit(x):
@@ -6334,9 +6404,18 @@ def limit_jadval(request, pk):
     # Limit qatorlari bo'lim guruhlari bilan (fakt taqsimoti — _lj_guruhlar ichida).
     # TAKLIF ko'rinishida amaldagi limit o'rniga ZANJIRDAGI taklif qatorlari chiqadi.
     taklif_json, taklif_ochirilgan = None, []
-    taklif_keys = set()
+    taklif_keys, taklif_tarix = set(), []
     if taklif_view:
         guruhlar = _lj_guruhlar(taklif_obj.proposed_items.all().order_by("id"), fakt, fakt_tas)
+        # O'zgarishlar tarixi (2026-12-08): qator ustida 📜, pastda to'liq ro'yxat
+        taklif_tarix = list(taklif_obj.tarix.select_related("user")) if taklif_obj.status in LIM_JARAYON else []
+        _tq = {}
+        for t in reversed(taklif_tarix):          # eski -> yangi tartibda
+            _tq.setdefault(t.kalit, []).append(_lj_tarix_matn(t))
+        for g in guruhlar:
+            for r in g["rows"]:
+                if r["key"] in _tq:
+                    r["tarix"] = "\n".join(_tq[r["key"]])
         if amaldagi_bor:
             # Amaldagi limitdan farqi: yangi / o'zgargan / o'chirilayotgan qatorlar.
             # Tasdiq (limit_qatorlarini_qolla) qatorni ASL_ID bo'yicha bog'laydi — farq ham shunday
@@ -6363,7 +6442,7 @@ def limit_jadval(request, pk):
                 "rows": [{"name": r["name"], "unit": r["unit"], "kind": r["kind"],
                           "vol": r["vol"], "price": r["price"], "izoh": r["izoh"],
                           "asl": r.get("asl"), "tid": r.get("id"), "bq": r["bq"], "bs": r["bs"], "sana": r.get("sana", ""),
-                          "fq": r["wq"], "fs": r["ws"], "tf": r.get("tf") or [], "ozg": r.get("ozg", "")} for r in g["rows"]],
+                          "fq": r["wq"], "fs": r["ws"], "tf": r.get("tf") or [], "ozg": r.get("ozg", ""), "tarix": r.get("tarix", "")} for r in g["rows"]],
             } for g in guruhlar]
             # Haftalik qatorlar taklif qatorlariga KALIT bo'yicha bog'lanadi (aks holda ular
             # «Лимитда йўқ ишлар»ga ham tushib, jadvalda ikki marta chiqib/saqlanib qolardi)
@@ -6616,6 +6695,8 @@ def limit_jadval(request, pk):
         "taklif_nom": bool(taklif_view and taklif_huquq and _lj_nom_ham(request.user, taklif_obj)),
         "taklif_hajm": bool(taklif_view and taklif_huquq and _lj_hajm_ham(request.user, taklif_obj)),
         "taklif_json": taklif_json, "taklif_ochirilgan": taklif_ochirilgan,
+        "taklif_tarix": [{"bosqich": LIM_BOSQICH_NOMI.get(t.bosqich, t.bosqich), "kim": t.user.username if t.user_id else "—",
+                          "vaqt": t.vaqt, "qator": t.qator, "amal": t.amal, "tafsil": t.tafsil} for t in taklif_tarix],
         "taklif_token": _lj_taklif_token(taklif_obj) if taklif_obj else "",
         "qoralama": qoralama,
         # Admin tahriri to'g'ridan qo'llanadimi (eski summali limitda — faqat ruxsat bilan)

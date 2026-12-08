@@ -903,6 +903,24 @@ def sync_limit_items(lim, items):
             li.delete()
 
 
+class LimitTaklifTarix(models.Model):
+    """Zanjirdagi limit taklifining O'ZGARISHLAR TARIXI (2026-12-08): har saqlashda qaysi qator,
+    kim, qaysi bosqichda, qanday o'zgargani (eski -> yangi). Admin tasdiqlashdan oldin ko'radi."""
+    request = models.ForeignKey("LimitChangeRequest", on_delete=models.CASCADE, related_name="tarix")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    bosqich = models.CharField("Bosqich", max_length=10)
+    vaqt = models.DateTimeField("Vaqt", auto_now_add=True)
+    kalit = models.CharField("Qator kaliti (nom|bo'lim|tur)", max_length=500, db_index=True)
+    qator = models.CharField("Qator", max_length=255)
+    amal = models.CharField("Amal", max_length=12)      # ozgardi / qoshildi / ochirildi
+    tafsil = models.CharField("Tafsilot", max_length=1000, blank=True)
+
+    class Meta:
+        ordering = ["-vaqt", "-id"]
+        verbose_name = "Limit taklifi tarixi"
+        verbose_name_plural = "Limit taklifi tarixi"
+
+
 class LimitChangeItem(models.Model):
     """Limit o'zgartirish so'rovidagi taklif etilgan tarkib (tasdiqlangach qo'llanadi)."""
 

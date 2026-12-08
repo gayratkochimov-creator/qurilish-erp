@@ -408,3 +408,14 @@
 input.tf-hisob{background:#eff6ff !important;color:#1e3a8a;cursor:not-allowed}
   .baj-jar { font-size:10.5px; font-weight:500; color:#b45309; line-height:13px; white-space:nowrap; }
   @media print { .baj-jar { display:none; } }
+
+/* Limit taklifi o'zgarishlar tarixi (2026-12-08) */
+.q-tarix { cursor:help; font-size:12px; margin-left:4px; }
+.lj-tarix { margin:8px 0 2px; font-size:12.5px; }
+.lj-tarix summary { cursor:pointer; font-weight:600; color:#1e3a8a; }
+.lj-tarix table { border-collapse:collapse; margin-top:6px; width:100%; max-width:1100px; }
+.lj-tarix th, .lj-tarix td { border:1px solid #e5e7eb; padding:3px 6px; text-align:left; vertical-align:top; }
+.lj-tarix th { background:#f3f4f6; }
+.lj-tarix tr.t-qoshildi td:last-child { color:#15803d; }
+.lj-tarix tr.t-ochirildi td:last-child { color:#b91c1c; }
+@media print { .lj-tarix, .q-tarix { display:none; } }
