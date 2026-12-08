@@ -5092,6 +5092,11 @@ def _lj_narx_faqat(user, req):
         return False
     if is_admin(user) or is_pto(user):
         return False
+    # ZANJIRDA har bir bosqich egasi (snab, PTO, direktor, proverchik) — TO'LIQ tahrir
+    # (2026-12-08, foydalanuvchi: «умумий лимитни ҳар бир фойдаланувчи занжирга ўтказиш жараёнида
+    # тўлиқ таҳрирлаши керак»). Faqat narx — endi faqat qoralamada (zanjirdan oldin).
+    if req.status in LIM_JARAYON:
+        return False
     # Admin «🔓 Таҳрирга рухсат» bergan — zanjirdagi bosqich egasi TO'LIQ tahrirlaydi (2026-12-05)
     if req.status in LIM_JARAYON and req.limit_id and req.limit.tahrir_ruxsat:
         return False
@@ -5257,9 +5262,9 @@ def _lj_zanjir_qulf(user, req, lim):
     bosqich egasi mavjud (asl) qatorlarni o'zgartira/o'chira olmaydi — faqat YANGI qatorlarni
     tahrirlab saqlaydi, admin tasdiqlaguncha. Admin «🔓 Таҳрирга рухсат» bersa — qulf ochiladi
     (2026-12-05: tasdiqlanmagan taklifda ham admin ochib bera oladi)."""
-    return bool(req is not None and req.status in LIM_JARAYON and not is_admin(user)
-                and not _lj_hajm_ham(user, req)        # proverchik o'z bosqichida — to'liq (2026-12-05)
-                and lim.items.exists() and not lim.tahrir_ruxsat)
+    # 2026-12-08: qulf BEKOR — zanjirda har bir bosqich egasi tasdiqlangan (asl) qatorlarni ham
+    # to'liq tahrirlaydi (foydalanuvchi talabi); yakuniy qarorni baribir admin tasdiqlaydi.
+    return False
 
 
 def _lj_zanjir_normalla(req, lim, items):
@@ -5307,7 +5312,7 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
         raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
     if _lj_narx_faqat(request.user, req):
         return _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak)
-    items = []
+    items, tidlar = [], []
     sums = {k: Decimal("0") for k in KINDS}
     for e in payload.get("req_items") or []:
         it, xato = _lj_qator(e)
@@ -5317,6 +5322,7 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
         if it is None:
             continue
         items.append(it)
+        tidlar.append(int(e["tid"]) if str(e.get("tid") or "").isdigit() else None)
         if it["kind"] in sums:
             sums[it["kind"]] += (it["quantity"] * it["unit_price"]).quantize(Decimal("0.01"))
     if not items:
@@ -5337,10 +5343,17 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
             return qayt
         if not _lj_taklif_huquq(request.user, req):
             raise PermissionDenied("Bu bosqichda so'rovni siz tahrirlay olmaysiz.")
+        hafta_ergash = 0
         if req.status == "draft" and _lj_qulf(lim):
             items, sums = _lj_qulf_normalla(lim, items)
         elif _lj_zanjir_qulf(request.user, req, lim):
             items, sums = _lj_zanjir_normalla(req, lim, items)
+        else:
+            # Taklif qatori nomi/bo'limi/birligi/turi/narxi o'zgarsa — saqlab qo'yilgan HAFTALIK
+            # qatorlar ham avtomatik bir xil bo'ladi (2026-12-08, foydalanuvchi talabi)
+            eski = {x.pk: _lj_hafta_kalit(x) for x in req.proposed_items.all()}
+            yangi = {t: _lj_hafta_kalit(it) for t, it in zip(tidlar, items) if t in eski}
+            hafta_ergash = _lj_hafta_sinxron(lim, eski, yangi)
         req.proposed_items.all().delete()
         LimitChangeItem.objects.bulk_create(
             [LimitChangeItem(request=req, **it) for it in items])
@@ -5358,7 +5371,43 @@ def _lj_taklif_saqla(request, lim, payload, qayt_kerak=True):
     else:
         messages.success(request, f"Taklif saqlandi ({len(items)} qator, yangi umumiy: "
                                   f"{_money(req.new_total)}). Endi keyingi bosqichga yuborishingiz mumkin.")
+    if hafta_ergash:
+        messages.info(request, f"Ҳафталикда сақланган {hafta_ergash} та қатор умумий лимитга мосланди "
+                               "(ном / бирлик / нарх).")
     return qayt if qayt_kerak else None
+
+
+def _lj_hafta_kalit(x):
+    """Taklif qatori (LimitChangeItem yoki dict) -> (nom, bo'lim, birlik, tur, narx)."""
+    g = (lambda k: x[k]) if isinstance(x, dict) else (lambda k: getattr(x, k))
+    return (g("name"), g("bolim") or "", g("unit") or "", g("kind"), Decimal(g("unit_price") or 0).quantize(Decimal("0.01")))
+
+
+def _lj_hafta_sinxron(lim, eski, yangi):
+    """Zanjirda taklif qatori o'zgarganda — shu limitning TASDIQLANMAGAN haftalaridagi (qoralama va
+    zanjirdagi) unga bog'liq qatorlar ham o'sha nom/bo'lim/birlik/tur/narxni oladi. Bog'lanish —
+    nom+bo'lim+tur (haftalik bilan umumiy shu kalit bilan juftlanadi). Tasdiqlangan haftalar
+    (tarix) bu yerda o'zgarmaydi — admin tasdiqlaganda qayta nomlash ergashadi.
+    eski/yangi: {taklif_qator_id: (nom, bo'lim, birlik, tur, narx)}. Qaytaradi: o'zgargan qator soni."""
+    from collections import Counter
+    sanoq = Counter((v[0], v[1], v[3]) for v in eski.values())
+    reja = []
+    for tid, e in eski.items():
+        y = yangi.get(tid)
+        # Bir xil nomli ikki taklif qatori bo'lsa — qaysi biriga tegishli ekani noma'lum, tegilmaydi
+        if y is None or y == e or sanoq[(e[0], e[1], e[3])] > 1:
+            continue
+        pks = list(WeeklyRequestItem.objects
+                   .filter(request__limit=lim, request__status__in=["draft"] + WK_JARAYON,
+                           name=e[0], bolim=e[1], kind=e[3])
+                   .values_list("pk", flat=True))
+        if pks:
+            reja.append((pks, y))
+    n = 0
+    for pks, y in reja:     # avval hammasi topiladi — A↔B almashtirilsa ham aralashmaydi
+        n += WeeklyRequestItem.objects.filter(pk__in=pks).update(
+            name=y[0], bolim=y[1], unit=y[2], kind=y[3], unit_price=y[4])
+    return n
 
 
 def _lj_taklif_narx_saqla(request, lim, req, payload, qayt, qayt_kerak=True):
