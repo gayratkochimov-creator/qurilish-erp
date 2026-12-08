@@ -2372,6 +2372,9 @@ def _weekly_action_asl(request, pk):
                     req.save(update_fields=["status", "approved_by", "approved_at", "pto_notified"])
                     # Umumiy limitda yo'q materiallar shu yerda ro'yxatga qo'shiladi
                     qoshildi = _limitga_yangi_materiallar(req)
+                # Obyekt PTO va prorabiga limit Excel'i Telegram'da (2026-12-08)
+                from .kunlik_arxiv import tasdiq_excel_yubor
+                tasdiq_excel_yubor(req.project_id, f"Ҳафталик сўров тасдиқланди ({req.week_start:%d.%m}–{req.week_end:%d.%m})")
                 if qoshildi:
                     messages.info(
                         request,

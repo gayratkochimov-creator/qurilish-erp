@@ -384,6 +384,9 @@ class LimitChangeRequest(models.Model):
             self.pto_notified = False   # PTO'ga "Tasdiqlandi" xabari chiqsin
             self.save(update_fields=["status", "decided_by", "decided_at", "pto_notified"])
             self._ruxsat_yop(lim)
+        # Obyekt PTO va prorabiga limit Excel'i Telegram'da (2026-12-08)
+        from projects.kunlik_arxiv import tasdiq_excel_yubor
+        tasdiq_excel_yubor(p.pk, "Умумий лимит тасдиқланди (админ)")
 
     @staticmethod
     def _ruxsat_yop(lim):
