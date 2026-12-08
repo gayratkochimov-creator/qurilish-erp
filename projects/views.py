@@ -6726,7 +6726,20 @@ def limit_jadval(request, pk):
         "wk_token": _wk_draft_token(draft),
         "lim_token": _lim_token(lim),
         "taklif_ws": t_ws.isoformat(), "taklif_we": t_we.isoformat(),
+        "yig_bosqich": _lj_yig_bosqich(p, lim),
     })
+
+
+def _lj_yig_bosqich(p, lim):
+    """Blok yig'ish (+/−) holatining «bosqich» belgisi (2026-12-08, foydalanuvchi: «сақлаганда қандай ёпган
+    бўлса шундай турсин, фақат кейинги фойдаланувчига юборганда очиқ кўриниши керак»). Saqlashda o'zgarmaydi
+    (qoralama hisobga olinmaydi); limit yoki haftalik so'rov keyingi bosqichga ketsa/qaytsa/tasdiqlansa —
+    o'zgaradi va hamma bloklar ochiq ko'rinadi."""
+    lr = (LimitChangeRequest.objects.filter(project=p).exclude(status="draft")
+          .order_by("-id").values_list("pk", "status").first())
+    wr = (WeeklyRequest.objects.filter(project=p).exclude(status="draft")
+          .order_by("-id").values_list("pk", "status").first())
+    return "%s|%s|%s" % (lim.raqam, "%s:%s" % lr if lr else "-", "%s:%s" % wr if wr else "-")
 
 
 def _lj_xabar_yubor(matn, oluvchi, yubordi):

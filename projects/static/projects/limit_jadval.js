@@ -3,6 +3,7 @@
 (function(){
   var C = window.LJ_CFG;
   var TARIX_URL = C.TARIX_URL || '';
+  var YIG_KALIT = C.YIG_KALIT || '', YIG_BOSQICH = C.YIG_BOSQICH || '';   // blok +/− holati (2026-12-08)
   var TF_URL = C.TF_URL || '';   // 📋 qator ichi — darhol saqlash (faqat amaldagi limit ko'rinishida)
   var TF_MAX = 1000;              // qator ichidagi yozuvlar chegarasi (serverda ham TF_MAX)
   var CAN_EDIT = C.CAN_EDIT;
@@ -2626,6 +2627,82 @@
     localStorage.removeItem('rad_' + AUTO_PREF);
   } catch(e){}
   autoTikla();
+
+  // -------- Blok / blokcha / asosiy blok yig'ish: «−» qatorlarini yashiradi, «+» ochadi (2026-12-08) --------
+  // Holat shu foydalanuvchining brauzerida saqlanadi (saqlash/qayta yuklashda o'zgarmaydi); so'rov keyingi
+  // bosqichga yuborilsa YIG_BOSQICH o'zgaradi — hamma bloklar ochiq ko'rinadi. Blok jami qatori doim ko'rinadi.
+  (function(){
+    if (!YIG_KALIT) return;
+    var yopiq = {};
+    try {
+      var d = JSON.parse(localStorage.getItem(YIG_KALIT) || 'null');
+      if (d && d.b === YIG_BOSQICH) (d.y || []).forEach(function(k){ yopiq[k] = 1; });
+      else localStorage.removeItem(YIG_KALIT);
+    } catch(e){}
+    function yoz(){
+      try {
+        var y = Object.keys(yopiq);
+        if (y.length) localStorage.setItem(YIG_KALIT, JSON.stringify({ b: YIG_BOSQICH, y: y }));
+        else localStorage.removeItem(YIG_KALIT);
+      } catch(e){}
+    }
+    function kalit(tr){
+      if (tr.classList.contains('pblock')) return 'p:' + (tr.dataset.ota || '');
+      var b = tr.dataset.bolim;
+      if (b === undefined && tr.dataset.bi !== undefined){ var yb = yangiBloklar[+tr.dataset.bi]; b = yb ? (yb.ichida !== undefined ? yb.ichida : yb.bolim) : ''; }
+      return 'b:' + bkKey(b || '');
+    }
+    function tugma(tr, yop){
+      var td = tr.cells[0]; if (!td) return;
+      var bt = td.querySelector('.yig-btn');
+      if (!bt){
+        bt = document.createElement('button'); bt.type = 'button'; bt.className = 'yig-btn';
+        td.textContent = ''; td.appendChild(bt);
+      }
+      bt.textContent = yop ? '+' : '−';
+      bt.title = yop ? 'Очиш — блок қаторларини кўрсатиш' : 'Ёпиш — блок қаторларини яшириш';
+      bt.setAttribute('aria-expanded', yop ? 'false' : 'true');
+    }
+    function qoll(){
+      var qi = document.getElementById('ljQidir'), izla = !!(qi && qi.value.trim());   // izlashda — hammasi ochiq
+      ['ljBody', 'yangiBody'].forEach(function(id){
+        var tb = document.getElementById(id); if (!tb) return;
+        var pY = false, inP = false, aY = false, bY = false, bch = false;
+        Array.prototype.forEach.call(tb.rows, function(tr){
+          var c = tr.classList, h;
+          if (c.contains('pblock')){
+            pY = !izla && !!yopiq[kalit(tr)]; inP = true; aY = bY = false; bch = false;
+            tugma(tr, pY); c.remove('yig-ich'); return;
+          }
+          if (c.contains('psubtotal')){ inP = pY = aY = bY = false; c.remove('yig-ich'); return; }
+          if (c.contains('exhdr')){ aY = bY = false; bch = false; c.toggle('yig-ich', pY); return; }
+          if (c.contains('block')){
+            var y = !izla && !!yopiq[kalit(tr)];
+            bch = c.contains('blokcha');
+            if (bch) h = pY || aY;
+            else { h = pY; aY = inP ? false : y; }   // asosiy blok sarlavhasi yo'q joyda (yangi bloklar) — blokchalari ham
+            bY = y; tugma(tr, y); c.toggle('yig-ich', h); return;
+          }
+          if (c.contains('subtotal')){ c.toggle('yig-ich', pY || (bch && aY)); bY = false; return; }
+          c.toggle('yig-ich', pY || bY || (bch && aY));
+        });
+      });
+    }
+    var kadr = null;
+    function navbat(){ if (kadr) return; kadr = requestAnimationFrame(function(){ kadr = null; qoll(); }); }
+    document.addEventListener('click', function(e){
+      var bt = e.target.closest && e.target.closest('.yig-btn'); if (!bt) return;
+      var tr = bt.closest('tr'), k = kalit(tr);
+      if (yopiq[k]) delete yopiq[k]; else yopiq[k] = 1;
+      yoz(); qoll();
+    });
+    ['ljBody', 'yangiBody'].forEach(function(id){
+      var tb = document.getElementById(id); if (tb) new MutationObserver(navbat).observe(tb, { childList: true });
+    });
+    var qi = document.getElementById('ljQidir'); if (qi) qi.addEventListener('input', navbat);
+    window.ljYigQoll = qoll;
+    qoll();
+  })();
 
   // Saqlash / qulfcha / ruxsat / boshqa xodim o'zgarishi — sahifa qayta yuklanadi: joy base_site.html dagi
   // umumiy «qerpJoy» bilan KO'RINIB TURGAN QATOR bo'yicha tiklanadi (2026-12-08)

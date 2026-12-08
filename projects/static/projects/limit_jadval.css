@@ -419,3 +419,12 @@ input.tf-hisob{background:#eff6ff !important;color:#1e3a8a;cursor:not-allowed}
 .lj-tarix tr.t-qoshildi td:last-child { color:#15803d; }
 .lj-tarix tr.t-ochirildi td:last-child { color:#b91c1c; }
 @media print { .lj-tarix, .q-tarix { display:none; } }
+
+/* Blok yig'ish +/− (2026-12-08) */
+.lj tr.yig-ich { display:none !important; }
+.yig-btn { width:20px; height:20px; padding:0; border:1px solid #b45309; background:#fff; color:#92400e; border-radius:4px;
+           font:700 14px/18px system-ui, sans-serif; cursor:pointer; vertical-align:middle; }
+.yig-btn:hover { background:#92400e; color:#fff; }
+.yig-btn:focus-visible { outline:2px solid #2563eb; outline-offset:1px; }
+@media print { .yig-btn { display:none !important; } }
+body.chop-faol .yig-btn { display:none !important; }
