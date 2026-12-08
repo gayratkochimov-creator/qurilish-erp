@@ -2627,27 +2627,6 @@
   } catch(e){}
   autoTikla();
 
-  // Saqlash / qulfcha / ruxsat — sahifa qayta yuklanadi: aylantirilgan joyga qaytamiz (2026-12-05)
-  (function(){
-    var KEY = 'lj_joy_' + location.pathname;
-    function saqla(){
-      try {
-        var w = document.querySelector('.lj-wrap');
-        sessionStorage.setItem(KEY, JSON.stringify({ y: window.scrollY, wt: w ? w.scrollTop : 0, wl: w ? w.scrollLeft : 0, t: Date.now() }));
-      } catch(e){}
-    }
-    window.addEventListener('pagehide', saqla);
-    window.addEventListener('beforeunload', saqla);
-    document.addEventListener('submit', saqla, true);
-    var j = null;
-    try { j = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch(e){}
-    if (!j || Date.now() - j.t > 120000) return;      // 2 daqiqadan eski — oddiy ochilish, tiklanmaydi
-    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e){}
-    function tikla(){
-      var w = document.querySelector('.lj-wrap');
-      if (w){ w.scrollTop = j.wt; w.scrollLeft = j.wl; }
-      window.scrollTo(0, j.y);
-    }
-    tikla(); setTimeout(tikla, 60); setTimeout(tikla, 400);   // kech chiziladigan qatorlardan keyin ham
-  })();
+  // Saqlash / qulfcha / ruxsat / boshqa xodim o'zgarishi — sahifa qayta yuklanadi: joy base_site.html dagi
+  // umumiy «qerpJoy» bilan KO'RINIB TURGAN QATOR bo'yicha tiklanadi (2026-12-08)
 })();

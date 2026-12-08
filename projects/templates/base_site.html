@@ -333,13 +333,107 @@
     }
   })();
   </script>
+  <script>
+  /* Sahifa joyi (2026-12-08, foydalanuvchi: «админ ёки бошқа фойдаланувчи иш турини ўчирган ёки таҳрирлаган
+     пайтда ўша ойна юқори ёки пастга тушиб кетмаслиги керак»). Qayta yuklanishda (o'zi yangilanish, saqlash,
+     o'chirish) joy faqat piksel bilan emas, KO'RINIB TURGAN QATOR bilan tiklanadi: yuqorida qator o'chsa
+     yoki qo'shilsa ham o'sha qator ekranda o'sha joyda qoladi. Ichki aylanuvchi jadvallar (.lj-wrap) ham. */
+  (function(){
+    var KEY = 'qerpJoy|' + location.pathname, TTL = 120000;
+    function bosh(el){ var c = el.classList[0]; return el.tagName.toLowerCase() + (c ? '.' + CSS.escape(c) : ''); }
+    function topil(s, i){ try { return document.querySelectorAll(s)[i] || null; } catch(e){ return null; } }
+    function ism(el, attr){
+      var s = el.id && !attr ? '#' + CSS.escape(el.id)
+            : attr ? bosh(el) + '[' + attr + '="' + CSS.escape(el.getAttribute(attr)) + '"]' : bosh(el);
+      return { s: s, i: Array.prototype.indexOf.call(document.querySelectorAll(s), el) };
+    }
+    // Ko'rinish tepasidagi (to'liq boshlanadigan) birinchi 5 ta tanish element: data-key / data-id / id
+    // Yopishqoq/qotgan (sticky, fixed — sarlavha, jami qatori, menyu) ichidagilar langar bo'lolmaydi
+    function qotgan(e, root){
+      for (var x = e; x && x !== root && x !== document.body; x = x.parentElement){
+        var ps = getComputedStyle(x).position; if (ps === 'sticky' || ps === 'fixed') return true;
+      }
+      return false;
+    }
+    function langarlar(root, ichki){
+      var vt = root ? root.getBoundingClientRect().top : 0, vb = root ? vt + root.clientHeight : window.innerHeight;
+      var cs = (root || document.querySelector('main.content') || document.body).querySelectorAll('[data-key],[data-id],[id]'), out = [];
+      for (var i = 0; i < cs.length && out.length < 5; i++){
+        var e = cs[i];
+        if (!root && ichki.some(function(x){ return x.contains(e); })) continue;
+        var r = e.getBoundingClientRect();
+        if (!r.height || r.top < vt - 1 || r.top >= vb || qotgan(e, root)) continue;
+        var a = ism(e, e.hasAttribute('data-key') ? 'data-key' : e.hasAttribute('data-id') ? 'data-id' : null);
+        a.o = r.top - vt; out.push(a);
+      }
+      return out;
+    }
+    function saqla(f){
+      try {
+        var eski = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (f === 'p' && eski && eski.f !== 'p' && Date.now() - eski.t < 3000) return;   // submit/yangilash yozgani qoladi
+        var ichki = [], all = document.body.getElementsByTagName('*');
+        for (var i = 0; i < all.length; i++){ if (all[i].scrollTop > 0 || all[i].scrollLeft > 0) ichki.push(all[i]); }
+        var d = { t: Date.now(), f: f, y: window.scrollY, x: window.scrollX, a: langarlar(null, ichki), e: [] };
+        ichki.forEach(function(el){
+          var n = el.id ? { s: '#' + CSS.escape(el.id), i: 0 } : ism(el, null);
+          n.y = el.scrollTop; n.x = el.scrollLeft; n.a = langarlar(el, []); d.e.push(n);
+        });
+        sessionStorage.setItem(KEY, JSON.stringify(d));
+      } catch(e){}
+    }
+    window.qerpJoySaqla = saqla;
+    document.addEventListener('submit', function(){ saqla('s'); }, true);
+    window.addEventListener('pagehide', function(){ saqla('p'); });
+    window.addEventListener('beforeunload', function(){ saqla('p'); });
+
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch(e){}
+    if (!d || Date.now() - d.t > TTL) return;
+    var nav = '', ref = '';
+    try { nav = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch(e){}
+    try { ref = document.referrer ? new URL(document.referrer).pathname : ''; } catch(e){}
+    // Boshqa sahifadan havola bilan kelinsa — oddiy ochilish (tepadan)
+    if (d.f === 'p' && nav !== 'reload' && ref !== location.pathname) return;
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e){}
+    function moslash(a, asos, siljit){
+      for (var i = 0; i < (a || []).length; i++){
+        var e = topil(a[i].s, a[i].i);
+        if (e && e.getBoundingClientRect().height){
+          // brauzer birinchi siljitishda to'liq bormasligi mumkin (yopishqoq qatorlar) — 3 martagacha aniqlanadi
+          for (var k = 0; k < 3; k++){ var dy = e.getBoundingClientRect().top - asos() - a[i].o; if (Math.abs(dy) < 1) break; siljit(dy); }
+          return;
+        }
+      }
+    }
+    var toxta = false;
+    function tikla(){
+      if (toxta) return;
+      d.e.forEach(function(n){
+        var el = topil(n.s, n.i); if (!el) return;
+        el.scrollTop = n.y; el.scrollLeft = n.x;
+        moslash(n.a, function(){ return el.getBoundingClientRect().top; }, function(dy){ el.scrollTop += dy; });
+      });
+      window.scrollTo(d.x, d.y);
+      moslash(d.a, function(){ return 0; }, function(dy){ window.scrollBy(0, dy); });
+    }
+    // Foydalanuvchi o'zi aylantirsa — tiklash to'xtaydi (unga qarshi tortishmaymiz)
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function(t){
+      window.addEventListener(t, function(){ toxta = true; }, { once: true, passive: true, capture: true });
+    });
+    document.addEventListener('DOMContentLoaded', tikla);
+    window.addEventListener('load', tikla);
+    [0, 60, 200, 400, 800, 1500, 2500].forEach(function(ms){ setTimeout(tikla, ms); });
+    setTimeout(function(){ toxta = true; }, 3000);
+  })();
+  </script>
   {% block extra_js %}{% endblock %}
 {% if request.user.is_authenticated %}
 <div id="qerpYangi" role="status" aria-live="polite" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%);
      z-index:999; background:#0d1b30; color:#fff; border-radius:12px; padding:10px 12px 10px 16px; box-shadow:0 12px 30px -8px rgba(0,0,0,.45);
      font-size:14px; font-weight:600; align-items:center; gap:12px; max-width:calc(100vw - 32px);">
   <span id="qerpYangiT"></span>
-  <button type="button" onclick="location.reload()" style="border:0; background:#2563eb; color:#fff; border-radius:8px; padding:7px 14px;
+  <button type="button" onclick="if (window.qerpJoySaqla) qerpJoySaqla('a'); location.reload()" style="border:0; background:#2563eb; color:#fff; border-radius:8px; padding:7px 14px;
           font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap;" id="qerpYangiB"></button>
 </div>
 <script>
@@ -370,6 +464,7 @@
       // sahifa O'ZI yangilanadi; kiritish bo'lsa (yo'qolmasin) — faqat «yangilang» yozuvi
       if (!ozgarishBor()){
         try { sessionStorage.setItem('qerpAvto', '1'); } catch(e){}
+        if (window.qerpJoySaqla) window.qerpJoySaqla('a');   // ko'rinib turgan qator joyida qoladi
         location.reload();
         return;
       }
