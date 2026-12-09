@@ -204,7 +204,8 @@
   var bolaklar = {};    // key -> [{qty, price, izoh}]
   var extralar = [];    // limitda yo'q ishlar: {name, bolim, unit, kind, qty, price, izoh}
 
-  function fmt(n){ n = Math.round(n*1000)/1000; return n.toLocaleString('ru-RU', {maximumFractionDigits: 3}); }   // 3 kasr: 253,185 — yashirin 0,005 lar ko'rinsin (2026-10-21)
+  var FMT = (window.Intl && Intl.NumberFormat) ? new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 3}) : null;   // bir marta (har chaqiruvda yangi formatlovchi sekin edi, 2026-12-09)
+  function fmt(n){ n = Math.round(n*1000)/1000; return FMT ? FMT.format(n) : n.toLocaleString('ru-RU', {maximumFractionDigits: 3}); }   // 3 kasr: 253,185 — yashirin 0,005 lar ko'rinsin (2026-10-21)
   function pf(v){ var x = parseFloat(String(v).replace(/\s/g,'').replace(',','.')); return isNaN(x)?0:x; }
   function esc(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   // Ҳафталик изоҳ: ✎ тугмаси билан очилади, ёзиб бўлгач (фокус кетганда) ўзи ёпилади;
@@ -229,18 +230,19 @@
   }
   // (2026-10-23) Kengaytirish BATCH: so'rovlar navbatga yig'ilib keyingi kadrda bir o'tishda bajariladi —
   // har chaqiruvda alohida reflow (80 qatorda ~1 s) o'rniga ~10 ms. O'lchash: avval hammasi 'auto', keyin o'qish, keyin yozish.
-  var kengayNavbat = [], kengayKadr = null, kengayTimer = null;
+  var kengayNavbat = [], kengayKadr = null, kengayTimer = null, kengayTimer2 = null;
   function izohKengay(el){
     if (!el || el.tagName!=='TEXTAREA') return;
     if (kengayNavbat.indexOf(el) < 0) kengayNavbat.push(el);
     if (!kengayKadr){
-      kengayKadr = requestAnimationFrame(kengayIshla);
+      // chizilgandan keyin (rAF -> setTimeout): o'lchash birinchi ko'rinishni ushlab turmasin (2026-12-09)
+      kengayKadr = requestAnimationFrame(function(){ kengayTimer2 = setTimeout(kengayIshla, 0); });
       kengayTimer = setTimeout(kengayIshla, 150);   // yashirin oynada rAF kelmaydi — zaxira
     }
   }
   function kengayIshla(){
     if (kengayKadr) cancelAnimationFrame(kengayKadr);
-    clearTimeout(kengayTimer); kengayKadr = null; kengayTimer = null;
+    clearTimeout(kengayTimer); clearTimeout(kengayTimer2); kengayKadr = null; kengayTimer = null;
     var ts = kengayNavbat.filter(function(t){ return t.isConnected && t.offsetParent !== null; }); kengayNavbat = [];
     var eski = ts.map(function(t){ return t.style.height; });
     ts.forEach(function(t){ t.style.height = 'auto'; });
@@ -251,7 +253,20 @@
   // (yashirin paytda o'lchangan katak 1 qatorli bo'lib qoladi)
   // (2026-10-23) BATCH: avval hammasini 'auto' qilib, keyin o'lchab, keyin yozamiz — 246 ta katak uchun
   // 1 000 ms o'rniga ~10 ms (har katakda alohida o'lchash butun jadvalni qayta joylashtirardi)
-  function nomKengayHammasi(){
+  // Bir kadrda bir necha marta chaqirilsa (ochilishda: rAF, 300 ms, load, shriftlar, «Фақат сўралганлар») —
+  // bitta o'tishga yig'iladi: har biri katta jadvalni to'liq qayta o'lchardi (2026-12-09)
+  // CHIZILGANDAN KEYIN bajariladi (rAF -> setTimeout): avval jadval ekranga chiqadi, keyin kataklar o'lchanadi —
+  // aks holda o'lchash birinchi ko'rinishni ushlab turardi (katta obyektda bo'sh jadval sekundlab turardi)
+  function keyinroq(nom, fn){
+    var h = keyinroq[nom] || (keyinroq[nom] = {});
+    if (h.on) return;
+    h.on = true;
+    function ish(){ if (!h.on) return; h.on = false; clearTimeout(h.t); fn(); }
+    requestAnimationFrame(function(){ setTimeout(ish, 0); });
+    h.t = setTimeout(ish, 250);   // yashirin oynada rAF kelmaydi — zaxira
+  }
+  function nomKengayHammasi(){ keyinroq('nom', nomKengayHammasi0); }
+  function nomKengayHammasi0(){
     document.querySelectorAll('#ljBody textarea, #yangiBody textarea, #boshqaBody textarea').forEach(function(t){ if (kengayNavbat.indexOf(t) < 0) kengayNavbat.push(t); });
     kengayIshla();
     sarlKengayHammasi();
@@ -272,7 +287,22 @@
       inp.style.maxWidth = '100%';
     } catch(e){}
   }
-  function sarlKengayHammasi(){ document.querySelectorAll(SARL_SEL).forEach(sarlKengay); }
+  function sarlKengayHammasi(){ keyinroq('sarl', sarlKengayHammasi0); }
+  function sarlKengayHammasi0(){
+    var els = Array.prototype.slice.call(document.querySelectorAll(SARL_SEL));
+    try {
+      if (!sarlCtx) sarlCtx = document.createElement('canvas').getContext('2d');
+      var fontlar = els.map(function(inp){                 // O'QISH (bir marta joylashtirish)
+        if (!inp.dataset.minw) inp.dataset.minw = parseInt(inp.style.width, 10) || 200;
+        var cs = getComputedStyle(inp); return cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      });
+      els.forEach(function(inp, i){                         // YOZISH
+        sarlCtx.font = fontlar[i];
+        var w = Math.ceil(sarlCtx.measureText(inp.value || inp.placeholder || '').width) + 34;
+        inp.style.width = Math.max(+inp.dataset.minw, w) + 'px'; inp.style.maxWidth = '100%';
+      });
+    } catch(e){}
+  }
   document.addEventListener('input', function(e){
     var t = e.target; if (t && t.matches && t.matches(SARL_SEL)) sarlKengay(t);
   });
@@ -290,9 +320,14 @@
     if (kerak > (+el.dataset.w0px)) el.style.width = Math.min(kerak, 170) + 'px';
     else el.style.width = el.dataset.w0;
   }
-  function hammaRaqamKengay(){
-    var t = document.getElementById('ljTbl');
-    if (t) t.querySelectorAll('input[type=number].wkin').forEach(raqamKengay);
+  function hammaRaqamKengay(){ keyinroq('raqam', hammaRaqamKengay0); }
+  function hammaRaqamKengay0(){
+    var t = document.getElementById('ljTbl'); if (!t) return;
+    var els = Array.prototype.slice.call(t.querySelectorAll('input[type=number].wkin'));
+    // Avval HAMMA boshlang'ich kengliklar o'qiladi, keyin yoziladi — o'qish/yozish almashinsa har katakda
+    // butun jadval qayta joylashardi (2026-12-09)
+    els.forEach(function(el){ if (el.dataset.w0 === undefined){ el.dataset.w0 = el.style.width || ''; el.dataset.w0px = el.offsetWidth || 88; } });
+    els.forEach(raqamKengay);
   }
   // Kalit: nom + bo'lim + TUR (serverdagi _lj_key bilan bir xil)
   function wkKey(n, b, k){ return (n||'').trim().toLowerCase()+'|'+(b||'').trim().toLowerCase()+'|'+(k||'').trim().toLowerCase(); }
@@ -661,6 +696,9 @@
   // Jadval qayta chizilganda sahifa/jadval aylantirilgan joyida qoladi (2026-12-05, «юқорига сурилиб кетаяпти»)
   function joyiniSaqla(fn){
     var w = document.querySelector('.lj-wrap'), y = window.scrollY, wt = w ? w.scrollTop : 0, wl = w ? w.scrollLeft : 0;
+    // Hali aylantirilmagan (sahifa endi ochildi) — saqlanadigan joy yo'q: chizilgach o'lchash (katta jadvalda
+    // ~0,4 s majburiy qayta joylashtirish) shart emas (2026-12-09, «секин очиляпти»)
+    if (!y && !wt && !wl){ fn(); return; }
     fn();
     if (w){ w.scrollTop = wt; w.scrollLeft = wl; }
     if (window.scrollY !== y) window.scrollTo(window.scrollX, y);

@@ -323,12 +323,13 @@
   .lj-wrap.toliq-faqat tr.pblock.toliq-yoq, .lj-wrap.toliq-faqat tr.psubtotal.toliq-yoq { display:none !important; }
   .lj-wrap.toliq-faqat tr.ish.toliq td { background:#F0FDF4; }
   /* «Фақат сўралганлар» (2026-11-27): танланган ҳафтада миқдори йўқ қаторлар яширилади — устунлар ҳаммаси қолади */
-  .lj-wrap.sor-faqat tr.ish:not(.soralgan), .lj-wrap.sor-faqat tr.split:not(.soralgan),
-  .lj-wrap.sor-faqat tr.block.sor-yoq, .lj-wrap.sor-faqat tr.subtotal.sor-yoq,
-  .lj-wrap.sor-faqat tr.pblock.sor-yoq, .lj-wrap.sor-faqat tr.psubtotal.sor-yoq,
-  .lj-wrap.sor-faqat tr.lim-addrow, .lj-wrap.sor-faqat tr.yb-addrow,
-  .lj-wrap.sor-faqat tr.extra:not(.soralgan), .lj-wrap.sor-faqat tr.exhdr.sor-yoq { display:none !important; }
-  .lj-sor-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
+  /* 2026-12-09: haftada hali hech narsa so'ralmagan (sor-nol) — bo'sh jadval o'rniga TO'LIQ jadval + izoh */
+  .lj-wrap.sor-faqat:not(.sor-nol) tr.ish:not(.soralgan), .lj-wrap.sor-faqat:not(.sor-nol) tr.split:not(.soralgan),
+  .lj-wrap.sor-faqat:not(.sor-nol) tr.block.sor-yoq, .lj-wrap.sor-faqat:not(.sor-nol) tr.subtotal.sor-yoq,
+  .lj-wrap.sor-faqat:not(.sor-nol) tr.pblock.sor-yoq, .lj-wrap.sor-faqat:not(.sor-nol) tr.psubtotal.sor-yoq,
+  .lj-wrap.sor-faqat:not(.sor-nol) tr.lim-addrow, .lj-wrap.sor-faqat:not(.sor-nol) tr.yb-addrow,
+  .lj-wrap.sor-faqat:not(.sor-nol) tr.extra:not(.soralgan), .lj-wrap.sor-faqat:not(.sor-nol) tr.exhdr.sor-yoq { display:none !important; }
+  .lj-sor-bosh { display:none; margin:6px 0; padding:8px 12px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.sor-faqat.sor-nol .lj-sor-bosh { display:block; }
   #btnSoralgan.on { background:#2563eb; border-color:#2563eb; color:#fff; }
   /* Тасдиқланган лимитга қўшимча (2026-12-03): занжирда фақат янги/ўзгарган қаторлар */
