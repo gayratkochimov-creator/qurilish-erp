@@ -6833,6 +6833,9 @@ def limit_jadval(request, pk):
         # Limit zanjirda — hafta «Ҳафтани юбориш» bilan o'sha bosqichga qo'shiladi (bosqich nomi)
         "wk_qosh": (LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status)
                     if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON else ""),
+        # BITTA ZANJIR (2026-12-10, foydalanuvchi: «занжир битта бўлиб турсин»): limit jarayonda (qoralama /
+        # zanjir / birinchi kiritish) — faqat limit kartasidagi zanjir; aks holda — faqat haftalik zanjiri
+        "zanjir_limitda": bool(lim_pend_obj or qoralama_obj or ((not lim_pend_obj) and lim_edit_huquq and not amaldagi_bor)),
         "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None or (lim_edit_huquq and not amaldagi_bor)),
         "snab_yoq": not _snab_bor(p),

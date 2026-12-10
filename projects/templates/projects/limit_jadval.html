@@ -63,9 +63,9 @@
           {% endif %}
         </div>
 
-        {% if lj_qadamlar %}
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <span class="lh-lbl">Тасдиқлаш занжири</span>
+        {% if lj_qadamlar and zanjir_limitda %}
+        <div style="display:flex; flex-direction:column; gap:8px;" id="limZanjir">
+          <span class="lh-lbl">Тасдиқлаш занжири{% if can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
           <div class="lh-steps">
             {% for s in lj_qadamlar %}
             <div class="lh-step {{ s.holat }}"{% if s.holat == 'otkaz' %} title="Бу босқичда ходим бириктирилмаган — ўтказиб юборилди"{% endif %}><span class="n">{% if s.holat == 'ok' %}✓{% elif s.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ s.nom }}</span>{% if s.holat == 'joriy' %}<span class="mt">ҳозир</span>{% elif s.kim %}<span class="mt" title="{{ s.kim }}{% if s.vaqt %} · {{ s.vaqt }}{% endif %}">{{ s.kim }}</span>{% endif %}</div>
@@ -176,7 +176,8 @@
           </div>
           <div class="lh-tile" id="wkTile"></div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
+        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
+        <div style="display:{% if zanjir_limitda %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
         <div id="wkAmal"></div>
         <div class="lh-row">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
