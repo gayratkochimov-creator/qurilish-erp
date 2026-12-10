@@ -6835,9 +6835,11 @@ def limit_jadval(request, pk):
                     if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON else ""),
         # BITTA ZANJIR (2026-12-10, foydalanuvchi: «занжир битта бўлиб турсин»): limit jarayonda (qoralama /
         # zanjir / birinchi kiritish) — faqat limit kartasidagi zanjir; aks holda — faqat haftalik zanjiri
-        "zanjir_limitda": bool(lim_pend_obj or qoralama_obj or ((not lim_pend_obj) and lim_edit_huquq and not amaldagi_bor)),
+        "zanjir_limitda": bool(lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
-        "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None or (lim_edit_huquq and not amaldagi_bor)),
+        # eski usuldagi (faqat summa) limit — tasdiqlangan: hafta alohida yuboriladi
+        "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None
+                                               or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
