@@ -176,7 +176,8 @@
           </div>
           <div class="lh-tile" id="wkTile"></div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:8px;"><span class="lh-lbl" id="wkZanjirLbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
+        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
+        <div style="display:{% if zanjir_limitda %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
         <div id="wkAmal"></div>
         <div class="lh-row">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
@@ -354,7 +355,6 @@ window.LJ_CFG = (function(){
   var TAKLIF_EDIT = {{ taklif_edit|yesno:"true,false" }};
   var TAKLIF_TOKEN = "{{ taklif_token|escapejs }}";
   var PAKET_REJIM = {{ paket_rejim|yesno:"true,false" }};
-  var ZANJIR_LIMITDA = {{ zanjir_limitda|yesno:"true,false" }};   // yangi/qoralama hafta limit zanjiri bilan BIRGA
   var WK_QOSH = "{{ wk_qosh|escapejs }}";   // limit zanjirda — hafta o'sha bosqichga qo'shiladi   // haftalik limit bilan BIRGA yuboriladi (2026-12-10)
   var QORALAMA_BOR = {{ qoralama|yesno:"true,false" }};   // obyektda saqlangan qoralama bor (amaldagi ko'rinishda)
   var LIM_QOSH = {{ lim_qosh_huquq|yesno:"true,false" }};
@@ -384,7 +384,7 @@ window.LJ_CFG = (function(){
   var YIG_KALIT = "lj_yig|{{ p.pk }}|{{ request.user.pk }}|";       // blok +/− holati (shu foydalanuvchi, shu obyekt)
   var YIG_BOSQICH = "{{ yig_bosqich|escapejs }}";                   // keyingi bosqichga yuborilsa o'zgaradi -> hammasi ochiq
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, ZANJIR_LIMITDA: ZANJIR_LIMITDA, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
+  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>
