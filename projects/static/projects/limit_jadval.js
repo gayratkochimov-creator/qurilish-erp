@@ -397,14 +397,14 @@
       b.textContent = h.raqam+'-ҳафта ('+h.sana+') ' + belgi;
       b.title = STATUS_NOMI[h.status] || h.status;
       b.className = (h.locked?'closed ':'') + ('w'+h.id===sel?'active':'');
-      b.onclick = function(){ sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); };
+      b.onclick = function(){ sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
       t.appendChild(b);
     });
     if (CAN_EDIT && !WK_FAQAT_EGASI && DRAFT_ID===null){
       var b = document.createElement('button');
       b.textContent = '+ Янги ҳафта';
       b.className = 'yangi ' + (sel==='yangi'?'active':'');
-      b.onclick = function(){ sel='yangi'; renderAll(); chizExtralar(); autoTikla(); };
+      b.onclick = function(){ sel='yangi'; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
       t.appendChild(b);
     }
   }
@@ -1128,21 +1128,28 @@
     // Режимлар: 0 — ҳаммаси, 1 — тўлиқларни яшириш, 2 — ФАҚАТ тўлиқ олинганлар
     var tKor = document.getElementById('lhToliqKor'), tYash = document.getElementById('lhToliqYash'),
         tFaqat = document.getElementById('lhToliqFaqat'), tWrap = document.getElementById('jadvalWrap');
+    // АВТОМАТИК (2026-12-10, фойдаланувчи: «тўлиқ бажарилган қисми кейинги ҳафтада кўринмасин, қолдиқ иш турлари
+    // кўринсин»): ТАҲРИРЛАНАЁТГАН (янги/қоралама) ҳафтада — «Яшириш», ёпиқ (эски) ҳафтада — «Ҳаммаси». Фойдаланувчи
+    // тугмани ўзи босса — шу ҳафта учун эслаб қолинади (калит ҳафта билан).
     if (tKor && tYash && tFaqat && tWrap){
-      var tKey = 'ljtoliq_' + C.PK + '_' + C.LIM_RAQAM;
-      function tQoy(rejim){
+      var tKey0 = 'ljtoliq2_' + C.PK + '_' + C.LIM_RAQAM + '_';
+      function tKey(){ return tKey0 + sel; }
+      function tQoy(rejim, saqla){
         rejim = (rejim === 1 || rejim === 2) ? rejim : 0;
         tWrap.classList.toggle('toliq-yashir', rejim === 1);
         tWrap.classList.toggle('toliq-faqat', rejim === 2);
         tKor.classList.toggle('on', rejim === 0); tYash.classList.toggle('on', rejim === 1); tFaqat.classList.toggle('on', rejim === 2);
-        try { localStorage.setItem(tKey, String(rejim)); } catch(e){}
+        if (saqla){ try { localStorage.setItem(tKey(), String(rejim)); } catch(e){} }
         nomKengayHammasi();
       }
-      tKor.onclick = function(){ tQoy(0); };
-      tYash.onclick = function(){ tQoy(1); };
-      tFaqat.onclick = function(){ tQoy(2); };
-      var tR0 = 0; try { tR0 = parseInt(localStorage.getItem(tKey) || '0', 10) || 0; } catch(e){}
-      tQoy(tR0);
+      tKor.onclick = function(){ tQoy(0, true); };
+      tYash.onclick = function(){ tQoy(1, true); };
+      tFaqat.onclick = function(){ tQoy(2, true); };
+      window.ljToliqQoll = function(){
+        var r = null; try { r = localStorage.getItem(tKey()); } catch(e){}
+        tQoy(r !== null ? (parseInt(r, 10) || 0) : (tahrirmi() ? 1 : 0), false);
+      };
+      window.ljToliqQoll();
     }
     // «Фақат сўралганлар» — танланган ҳафтада сўралган қаторлар (ҳар объект/лимит учун эслаб қолинади)
     var sBtn = document.getElementById('btnSoralgan'), sWrap = document.getElementById('jadvalWrap');
