@@ -516,6 +516,12 @@
           acts += ruxsatTugma;
         }
       }
+      // БИТТА ЗАНЖИР (2026-12-10): янги/қоралама ҳафта лимит занжири билан БИРГА юради — унинг занжири
+      // лимит картасидаги билан АЙНАН бир хил кўрсатилади; тасдиқланган/алоҳида ҳафта — ўз занжири (тўлиқ ✓)
+      var limSt = document.querySelector('#limZanjir .lh-steps'), lbl = document.getElementById('wkZanjirLbl');
+      var birga = !!(C.ZANJIR_LIMITDA && limSt && (!h || h.status === 'draft'));
+      if (birga) stepsEl.innerHTML = limSt.innerHTML;
+      if (lbl) lbl.textContent = birga ? 'Тасдиқлаш занжири · умумий лимит билан БИРГА' : 'Тасдиқлаш занжири';
       amal.innerHTML = acts;
       if (note){
         var ns = note.querySelector('span');
