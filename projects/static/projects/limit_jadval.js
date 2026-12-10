@@ -16,6 +16,8 @@
   var TAKLIF_EDIT = C.TAKLIF_EDIT;
   var TAKLIF_TOKEN = C.TAKLIF_TOKEN;
   var QORALAMA_BOR = C.QORALAMA_BOR;
+  var PAKET_REJIM = !!C.PAKET_REJIM;     // haftalik umumiy limit bilan BIRGA yuboriladi (2026-12-10)
+  var paketYub = false;                  // «▶ Занжирга юбориш» (qoralama) — limit + haftalik birga
   var LIM_QOSH = C.LIM_QOSH;
   var TAKLIF_QULF = C.TAKLIF_QULF;
   var TAKLIF_HAJM = !!C.TAKLIF_HAJM;   // proverchik: narx + HAJM (2026-12-05)
@@ -1919,7 +1921,7 @@
     });
     var wkHint = document.getElementById('wkFtHint');
     if (wkHint) wkHint.textContent = edit
-      ? (ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
+      ? (PAKET_REJIM && !ruxsatRejim ? 'Сақлаш: ҳафта ва умумий лимит қоралама бўлиб сизда қолади. Юбориш: иккаласи БИРГА чапдаги «▶ Занжирга юбориш» билан кетади.' : ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
                      : 'Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади — снабжения → ПТО хулосаси → директор → проверчик → админ.')
       : 'Бу ҳафта қулф. Янги ҳафта киритиш учун «+ Янги ҳафта» табини танланг.';
     document.querySelectorAll('#ljBody tr.lim-addrow').forEach(function(b){ b.style.display = (LIM_EDIT || LIM_QOSH) ? '' : 'none'; });
@@ -2127,15 +2129,16 @@
       limZanjir=false; limMode='qoralama';
       var hD = haftaTop(sel);
       // Бўш ҚОРАЛАМА сақланади (2026-10-24): қаторлари ўчирилади; юбориш/янги ҳафта учун объём шарт
-      if (action !== 'save' || !(hD && hD.status === 'draft')){ alert('Камида битта қаторга объём киритинг.'); return; }
-      if (!confirm('Ҳафталикда объём йўқ — қоралама БЎШ сақланади (барча қаторлари ўчирилади). Давом этамизми?')) return;
+      if (action !== 'save' || !(hD && hD.status === 'draft')){
+        if (!(paketYub && TAKLIF_EDIT)){ alert('Камида битта қаторга объём киритинг.'); return; }
+      } else if (!confirm('Ҳафталикда объём йўқ — қоралама БЎШ сақланади (барча қаторлари ўчирилади). Давом этамизми?')) return;
     }
     if (limMode !== 'qoralama' && (!ADM_TOGRI || limZanjir) && limBor &&
-        !confirm('Умумий лимит ўзгаришлари СНАБЖЕНИЕ → ПТО → ДИРЕКТОР → ПРОВЕРЧИК → АДМИН занжирига сўров бўлиб кетади ва Тасдиқлар бўлимида кўринади. Давом этамизми?')){ limZanjir=false; limMode='qoralama'; return; }
+        !confirm('Умумий лимит ўзгаришлари'+(items.length ? ' ва ҳафталик (БИРГА)' : '')+' СНАБЖЕНИЕ → ПТО → ДИРЕКТОР → ПРОВЕРЧИК → АДМИН занжирига сўров бўлиб кетади ва Тасдиқлар бўлимида кўринади. Давом этамизми?')){ limZanjir=false; limMode='qoralama'; return; }
     if (limMode === 'qoralama' && limBor &&
         !confirm((QORALAMA_BOR && !TAKLIF_EDIT ? 'ДИҚҚАТ: бу объектда сақланган ҚОРАЛАМА бор — у ҳозирги жадвал ҳолати билан АЛМАШТИРИЛАДИ.\n\n' : '')+
                  'Умумий лимит ўзгаришлари ҚОРАЛАМА сифатида сақланади (занжирга юборилмайди) — кейин «📝 Қораламани очиш» орқали давом этасиз. Юбориш учун «▶ Лимитни юбориш»ни босасиз. Давом этамизми?')){ return; }
-    if (!items.length && action==='submit'){ alert('Ҳафтани ёпиш учун ҳафталик устунига объём киритинг.'); return; }
+    if (!items.length && action==='submit' && !paketYub){ alert('Ҳафтани ёпиш учун ҳафталик устунига объём киритинг.'); return; }
     var h = haftaTop(sel);
     var wsEl = document.getElementById('wkStart'), weEl = document.getElementById('wkEnd');
     var lsEl = document.getElementById('limStart'), leEl = document.getElementById('limEnd');
@@ -2152,7 +2155,11 @@
       payload.req_items = tq; payload.token = TAKLIF_TOKEN; taklifDirty = false;
     }
     limZanjir = false; limMode = 'qoralama';
-    if (action==='submit' && !confirm('Ҳафта ёпилади — сўров тасдиқлаш занжирига (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилади. Давом этамизми?')) return;
+    if (paketYub){
+      // PAKET: tasdiq oynasi tugma bosilganda so'raldi; admin tanlagan bosqich ham ketadi
+      payload.bosqich = paketYub === true ? '' : paketYub;
+      paketYub = false;
+    } else if (action==='submit' && !confirm('Ҳафта ёпилади — сўров тасдиқлаш занжирига (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилади. Давом этамизми?')) return;
     // Forma ketgach kechikkan avtosaqlash eski holatni QAYTA yozib qo'ymasin
     yuborilmoqda = true; clearTimeout(autoT);
     payload.wk_token = WK_TOKEN;
@@ -2242,6 +2249,17 @@
     document.getElementById('ljPayload').value = JSON.stringify(pay);
     document.getElementById('ljForm').submit();
   };
+  // ▶ ЗАНЖИРГА ЮБОРИШ (qoralama, 2026-12-10): jadvaldagi taklif + haftalik ustun SAQLANIB, ikkalasi BIRGA
+  // zanjirga ketadi (server: action=submit + req_items -> paket). Taklif tahrir rejimi bo'lmasa — oddiy forma.
+  var pF = document.getElementById('paketForm');
+  if (pF && TAKLIF_EDIT) pF.addEventListener('submit', function(e){
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!confirm('Умумий лимит ва ҳафталик БИРГА занжирга (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилсинми?')) return;
+    var sel_ = pF.querySelector('select[name="bosqich"]');
+    paketYub = (sel_ && sel_.value) ? sel_.value : true;
+    yuborish('submit');
+    paketYub = false;
+  }, true);
   if (TAKLIF_EDIT){
     // Saqlanmagan tahrir bilan bosqichni o'tkazib yubormaslik
     document.querySelectorAll('form.lim-amal-f').forEach(function(f){

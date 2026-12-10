@@ -5636,6 +5636,57 @@ def _paket_bogla(lim):
     return wk
 
 
+def _paket_wk_status(st):
+    """Limit zanjiri bosqichi -> haftalik zanjirdagi xuddi shu bosqich (admin: adm -> submitted)."""
+    return "submitted" if st == "adm" else st
+
+
+def _lj_qoralama_yubor(request, lim, q, st):
+    """Limit QORALAMAsini zanjirga (st bosqichiga) yuboradi; admin ruxsatlari bir martalik — yopiladi.
+    Tranzaksiya ichida chaqiriladi."""
+    from django.utils import timezone as _tz
+    p = lim.project
+    q.status = st
+    q.requested_by = request.user
+    q.created_at = _tz.now()
+    q.old_material, q.old_labor = p.limit_material, p.limit_labor
+    q.old_machinery, q.old_other = p.limit_machinery, p.limit_other
+    q.reason = "Limit jadvalidan tahrir"
+    q.decision_note = ""
+    q.save()
+    lim.items.filter(tahrir_ruxsat=True).update(tahrir_ruxsat=False)   # qator ruxsatlari ham bir martalik
+    if lim.tahrir_ruxsat:
+        lim.tahrir_ruxsat = False   # ruxsat bir martalik
+        lim.save(update_fields=["tahrir_ruxsat"])
+
+
+def _paket_hafta_yubor(lim, req, st, wk=None):
+    """PAKET 2-bosqich (2026-12-10): umumiy limit so'rovi zanjirga ketganda QORALAMA haftalik ham u bilan
+    BIRGA — xuddi shu bosqichga o'tadi va so'rovga bog'lanadi. Miqdor yozilmagan hafta qoralamada qoladi.
+    Tranzaksiya ichida chaqiriladi. Qaytaradi: yuborilgan hafta yoki None."""
+    if wk is None:
+        wk = (WeeklyRequest.objects.filter(limit=lim, status="draft")
+              .order_by("-id").first())
+    if wk is None or wk.status != "draft" or not wk.items.exists():
+        return None
+    wk.paket_limit = req
+    wk.status = _paket_wk_status(st)
+    wk.save(update_fields=["paket_limit", "status"])
+    return wk
+
+
+def _paket_xabar(request, wk, st):
+    """Paket yuborilgach: keyingi bosqich egasiga BITTA Telegram, PTO hamkasblariga «kim yubordi» xabari."""
+    p = wk.project
+    davr = f"{wk.week_start:%d.%m}–{wk.week_end:%d.%m}"
+    _hamkasbga_xabar(request, wk, "draft", f"✓ {p.code} — умумий лимит ва {davr} ҳафталигини "
+                                           f"{_kim(request.user)} юборди — сиздан амал керак эмас.")
+    nom = WK_BOSQICH_NOM.get(wk.status, wk.status)
+    xb = _wk_xabar(request, wk, wk.status, f"📋 {p.code} — умумий лимит ва {davr} ҳафталик сўрови сизга келди "
+                                          f"({nom} босқичи). Юборди: {_kim(request.user)}.")
+    return f"Умумий лимит ва {davr} ҳафталик БИРГА {nom}га юборилди." + xb
+
+
 def _lj_qoralama_yoz(request, lim, items, sums):
     """Tayyor qatorlar ro'yxatini QORALAMA bo'lib yozadi (eskisi almashadi)."""
     p = lim.project
@@ -5662,7 +5713,7 @@ def _lj_qoralama_yoz(request, lim, items, sums):
     return qayt
 
 
-def _lj_qoralama_amal(request, lim, amal):
+def _lj_qoralama_amal(request, lim, amal, bosqich=None):
     """Qoralama bilan amal: send — zanjirga yuborish; apply — admin to'g'ridan
     qo'llaydi; delete — o'chirish."""
     p = lim.project
@@ -5706,26 +5757,20 @@ def _lj_qoralama_amal(request, lim, amal):
         _st = _limit_boshlangich(p)
         # ADMIN zanjirni istalgan bosqichga yuboradi (2026-12-05, foydalanuvchi: «админ занжирни хоҳлаган
         # узерга ўтказиш имконияти бўлиши керак»)
-        _tanl = request.POST.get("bosqich") or ""
+        _tanl = (bosqich if bosqich is not None else request.POST.get("bosqich")) or ""
         if _tanl and is_admin(request.user):
             if _tanl not in LIM_JARAYON:
                 messages.error(request, "Bosqich noto'g'ri.")
                 return qayt
             _st = _tanl
+        _paket_bogla(lim)
         with transaction.atomic():
-            q.status = _st
-            q.requested_by = request.user
-            q.created_at = _tz.now()
-            q.old_material, q.old_labor = p.limit_material, p.limit_labor
-            q.old_machinery, q.old_other = p.limit_machinery, p.limit_other
-            q.reason = "Limit jadvalidan tahrir"
-            q.decision_note = ""
-            q.save()
-            lim.items.filter(tahrir_ruxsat=True).update(tahrir_ruxsat=False)   # qator ruxsatlari ham bir martalik
-            if lim.tahrir_ruxsat:
-                lim.tahrir_ruxsat = False   # ruxsat bir martalik
-                lim.save(update_fields=["tahrir_ruxsat"])
-        messages.success(request, _limit_yubor_xabar(_st))
+            _lj_qoralama_yubor(request, lim, q, _st)
+            wk = _paket_hafta_yubor(lim, q, _st)
+        if wk is not None:
+            messages.success(request, _paket_xabar(request, wk, _st))
+        else:
+            messages.success(request, _limit_yubor_xabar(_st))
         return qayt
     messages.error(request, "Noma'lum amal.")
     return qayt
@@ -5827,6 +5872,7 @@ def limit_jadval(request, pk):
             return _qayt()
         if not isinstance(payload, dict):
             payload = {}
+        paket = None      # (limit so'rovi, bosqich) — haftalik u bilan BIRGA zanjirga ketadi (2026-12-10)
         # Zanjirdagi TAKLIFni saqlash — bosqich egasi (snab/PTO xulosa/admin)
         if payload.get("action") == "req_save":
             return _lj_taklif_saqla(request, lim, payload)
@@ -6061,7 +6107,9 @@ def limit_jadval(request, pk):
                         # Admin ruxsati BIR MARTALIK — so'rov yuborilgach yopiladi
                         lim.tahrir_ruxsat = False
                         lim.save(update_fields=["tahrir_ruxsat"])
-                messages.success(request, _limit_yubor_xabar(_st))
+                paket = (req0, _st)       # haftalikka miqdor yozilgan bo'lsa — u ham shu bilan birga ketadi
+                if not payload.get("items"):
+                    messages.success(request, _limit_yubor_xabar(_st))
         elif lim_ozgarish and is_admin(request.user) and lim_edit_huquq:
             # Admin — to'g'ridan-to'g'ri qo'llanadi
             qoladi = lim.items.exclude(id__in=lim_del).count() + len(yangilar)
@@ -6319,7 +6367,20 @@ def limit_jadval(request, pk):
                 messages.error(request, "; ".join(_oshgan_q) + ". Сақланмади.")
                 return _qayt()
             messages.warning(request, "ДИҚҚАТ (админ): " + "; ".join(_oshgan_q))
+        # PAKET (2026-12-10): «Юбориш» bosilganda limit QORALAMASI bo'lsa — haftalik u bilan BIRGA ketadi
+        paket_q = None
+        if paket is None and payload.get("action") == "submit" and ruxsat_hafta is None:
+            paket_q = lim.requests.filter(status="draft").order_by("-id").first()
+            if paket_q is not None and not paket_q.proposed_items.exists():
+                paket_q = None
+            if paket_q is not None and not _lj_taklif_huquq(request.user, paket_q):
+                paket_q = None
         if not yangi_items:
+            if paket is not None:
+                messages.success(request, _limit_yubor_xabar(paket[1]))   # haftalikda miqdor yo'q — faqat limit
+                return _qayt()
+            if paket_q is not None:
+                return _lj_qoralama_amal(request, lim, "send", bosqich=str(payload.get("bosqich") or ""))   # haftasiz — faqat limit
             if (lim_ozgardi or lim_ozgarish) and payload.get("action") != "submit":
                 # Faqat Умумий tahrirlandi (natija xabari yuqorida) — haftalikka tegilmaydi
                 return _qayt()
@@ -6366,7 +6427,16 @@ def limit_jadval(request, pk):
                                           f"haftasi tahrirlandi ({len(yangi_items)} qator). Ruxsat yopildi.")
             return _qayt()
         _lt_ok, _lt_sabab = _limit_tasdiq_holati(lim)
-        if payload.get("action") == "submit" and not _lt_ok:
+        if paket_q is not None:
+            if lim.requests.filter(status__in=LIM_JARAYON).exists():
+                messages.error(request, "Limit so'rovi zanjirda turibdi — avval u yakunlansin.")
+                return _qayt()
+            payload["action"] = "save"
+            paket = (paket_q, _limit_boshlangich(p))
+            _tanl = str(payload.get("bosqich") or "")
+            if _tanl and is_admin(request.user) and _tanl in LIM_JARAYON:
+                paket = (paket_q, _tanl)       # admin zanjirni istalgan bosqichdan boshlaydi
+        elif payload.get("action") == "submit" and not _lt_ok:
             payload["action"] = "save"
             messages.warning(request, f"{_lt_sabab} — ҳафталик кейинги фойдаланувчига ЮБОРИЛМАДИ, "
                                       "фақат қоралама бўлиб сақланди. Умумий лимит тўлиқ тасдиқлангач юборинг.")
@@ -6385,10 +6455,16 @@ def limit_jadval(request, pk):
                 it.request = draft
             WeeklyRequestItem.objects.bulk_create(yangi_items)
             _paket_bogla(lim)
-            if payload.get("action") == "submit":
+            if paket is not None:
+                if paket[0].status == "draft":
+                    _lj_qoralama_yubor(request, lim, paket[0], paket[1])
+                _paket_hafta_yubor(lim, paket[0], paket[1], wk=draft)
+            elif payload.get("action") == "submit":
                 draft.status = _wk_keyingi(p, "draft")
                 draft.save(update_fields=["status"])
-        if payload.get("action") == "submit":
+        if paket is not None:
+            messages.success(request, _paket_xabar(request, draft, paket[1]))
+        elif payload.get("action") == "submit":
             _hamkasbga_xabar(request, draft, "draft",
                              f"✓ {p.code} — {draft.week_start:%d.%m}–{draft.week_end:%d.%m} haftalik so'rovini "
                              f"{_kim(request.user)} yubordi — sizdan amal kerak emas.")
@@ -6739,6 +6815,9 @@ def limit_jadval(request, pk):
         "is_adm": is_admin(request.user),
         "lim_pending": bool(lim_pend_obj),
         "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
+        # PAKET (2026-12-10): haftalik umumiy limit bilan BIRGA yuboriladi — limit qoralamasi bor yoki
+        # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
+        "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None or (lim_edit_huquq and not amaldagi_bor)),
         "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
         "hafta_json": hafta_data, "av_fakt_json": av_fakt,
