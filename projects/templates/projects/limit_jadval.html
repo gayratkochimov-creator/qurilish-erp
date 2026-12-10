@@ -190,9 +190,11 @@
         <div class="acts">
           <button type="button" class="lj-sec" id="btnSaqla" title="Ҳафталик — қоралама; Умумий ўзгаришлар — қоралама (занжирга юборилмайди)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>Сақлаш</button>
           {% if paket_rejim %}<span class="hint" id="paketHint" style="color:#1e40af; font-weight:700;">📦 Ҳафталик умумий лимит билан БИРГА юборилади — чапдаги «▶ Занжирга юбориш» тугмаси билан.</span>{% else %}
-          <button type="button" class="lj-pri" id="btnYopish" {% if not wk_yubor_ok %}disabled style="opacity:.55; cursor:not-allowed;" title="{{ wk_yubor_sabab }} — юбориб бўлмайди, фақат «Сақлаш»"{% else %}title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>{% endif %}
+          {% if wk_qosh %}<button type="button" class="lj-pri" id="btnYopish" title="Ҳафта умумий лимит занжирига қўшилади — ҳозирги босқичдан ({{ wk_qosh }}) бирга ўтади"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Лимит занжирига қўшиш<span class="to">→ {{ wk_qosh }}</span></button>{% else %}
+          <button type="button" class="lj-pri" id="btnYopish" {% if not wk_yubor_ok %}disabled style="opacity:.55; cursor:not-allowed;" title="{{ wk_yubor_sabab }} — юбориб бўлмайди, фақат «Сақлаш»"{% else %}title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>{% endif %}{% endif %}
         </div>
-        {% if not wk_yubor_ok and not paket_rejim %}<span class="hint" style="color:#b91c1c; font-weight:700;">⚠ {{ wk_yubor_sabab }}. Ҳафталик фақат сақланади — умумий лимит тўлиқ тасдиқлангач юборилади.</span>{% endif %}
+        {% if wk_qosh %}<span class="hint" id="wkQoshHint" style="color:#1e40af; font-weight:700;">📦 Умумий лимит занжирда ({{ wk_qosh }}) — ҳафта унга қўшилади ва кейинги босқичлардан БИРГА ўтади.</span>
+        {% elif not wk_yubor_ok and not paket_rejim %}<span class="hint" style="color:#b91c1c; font-weight:700;">⚠ {{ wk_yubor_sabab }}. Ҳафталик фақат сақланади — умумий лимит тўлиқ тасдиқлангач юборилади.</span>{% endif %}
         <span class="hint" id="wkFtHint">Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади.</span>
       </div>
       {% endif %}
@@ -351,7 +353,8 @@ window.LJ_CFG = (function(){
   var TAKLIF = {{ taklif_view|yesno:"true,false" }};
   var TAKLIF_EDIT = {{ taklif_edit|yesno:"true,false" }};
   var TAKLIF_TOKEN = "{{ taklif_token|escapejs }}";
-  var PAKET_REJIM = {{ paket_rejim|yesno:"true,false" }};   // haftalik limit bilan BIRGA yuboriladi (2026-12-10)
+  var PAKET_REJIM = {{ paket_rejim|yesno:"true,false" }};
+  var WK_QOSH = "{{ wk_qosh|escapejs }}";   // limit zanjirda — hafta o'sha bosqichga qo'shiladi   // haftalik limit bilan BIRGA yuboriladi (2026-12-10)
   var QORALAMA_BOR = {{ qoralama|yesno:"true,false" }};   // obyektda saqlangan qoralama bor (amaldagi ko'rinishda)
   var LIM_QOSH = {{ lim_qosh_huquq|yesno:"true,false" }};
   var TAKLIF_QULF = {{ taklif_qulf|yesno:"true,false" }};
@@ -380,7 +383,7 @@ window.LJ_CFG = (function(){
   var YIG_KALIT = "lj_yig|{{ p.pk }}|{{ request.user.pk }}|";       // blok +/− holati (shu foydalanuvchi, shu obyekt)
   var YIG_BOSQICH = "{{ yig_bosqich|escapejs }}";                   // keyingi bosqichga yuborilsa o'zgaradi -> hammasi ochiq
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
+  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>

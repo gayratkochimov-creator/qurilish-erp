@@ -6441,6 +6441,12 @@ def limit_jadval(request, pk):
             _tanl = str(payload.get("bosqich") or "")
             if _tanl and is_admin(request.user) and _tanl in LIM_JARAYON:
                 paket = (paket_q, _tanl)       # admin zanjirni istalgan bosqichdan boshlaydi
+        elif (paket is None and payload.get("action") == "submit" and lim_pend_obj is not None
+              and lim_pend_obj.status in LIM_JARAYON):
+            # Limit so'rovi ALLAQACHON zanjirda (2026-12-10, foydalanuvchi qarori «жорий босқичга»): hafta
+            # o'sha so'rov turgan bosqichga qo'shiladi va keyingi bosqichlardan u bilan BIRGA o'tadi
+            paket = (lim_pend_obj, lim_pend_obj.status)
+            payload["action"] = "save"
         elif payload.get("action") == "submit" and not _lt_ok:
             payload["action"] = "save"
             messages.warning(request, f"{_lt_sabab} — ҳафталик кейинги фойдаланувчига ЮБОРИЛМАДИ, "
@@ -6824,6 +6830,9 @@ def limit_jadval(request, pk):
         "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
         # PAKET (2026-12-10): haftalik umumiy limit bilan BIRGA yuboriladi — limit qoralamasi bor yoki
         # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
+        # Limit zanjirda — hafta «Ҳафтани юбориш» bilan o'sha bosqichga qo'shiladi (bosqich nomi)
+        "wk_qosh": (LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status)
+                    if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON else ""),
         "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None or (lim_edit_huquq and not amaldagi_bor)),
         "snab_yoq": not _snab_bor(p),

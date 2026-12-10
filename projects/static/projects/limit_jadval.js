@@ -16,7 +16,7 @@
   var TAKLIF_EDIT = C.TAKLIF_EDIT;
   var TAKLIF_TOKEN = C.TAKLIF_TOKEN;
   var QORALAMA_BOR = C.QORALAMA_BOR;
-  var PAKET_REJIM = !!C.PAKET_REJIM;     // haftalik umumiy limit bilan BIRGA yuboriladi (2026-12-10)
+  var PAKET_REJIM = !!C.PAKET_REJIM, WK_QOSH = C.WK_QOSH || '';     // haftalik umumiy limit bilan BIRGA yuboriladi (2026-12-10)
   var paketYub = false;                  // «▶ Занжирга юбориш» (qoralama) — limit + haftalik birga
   var LIM_QOSH = C.LIM_QOSH;
   var TAKLIF_QULF = C.TAKLIF_QULF;
@@ -2164,6 +2164,8 @@
       // PAKET: tasdiq oynasi tugma bosilganda so'raldi; admin tanlagan bosqich ham ketadi
       payload.bosqich = paketYub === true ? '' : paketYub;
       paketYub = false;
+    } else if (action==='submit' && WK_QOSH){
+      if (!confirm('Умумий лимит занжирда турибди ('+WK_QOSH+' босқичи). Ҳафта унга ҚЎШИЛАДИ ва кейинги босқичлардан БИРГА ўтади. Давом этамизми?')) return;
     } else if (action==='submit' && !confirm('Ҳафта ёпилади — сўров тасдиқлаш занжирига (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилади. Давом этамизми?')) return;
     // Forma ketgach kechikkan avtosaqlash eski holatni QAYTA yozib qo'ymasin
     yuborilmoqda = true; clearTimeout(autoT);
