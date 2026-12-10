@@ -464,6 +464,12 @@ class WeeklyRequest(models.Model):
     # ADMIN bergan BIR MARTALIK ruxsat: yopiq (yuborilgan/tasdiqlangan) haftani jadvalda
     # qayta tahrirlash — har hafta uchun alohida; saqlangach o'zi yopiladi
     tahrir_ruxsat = models.BooleanField("Tahrirga admin ruxsati", default=False)
+    # PAKET (2026-12-10, foydalanuvchi: «умумий лимит ва ҳафталик занжир битта бўлиши керак»): shu hafta
+    # qaysi umumiy limit so'rovi (qoralama/zanjir) bilan BIRGA yuradi. Bo'sh — hafta alohida (eski tartib)
+    paket_limit = models.ForeignKey(
+        LimitChangeRequest, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="paket_haftalar", verbose_name="Paket: umumiy limit so'rovi",
+    )
     # So'rovni OXIRGI marta kim tahrirlagan (admin/PTO)
     edited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,

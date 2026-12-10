@@ -5619,6 +5619,23 @@ def _lj_qoralama_yarat(request, lim, payload, qayt_kerak=True):
     return r_ if qayt_kerak else None      # None — muvaffaqiyat, chaqiruvchi haftalikni davom ettiradi
 
 
+def _paket_bogla(lim):
+    """PAKET (2026-12-10): limitning QORALAMA haftaligini umumiy limit QORALAMAsiga bog'laydi — keyin ular
+    zanjirga birga ketadi. Qoralama limit so'rovi har saqlashda qayta yaratiladi (eskisi o'chadi, bog'lanish
+    SET_NULL bo'ladi), shuning uchun har saqlashdan keyin chaqiriladi. Yakunlangan so'rovga bog'lanish uziladi."""
+    wk = WeeklyRequest.objects.filter(limit=lim, status="draft").order_by("-id").first()
+    if wk is None:
+        return None
+    req = lim.requests.filter(status="draft").order_by("-id").first()
+    if req is None and wk.paket_limit_id:
+        req = lim.requests.filter(pk=wk.paket_limit_id, status__in=LIM_JARAYON).first()
+    yangi = req.pk if req else None
+    if wk.paket_limit_id != yangi:
+        WeeklyRequest.objects.filter(pk=wk.pk).update(paket_limit=yangi)
+        wk.paket_limit_id = yangi
+    return wk
+
+
 def _lj_qoralama_yoz(request, lim, items, sums):
     """Tayyor qatorlar ro'yxatini QORALAMA bo'lib yozadi (eskisi almashadi)."""
     p = lim.project
@@ -5639,6 +5656,7 @@ def _lj_qoralama_yoz(request, lim, items, sums):
             new_machinery=sums["machinery"], new_other=sums["other"],
             reason="Qoralama (limit jadvali)", requested_by=request.user)
         LimitChangeItem.objects.bulk_create([LimitChangeItem(request=q, **it) for it in items])
+        _paket_bogla(lim)
     messages.success(request, f"Qoralama saqlandi ({len(items)} qator). Zanjirga YUBORILMADI — "
                               "keyin shu yerdan davom ettirasiz yoki «Лимитни юбориш»ni bosasiz.")
     return qayt
@@ -6317,6 +6335,7 @@ def limit_jadval(request, pk):
                 if ws_ and we_:          # faqat_limit rejimida sanalar o'qilmagan bo'lishi mumkin
                     draft.week_start, draft.week_end = ws_, we_
                     draft.save(update_fields=["week_start", "week_end"])
+                _paket_bogla(lim)
             messages.success(request, "Qoralama bo'sh saqlandi — barcha qatorlari o'chirildi (0 qator).")
             return _qayt()
 
@@ -6365,6 +6384,7 @@ def limit_jadval(request, pk):
             for it in yangi_items:
                 it.request = draft
             WeeklyRequestItem.objects.bulk_create(yangi_items)
+            _paket_bogla(lim)
             if payload.get("action") == "submit":
                 draft.status = _wk_keyingi(p, "draft")
                 draft.save(update_fields=["status"])
