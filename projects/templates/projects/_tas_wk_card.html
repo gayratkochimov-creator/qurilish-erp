@@ -86,6 +86,10 @@
   </div>
   <div class="tacts">
     <a href="{% url 'limit_jadval' w.obj.project_id %}?limit={{ w.obj.limit.raqam|default:1 }}&korinish=amaldagi&hafta={{ w.obj.id }}" title="Шу ҳафта очилади (тўлиқ жадвал)" class="btn-ok" style="background:#1a5fb4; text-decoration:none; text-align:center; display:block;">📊 Жадвалда очиш</a>
+    {% if w.obj.paket_limit_id %}
+    {# PAKET (2026-12-10): umumiy limit bilan BIRGA — amallar limit kartasida, ikkalasi birga o'tadi #}
+    <div class="tmeta paket-wk" style="max-width:230px; color:#1e40af; font-weight:700;">📦 Умумий лимит билан БИРГА — юбориш, қайтариш ва тасдиқлаш лимит картасида (иккаласи бирга ўтади).</div>
+    {% else %}
     {% if stage == 'snab' %}
       <form method="post" action="{% url 'weekly_action' w.obj.id %}"><input type="hidden" name="action" value="snab_return"><input type="hidden" name="next" value="tasdiqlar">{% csrf_token %}<button class="btn-ok">✓ Нархланди — ПТО хулосасига</button></form>
     {% elif stage == 'pto2' %}
@@ -116,6 +120,7 @@
       <input type="text" name="reject_note" class="rejnote" placeholder="сабаби (тўғрилаш учун)...">
       <button class="btn-no">↩ Орқага юбориш</button>
     </form>
+    {% endif %}
     {% endif %}
   </div>
 </div>

@@ -11,7 +11,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from django.db.models import Sum
+from django.db.models import Prefetch, Sum
 
 from .models import (_LINE_TOTAL, Firma, GrafikRow, LimitChangeItem,
                      LimitChangeRequest, LimitItem, Project, WeeklyRequest,
@@ -1451,7 +1451,10 @@ def _tasdiqlar_data(status="dir", user=None):
         lreqs = lreqs.filter(project__in=_proj_qs)
     lreqs = (lreqs.select_related("project", "project__firma", "limit", "requested_by", "director_by",
                                   "snab_by", "pto2_by", "prov_by", "decided_by", "edited_by")
-             .prefetch_related("proposed_items", "limit__items").order_by("-created_at"))
+             .prefetch_related("proposed_items", "limit__items",
+                               Prefetch("paket_haftalar", to_attr="_paket_wk",   # PAKET (2026-12-10)
+                                        queryset=WeeklyRequest.objects.exclude(status__in=["draft", "approved"])))
+             .order_by("-created_at"))
     LI_CLS = {"material": "mat", "labor": "lab", "machinery": "mach", "other": "oth", "avans": "av"}
     wreqs = WeeklyRequest.objects.filter(status__in=_wk_sts)
     if _proj_qs is not None:
@@ -1560,6 +1563,7 @@ def _tasdiqlar_data(status="dir", user=None):
             ],
             "items": items, "groups": lgroups, "farq_faqat": farq_faqat, "yashirin": yashirin,
             "jadval_url": _lj_url(r.limit) if r.limit else "",
+            "paket_wk": (r._paket_wk or [None])[0],   # PAKET (2026-12-10): birga yuradigan haftalik
             "u_jami_str": _money(lu_j), "f_jami_str": _money(lf_j),
             "q_jami_str": _money(lu_j - lf_j),
         })
@@ -5817,6 +5821,7 @@ def limit_jadval(request, pk):
     haftalar = list(WeeklyRequest.objects.filter(limit=lim)
                     .exclude(status="rejected")
                     .order_by("week_start", "id")
+                    .select_related("paket_limit")
                     .prefetch_related("items"))
     draft = next((w for w in haftalar if w.status == "draft"), None)
     # BOSQICH EGASI TAHRIRI (2026-12-05, foydalanuvchi: «админ ва проверчик қисмида тўлиқ таҳрирлаш ва
@@ -6586,6 +6591,8 @@ def limit_jadval(request, pk):
             "adm_by": _kim(w.approved_by) if w.approved_by_id else "",
             "adm_at": f"{_lt0(w.approved_at):%d.%m %H:%M}" if w.approved_at else "",
             "qaytarish": (w.reject_note or "") if (w.reject_note or "").startswith("↩") and w.status != "approved" else "",
+            # PAKET (2026-12-10): umumiy limit so'rovi bilan birga zanjirda — amallar limit kartasida
+            "paket": bool(w.paket_limit_id and w.paket_limit.status in LIM_JARAYON),
         })
 
     # Yangi hafta uchun taklif sanalar
@@ -6817,6 +6824,7 @@ def limit_jadval(request, pk):
         "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
         # PAKET (2026-12-10): haftalik umumiy limit bilan BIRGA yuboriladi — limit qoralamasi bor yoki
         # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
+        "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None or (lim_edit_huquq and not amaldagi_bor)),
         "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
@@ -7521,10 +7529,94 @@ def limit_yangi(request, pk):
     return redirect(_lj_url(lim))
 
 
+_PAKET_IMZO = ("snab", "pto2", "director", "prov")      # *_by / *_at — ikkala modelda bir xil nomli
+
+
+def _paket_imzo_kochir(manba, nishon):
+    """Bosqich imzolari (kim/qachon) paketning bir qismidan ikkinchisiga ko'chiriladi."""
+    fields = []
+    for f in _PAKET_IMZO:
+        for suf in ("_by_id", "_at"):
+            if getattr(nishon, f + suf) != getattr(manba, f + suf):
+                setattr(nishon, f + suf, getattr(manba, f + suf))
+                fields.append(f + suf.replace("_id", ""))
+    return fields
+
+
+def _paket_hafta_tasdiqla(request, wk):
+    """Paketdagi haftalikni admin tasdig'i (limit tasdiqlangach). Limitdan oshish tekshiruvi yo'q — limit
+    hozirgina shu haftalik bilan birga tasdiqlandi; Excel Telegrami limit tasdig'ida yuborilgan."""
+    from django.utils import timezone
+    wk.status = "approved"
+    wk.approved_by = request.user
+    wk.approved_at = timezone.now()
+    wk.pto_notified = False
+    wk.save(update_fields=["status", "approved_by", "approved_at", "pto_notified"])
+    _limitga_yangi_materiallar(wk)
+
+
+def _paket_limitdan(request, req, eski):
+    """PAKET 3-bosqich (2026-12-10): limit so'rovi bosqichi o'zgardi — bog'langan haftalik ham ergashadi
+    (oldinga, orqaga, qoralamaga, tasdiq, rad). Xabar asl amalning o'zida (bitta) yuboriladi."""
+    if req.status == eski:
+        return
+    for wk in req.paket_haftalar.exclude(status="approved"):
+        with transaction.atomic():
+            if req.status == "approved":
+                _paket_hafta_tasdiqla(request, wk)
+                messages.success(request, f"{wk.week_start:%d.%m}–{wk.week_end:%d.%m} ҳафталик ҳам БИРГА тасдиқланди.")
+                continue
+            if req.status == "rejected":
+                wk.status, wk.paket_limit = "draft", None     # limit rad etildi — hafta PTOga, alohida
+                wk.reject_note = ("↩ Умумий лимит рад этилди: " + (req.decision_note or ""))[:500]
+                wk.save(update_fields=["status", "paket_limit", "reject_note"])
+                continue
+            yangi = "draft" if req.status == "draft" else _paket_wk_status(req.status)
+            fields = _paket_imzo_kochir(req, wk)
+            if wk.status != yangi:
+                wk.status = yangi
+                fields.append("status")
+            if fields:
+                wk.save(update_fields=fields)
+        if (req.status in ("snab", "pto2", "dir") and eski in (["draft"] + LIM_JARAYON)
+                and LIM_JARAYON.index(req.status) > (LIM_JARAYON.index(eski) if eski in LIM_JARAYON else -1)):
+            # limit oldinga o'tishida Telegram yo'q edi — paket egasiga bitta xabar
+            _wk_xabar(request, wk, wk.status, f"📋 {wk.project.code} — умумий лимит ва {wk.week_start:%d.%m}–"
+                                              f"{wk.week_end:%d.%m} ҳафталик сўрови сизга келди "
+                                              f"({WK_BOSQICH_NOM.get(wk.status, wk.status)} босқичи). Юборди: {_kim(request.user)}.")
+
+
+def _paket_haftadan(request, wk, eski):
+    """PAKET 3-bosqich: haftalik bosqichi o'zgardi — bog'langan limit so'rovi ham ergashadi."""
+    req = wk.paket_limit
+    if wk.status == eski or req is None or req.status in ("approved", "rejected"):
+        return
+    from django.utils import timezone
+    with transaction.atomic():
+        yangi = "adm" if wk.status == "submitted" else wk.status
+        if yangi not in (["draft"] + LIM_JARAYON):
+            return
+        fields = _paket_imzo_kochir(wk, req)
+        if req.status != yangi:
+            req.status = yangi
+            fields.append("status")
+        if yangi == "draft":
+            req.decision_note = (wk.reject_note or "↩ Ҳафталик билан қораламага қайтди")[:500]
+            fields.append("decision_note")
+        if fields:
+            req.edited_by, req.edited_at = request.user, timezone.now()
+            req.save(update_fields=fields + ["edited_by", "edited_at"])
+
+
 @login_required
 def limit_request_action(request, pk):
-    """Asl amal + «next=jadval» bo'lsa limit jadvaliga qaytarish."""
+    """Asl amal + «next=jadval» bo'lsa limit jadvaliga qaytarish. PAKET: bog'langan haftalik ergashadi."""
+    _r = LimitChangeRequest.objects.filter(pk=pk).first()
+    _eski = _r.status if _r else None
     resp = _limit_request_action_asl(request, pk)
+    if _r is not None and request.method == "POST":
+        _r.refresh_from_db()
+        _paket_limitdan(request, _r, _eski)
     if request.POST.get("next") == "jadval" and getattr(resp, "status_code", 0) in (301, 302):
         r0 = LimitChangeRequest.objects.filter(pk=pk).first()
         if r0 is not None:
@@ -7537,7 +7629,28 @@ def weekly_action(request, pk):
     """Asl amal + «next=jadval» bo'lsa limit jadvaliga qaytarish."""
     w0 = WeeklyRequest.objects.filter(pk=pk).first()
     pid = w0.project_id if w0 else None
+    _eski = w0.status if w0 else None
+    _pq = w0.paket_limit if w0 else None
+    if (request.method == "POST" and request.POST.get("action") == "approve" and _pq is not None
+            and _pq.status == "adm" and w0.status == "submitted"):
+        # PAKET 3-bosqich: admin haftalikdan tasdiqlasa ham — AVVAL umumiy limit qo'llanadi, keyin haftalik
+        _firma_yoki_403(request, w0.project)
+        if not is_admin(request.user):
+            raise PermissionDenied("Faqat admin tasdiqlaydi.")
+        _pq.approve(request.user)
+        _pq.refresh_from_db()
+        if _pq.status == "approved":
+            w0.refresh_from_db()
+            if w0.status == "submitted":
+                _paket_hafta_tasdiqla(request, w0)
+            messages.success(request, f"Умумий лимит ва {w0.week_start:%d.%m}–{w0.week_end:%d.%m} ҳафталик БИРГА тасдиқланди.")
+        if request.POST.get("next") == "jadval":
+            return redirect(_lj_url(w0.limit or w0.project.joriy_limit()))
+        return redirect(reverse("dashboard") + "?tab=tasdiqlar")
     resp = _weekly_action_asl(request, pk)
+    if w0 is not None and request.method == "POST":
+        w0.refresh_from_db()
+        _paket_haftadan(request, w0, _eski)
     if (request.POST.get("next") == "jadval" and pid
             and getattr(resp, "status_code", 0) in (301, 302)):
         return redirect(_lj_url(w0.limit or w0.project.joriy_limit()))

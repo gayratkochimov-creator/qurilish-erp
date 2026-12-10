@@ -495,13 +495,18 @@
           stepsEl.innerHTML = zanjir(h.status, meta);
           // Жорий босқич эгаси — олдинга / орқага
           var ji = TARTIB.indexOf(h.status), orq = TARTIB.slice(0, ji);
-          if (h.status === 'snab' && (WK_SNAB_ACTOR || ADMIN_RAW)) acts += wkForma(h.id, 'snab_return', '✓ Нархланди — ПТО хулосасига', '#15803D', false);
+          if (h.paket){
+            // PAKET (2026-12-10): ҳафталик умумий лимит билан БИРГА юради — тугмалар битта, чапдаги картада
+            acts += '<div class="lh-row" id="wkPaketNote" style="color:#1e40af; font-weight:700;"><span class="t">📦 Умумий лимит билан БИРГА — '+
+                    'олдинга юбориш, қайтариш ва тасдиқлаш чапдаги «Умумий лимит» картасида (иккаласи бирга ўтади).</span></div>';
+          }
+          else if (h.status === 'snab' && (WK_SNAB_ACTOR || ADMIN_RAW)) acts += wkForma(h.id, 'snab_return', '✓ Нархланди — ПТО хулосасига', '#15803D', false);
           else if (h.status === 'pto2' && CAN_EDIT && !WK_FAQAT_EGASI) acts += wkForma(h.id, 'pto_send_dir', '▶ Директорга юбориш', '#15803D', false);
           else if (h.status === 'dir' && WK_DIR_ACTOR) acts += wkForma(h.id, 'dir_approve', '✓ Тасдиқлаш (директор)', '#15803D', false);
           else if (h.status === 'prov' && (WK_PROV_ACTOR || ADMIN_RAW)) acts += wkForma(h.id, 'prov_approve', '✓ Текширилди — админга', '#15803D', false);
           else if (h.status === 'submitted' && ADMIN_RAW) acts += wkForma(h.id, 'approve', '✓ Тасдиқлаш (админ)', '#15803D', false);
-          var egasi = (h.status === 'snab' && WK_SNAB_ACTOR) || (h.status === 'pto2' && CAN_EDIT && !WK_FAQAT_EGASI) || (h.status === 'dir' && WK_DIR_ACTOR) ||
-                      (h.status === 'prov' && WK_PROV_ACTOR) || ADMIN_RAW;
+          var egasi = !h.paket && ((h.status === 'snab' && WK_SNAB_ACTOR) || (h.status === 'pto2' && CAN_EDIT && !WK_FAQAT_EGASI) || (h.status === 'dir' && WK_DIR_ACTOR) ||
+                      (h.status === 'prov' && WK_PROV_ACTOR) || ADMIN_RAW);
           if (egasi){
             var targ = ADMIN_RAW ? TARTIB.filter(function(t){ return t !== h.status && t !== 'submitted'; }) : orq;
             if (h.status === 'pto2' && !ADMIN_RAW) targ = ['draft', 'snab'];
