@@ -462,8 +462,6 @@
       }
       var tasdiq = HAFTA.filter(function(x){ return x.status === 'approved'; }).length;
       var boshqa = HAFTA.length - tasdiq;
-      var prevRow = document.getElementById('wkPrevRow');
-      if (prevRow) prevRow.style.display = HAFTA.length ? '' : 'none';
       prev.textContent = HAFTA.length
         ? (tasdiq + ' та тасдиқланган, қулфланган' + (boshqa ? ' · ' + boshqa + ' та жараёнда' : ''))
         : 'ҳали ҳафта йўқ';

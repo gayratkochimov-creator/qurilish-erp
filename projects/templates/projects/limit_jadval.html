@@ -97,7 +97,7 @@
         </div>
         {% endif %}
         {# Tasdiqlangan qatorlari bor limitda qator yonidagi qulf yetarli; tepada faqat BIRINCHI limit zanjirida (2026-12-05) #}
-        {% if is_adm and lim_pending and not amaldagi_bor and lim_qulf_bosqich or is_adm and lim_pending and not amaldagi_bor and lim_ruxsat or is_adm and qoralama and not amaldagi_bor and lim_ruxsat %}{% if not lim_holat.mode == 'ok' or taklif_view %}
+        {% if is_adm and lim_pending and not amaldagi_bor or is_adm and qoralama and not amaldagi_bor %}{% if not lim_holat.mode == 'ok' or taklif_view %}
         {# Admin: tasdiqlanmagan (zanjirdagi / qoralama) taklifda ham qulfni ochib bera oladi (2026-12-05) #}
         <div class="lh-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -179,7 +179,7 @@
         {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — сақлаш, юбориш ва тасдиқ чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
         <div style="display:{% if zanjir_limitda %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
         <div id="wkAmal"></div>
-        <div class="lh-row" id="wkPrevRow">
+        <div class="lh-row">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
           <span class="t">Олдинги ҳафталар</span><span class="m" id="wkPrev">—</span>
           <span class="r"><a href="{% url 'haftalik_tarix' %}" style="font-size:12px;">Ҳафталар тарихи</a></span>

@@ -6827,8 +6827,6 @@ def limit_jadval(request, pk):
         "lim_holat": lim_holat,
         "is_adm": is_admin(request.user),
         "lim_pending": bool(lim_pend_obj),
-        # Qulf faqat snab/direktor/proverchik bosqichida (ular faqat narx) — PTO xulosasi/adminda ruxsat tugmasi kerak emas
-        "lim_qulf_bosqich": bool(lim_pend_obj and lim_pend_obj.status in ("snab", "dir", "prov")),
         "wk_yubor_ok": _limit_tasdiq_holati(lim)[0],
         # PAKET (2026-12-10): haftalik umumiy limit bilan BIRGA yuboriladi — limit qoralamasi bor yoki
         # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
