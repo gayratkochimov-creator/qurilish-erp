@@ -462,6 +462,8 @@
       }
       var tasdiq = HAFTA.filter(function(x){ return x.status === 'approved'; }).length;
       var boshqa = HAFTA.length - tasdiq;
+      var prevRow = document.getElementById('wkPrevRow');
+      if (prevRow) prevRow.style.display = HAFTA.length ? '' : 'none';
       prev.textContent = HAFTA.length
         ? (tasdiq + ' та тасдиқланган, қулфланган' + (boshqa ? ' · ' + boshqa + ' та жараёнда' : ''))
         : 'ҳали ҳафта йўқ';
@@ -1933,7 +1935,8 @@
     });
     var wkHint = document.getElementById('wkFtHint');
     if (wkHint) wkHint.textContent = edit
-      ? (PAKET_REJIM && !ruxsatRejim ? 'Сақлаш ва юбориш чапдаги «Умумий лимит» картасида — ҳафталик у билан БИРГА сақланади ва юборилади.' : ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
+      ? (WK_QOSH && !ruxsatRejim ? 'Сақлаш: ҳафта қоралама бўлиб сизда қолади. Юбориш — чапдаги «Умумий лимит» картасида, ҳафталик у билан БИРГА ўтади.'
+       : PAKET_REJIM && !ruxsatRejim ? 'Сақлаш ва юбориш чапдаги «Умумий лимит» картасида — ҳафталик у билан БИРГА сақланади ва юборилади.' : ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
                      : 'Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади — снабжения → ПТО хулосаси → директор → проверчик → админ.')
       : 'Бу ҳафта қулф. Янги ҳафта киритиш учун «+ Янги ҳафта» табини танланг.';
     document.querySelectorAll('#ljBody tr.lim-addrow').forEach(function(b){ b.style.display = (LIM_EDIT || LIM_QOSH) ? '' : 'none'; });
@@ -2126,7 +2129,7 @@
     });
     return items;
   }
-  function yuborish(action){
+  function yuborish(action, qaytar){
     yangiNomlarNoyob();
     hisobla();
     if (window._ljErr){ alert('⛔ Хато бор — аввал тўғриланг (юқоридаги рўйхат)'); return; }
@@ -2172,11 +2175,12 @@
       payload.bosqich = paketYub === true ? '' : paketYub;
       paketYub = false;
     } else if (action==='submit' && WK_QOSH){
-      if (!confirm('Умумий лимит занжирда турибди ('+WK_QOSH+' босқичи). Ҳафта унга ҚЎШИЛАДИ ва кейинги босқичлардан БИРГА ўтади. Давом этамизми?')) return;
+      if (!qaytar && !confirm('Умумий лимит занжирда турибди ('+WK_QOSH+' босқичи). Ҳафта унга ҚЎШИЛАДИ ва кейинги босқичлардан БИРГА ўтади. Давом этамизми?')) return;
     } else if (action==='submit' && !confirm('Ҳафта ёпилади — сўров тасдиқлаш занжирига (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилади. Давом этамизми?')) return;
     // Forma ketgach kechikkan avtosaqlash eski holatni QAYTA yozib qo'ymasin
     yuborilmoqda = true; clearTimeout(autoT);
     payload.wk_token = WK_TOKEN;
+    if (qaytar){ try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){} return payload; }
     // Boshqa PTO shu orada saqlagan bo'lsa server rad etadi — kiritilganlar shu nusxadan tiklanadi
     try { localStorage.setItem('rad_' + AUTO_PREF, JSON.stringify(snapshotOl())); } catch(e){}
     try { localStorage.removeItem(autoKey()); } catch(e){}
@@ -2274,6 +2278,29 @@
     yuborish('submit');
     paketYub = false;
   }, true);
+  // BITTA YUBORISH (2026-12-11): limit zanjirda, haftalikka miqdor yozilgan — chapdagi «Директорга юбориш»
+  // (oldinga) avval taklif + haftalikni saqlab limit zanjiriga QO'SHADI, keyin limitni o'tkazadi (ikkalasi birga)
+  if (WK_QOSH && CAN_EDIT) document.querySelectorAll('form.lim-amal-f').forEach(function(f){
+    if (!f.querySelector('input[data-oldinga]')) return;
+    f.addEventListener('submit', function(e){
+      if (e.defaultPrevented || !(tahrirmi() && haftaItems().length)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var pay = yuborish('submit', true);
+      if (!pay){ yuborilmoqda = false; return; }
+      var lf = document.getElementById('ljForm'), fd = new FormData(lf);
+      fd.set('payload', JSON.stringify(pay));
+      f.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+      fetch(lf.action || location.href, { method:'POST', body:fd, credentials:'same-origin' })
+        .then(function(r){ return r.text(); })
+        .then(function(t){
+          // Haftalik zanjirga ulanmadi (xato) — xabarni ko'rsatish uchun sahifa yangilanadi, limit o'tkazilmaydi
+          if (t.indexOf('"paket": true') < 0){ location.reload(); return; }
+          f.submit();
+        })
+        .catch(function(){ yuborilmoqda = false; f.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+                           alert('Ҳафталик сақланмади — интернетни текшириб қайта уриниб кўринг.'); });
+    }, true);
+  });
   if (TAKLIF_EDIT){
     // Saqlanmagan tahrir bilan bosqichni o'tkazib yubormaslik
     document.querySelectorAll('form.lim-amal-f').forEach(function(f){

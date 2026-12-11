@@ -97,7 +97,7 @@
         </div>
         {% endif %}
         {# Tasdiqlangan qatorlari bor limitda qator yonidagi qulf yetarli; tepada faqat BIRINCHI limit zanjirida (2026-12-05) #}
-        {% if is_adm and lim_pending and not amaldagi_bor or is_adm and qoralama and not amaldagi_bor %}{% if not lim_holat.mode == 'ok' or taklif_view %}
+        {% if is_adm and lim_pending and not amaldagi_bor and lim_qulf_bosqich or is_adm and lim_pending and not amaldagi_bor and lim_ruxsat or is_adm and qoralama and not amaldagi_bor and lim_ruxsat %}{% if not lim_holat.mode == 'ok' or taklif_view %}
         {# Admin: tasdiqlanmagan (zanjirdagi / qoralama) taklifda ham qulfni ochib bera oladi (2026-12-05) #}
         <div class="lh-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -145,8 +145,8 @@
             <form method="post" onsubmit="return confirm('Қоралама ўчирилсинми? Сақланган қаторлар йўқолади.');">{% csrf_token %}<input type="hidden" name="qoralama_amal" value="delete"><button type="submit" class="lj-dng">🗑 Ўчириш</button></form>
           {% endif %}
           {% if lim_holat.amal %}
-            <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="{{ lim_holat.amal.oldinga.0 }}"><button type="submit" class="lj-ok">{{ lim_holat.amal.oldinga.1 }}</button></form>
-            {% if lim_holat.amal.qaytgan %}<form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}" onsubmit="return confirm('Сўров оралиқ босқичларсиз тўғридан {{ lim_holat.amal.qaytgan.1 }}га қайта юборилсинми?');">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="qaytgan_joyga"><button type="submit" class="lj-pri" title="Сўровни қайтарган босқичга (оралиқ босқичларсиз) қайта юбориш">↪ Қайтарган босқичга — {{ lim_holat.amal.qaytgan.1 }}</button></form>{% endif %}
+            <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="{{ lim_holat.amal.oldinga.0 }}"><input type="hidden" data-oldinga="1"><button type="submit" class="lj-ok">{{ lim_holat.amal.oldinga.1 }}</button></form>
+            {% if lim_holat.amal.qaytgan %}<form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}" onsubmit="return confirm('Сўров оралиқ босқичларсиз тўғридан {{ lim_holat.amal.qaytgan.1 }}га қайта юборилсинми?');">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="qaytgan_joyga"><input type="hidden" data-oldinga="1"><button type="submit" class="lj-pri" title="Сўровни қайтарган босқичга (оралиқ босқичларсиз) қайта юбориш">↪ Қайтарган босқичга — {{ lim_holat.amal.qaytgan.1 }}</button></form>{% endif %}
             {% if lim_holat.amal.orqaga %}
             <form method="post" class="lim-amal-f" action="{% url 'limit_request_action' lim_holat.amal.id %}">{% csrf_token %}<input type="hidden" name="next" value="jadval"><input type="hidden" name="action" value="orqaga">
               <select name="target">{% for tg in lim_holat.amal.orqaga %}<option value="{{ tg.0 }}">{{ tg.1 }}</option>{% endfor %}</select>
@@ -156,8 +156,8 @@
             {% endif %}
           {% endif %}
         </div>
-        {% if paket_zanjir %}<span class="hint" id="paketZanjir" style="color:#1e40af; font-weight:700;">📦 Ҳафталик ҳам шу сўров билан БИРГА ўтади (олдинга, орқага, тасдиқ).</span>{% endif %}
-        <span class="hint">{% if lim_holat.amal %}Юбориш — сўров кейинги босқичга ўтади; орқага қайтариш — танланган босқич эгасига сабаб билан қайтади.{% elif qoralama %}Сақлаш: қоралама фақат сизда қолади. Юбориш: {{ lj_keyingi|default:"кейинги босқич" }}га ўтади, шундан сўнг сиз таҳрирлай олмайсиз.{% elif adm_togri and lim_edit_huquq %}Лимитни қўллаш — ўзгаришлар занжирсиз тўғридан қўлланади; занжирга юбориш — сўров бўлиб кетади.{% elif lim_edit_huquq or lim_qosh_huquq %}Умумийдаги ўзгаришлар сақлашда {{ lj_keyingi|default:"кейинги босқич" }}га сўров бўлиб кетади; тугатмаган бўлсангиз — «Қоралама сақлаш».{% else %}Ҳафталик устунни тўлдириб, ўнгдаги картадан сақланг ёки юборинг.{% endif %}</span>
+        {% if paket_zanjir or wk_qosh %}<span class="hint" id="paketZanjir" style="color:#1e40af; font-weight:700;">📦 Ҳафталик ҳам шу сўров билан БИРГА ўтади — сақлаш, юбориш, қайтариш ва тасдиқ шу ерда{% if wk_qosh and not paket_zanjir %} (ҳафталикка миқдор ёзилган бўлса){% endif %}.</span>{% else %}
+        <span class="hint">{% if lim_holat.amal %}Юбориш — сўров кейинги босқичга ўтади; орқага қайтариш — танланган босқич эгасига сабаб билан қайтади.{% elif qoralama %}Сақлаш: қоралама фақат сизда қолади. Юбориш: {{ lj_keyingi|default:"кейинги босқич" }}га ўтади, шундан сўнг сиз таҳрирлай олмайсиз.{% elif adm_togri and lim_edit_huquq %}Лимитни қўллаш — ўзгаришлар занжирсиз тўғридан қўлланади; занжирга юбориш — сўров бўлиб кетади.{% elif lim_edit_huquq or lim_qosh_huquq %}Умумийдаги ўзгаришлар сақлашда {{ lj_keyingi|default:"кейинги босқич" }}га сўров бўлиб кетади; тугатмаган бўлсангиз — «Қоралама сақлаш».{% else %}Ҳафталик устунни тўлдириб, ўнгдаги картадан сақланг ёки юборинг.{% endif %}</span>{% endif %}
       </div>
       {% endif %}
       {% if taklif_tarix %}<details class="lj-tarix"><summary>📜 Ўзгаришлар тарихи ({{ taklif_tarix|length }})</summary>
@@ -176,29 +176,28 @@
           </div>
           <div class="lh-tile" id="wkTile"></div>
         </div>
-        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
+        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — сақлаш, юбориш ва тасдиқ чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
         <div style="display:{% if zanjir_limitda %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
         <div id="wkAmal"></div>
-        <div class="lh-row">
+        <div class="lh-row" id="wkPrevRow">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
           <span class="t">Олдинги ҳафталар</span><span class="m" id="wkPrev">—</span>
           <span class="r"><a href="{% url 'haftalik_tarix' %}" style="font-size:12px;">Ҳафталар тарихи</a></span>
         </div>
-        <div class="lh-note" id="wkNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Ҳафта юборилгач унинг устунлари қулфланади ва директорга ўтади.</span></div>
+        <div class="lh-note" id="wkNote"{% if zanjir_limitda %} style="display:none;"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Ҳафта юборилгач унинг устунлари қулфланади ва директорга ўтади.</span></div>
       </div>
-      {% if can_edit %}
+      {# Bitta joy (2026-12-11): limit jarayonda — saqlash/yuborish chap kartada; bu yerda takror tugma va matn yo'q. Chapda yuborish huquqi yo'q (boshqa bosqich) — hafta shu yerdan limit zanjiriga qo'shiladi #}
+      {% if can_edit and not paket_rejim %}{% if not wk_qosh or not taklif_edit or not lim_holat.amal %}
       <div class="lh-ft">
         <div class="acts">
-          {% if not paket_rejim %}<button type="button" class="lj-sec" id="btnSaqla" title="Ҳафталик — қоралама; Умумий ўзгаришлар — қоралама (занжирга юборилмайди)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>Сақлаш</button>{% endif %}
-          {% if paket_rejim %}<span class="hint" id="paketHint" style="color:#1e40af; font-weight:700;">📦 Сақлаш ва юбориш — чапдаги «Умумий лимит» картасида: «💾 Сақлаш» ва «▶ Занжирга юбориш» ҳафталикни ҳам бирга сақлайди / юборади.</span>{% else %}
-          {% if wk_qosh %}<button type="button" class="lj-pri" id="btnYopish" title="Ҳафта умумий лимит занжирига қўшилади — ҳозирги босқичдан ({{ wk_qosh }}) бирга ўтади"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Лимит занжирига қўшиш<span class="to">→ {{ wk_qosh }}</span></button>{% else %}
-          <button type="button" class="lj-pri" id="btnYopish" {% if not wk_yubor_ok %}disabled style="opacity:.55; cursor:not-allowed;" title="{{ wk_yubor_sabab }} — юбориб бўлмайди, фақат «Сақлаш»"{% else %}title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>{% endif %}{% endif %}
+          <button type="button" class="lj-sec" id="btnSaqla" title="Ҳафталик — қоралама; Умумий ўзгаришлар — қоралама (занжирга юборилмайди)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>Сақлаш</button>
+          {% if wk_qosh and not lim_holat.amal %}<button type="button" class="lj-pri" id="btnYopish" title="Ҳафта умумий лимит занжирига қўшилади — ҳозирги босқичдан ({{ wk_qosh }}) бирга ўтади"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Лимит занжирига қўшиш<span class="to">→ {{ wk_qosh }}</span></button>{% elif not wk_qosh %}<button type="button" class="lj-pri" id="btnYopish" {% if not wk_yubor_ok %}disabled style="opacity:.55; cursor:not-allowed;" title="{{ wk_yubor_sabab }} — юбориб бўлмайди, фақат «Сақлаш»"{% else %}title="Ҳафтани ёпиш — сўров директор тасдиғига юборилади"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Ҳафтани юбориш<span class="to">→ {{ wk_keyingi }}</span></button>{% endif %}
         </div>
-        {% if wk_qosh %}<span class="hint" id="wkQoshHint" style="color:#1e40af; font-weight:700;">📦 Умумий лимит занжирда ({{ wk_qosh }}) — ҳафта унга қўшилади ва кейинги босқичлардан БИРГА ўтади.</span>
-        {% elif not wk_yubor_ok and not paket_rejim %}<span class="hint" style="color:#b91c1c; font-weight:700;">⚠ {{ wk_yubor_sabab }}. Ҳафталик фақат сақланади — умумий лимит тўлиқ тасдиқлангач юборилади.</span>{% endif %}
+        {% if wk_qosh and not lim_holat.amal %}<span class="hint" id="wkQoshHint" style="color:#1e40af; font-weight:700;">📦 Умумий лимит занжирда ({{ wk_qosh }}) — ҳафта унга қўшилади ва кейинги босқичлардан БИРГА ўтади.</span>
+        {% elif not wk_yubor_ok and not wk_qosh %}<span class="hint" style="color:#b91c1c; font-weight:700;">⚠ {{ wk_yubor_sabab }}. Ҳафталик фақат сақланади — умумий лимит тўлиқ тасдиқлангач юборилади.</span>{% endif %}
         <span class="hint" id="wkFtHint">Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади.</span>
       </div>
-      {% endif %}
+      {% endif %}{% endif %}
     </section>
   </div>
 
