@@ -65,6 +65,12 @@
     </table>
     </div>
     {% endif %}
+    {% if r.paket_card %}{% with w=r.paket_card %}
+    {# BITTA KARTA (2026-12-11, foydalanuvchi: «умумий лимит ва ҳафталик алоҳида бўлиб ётибди»): birga yuradigan haftalik shu kartada #}
+    <div class="paket-ichida" style="margin-top:14px; border-top:2px dashed #c4b5fd; padding-top:10px;">
+      <div class="pname" style="color:#5b21b6;">📦 Ҳафталик — лимит билан БИРГА: {{ w.obj.week_start|date:"d.m.Y" }} — {{ w.obj.week_end|date:"d.m.Y" }} · {{ w.soni }} қатор · <b>{{ w.jami_str }}</b>{% if w.narx_soni %} · <span style="color:{% if w.narx_farq_pos %}#b91c1c{% else %}#15803d{% endif %};">нарх фарқи {{ w.narx_farq_str }}</span>{% endif %} · <a class="plink" href="{% url 'limit_jadval' w.obj.project_id %}?limit={{ w.obj.limit.raqam|default:1 }}&korinish=taklif&hafta={{ w.obj.id }}">жадвалда</a></div>
+      {% include "projects/_tas_wk_jadval.html" %}
+    </div>{% endwith %}{% endif %}
   </div>
   <div class="totbox">
     <div class="l">Umumiy</div>
@@ -73,7 +79,7 @@
   </div>
   <div class="tacts">
     <a class="btn-edit" href="{% url 'limit_jadval' r.obj.project_id %}?limit={{ r.obj.limit.raqam|default:1 }}&korinish=taklif" title="Taklif limit jadvalining o'zida ko'rinadi va tahrirlanadi">📊 Jadvalda ochish</a>
-    {% if r.paket_wk %}<div class="tmeta paket-lim" style="max-width:230px; color:#1e40af; font-weight:700;">📦 + {{ r.paket_wk.week_start|date:"d.m" }}–{{ r.paket_wk.week_end|date:"d.m" }} ҳафталик БИРГА — шу тугмалар иккаласини ўтказади.</div>{% endif %}
+    {% if r.paket_wk %}<div class="tmeta paket-lim" style="max-width:230px; color:#1e40af; font-weight:700;">📦 Лимит + {{ r.paket_wk.week_start|date:"d.m" }}–{{ r.paket_wk.week_end|date:"d.m" }} ҳафталик — битта картада, тугмалар иккаласини бирга ўтказади.</div>{% endif %}
     {% if stage == 'snab' %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="snab_return">{% csrf_token %}<button class="btn-ok">Narxlandi — PTOga yuborish</button></form>
       {% if tas_adm %}

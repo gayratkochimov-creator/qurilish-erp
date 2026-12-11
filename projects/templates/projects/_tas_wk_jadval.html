@@ -1,0 +1,74 @@
+{% comment %}Haftalik so'rov jadvali (limitdan oshish + qatorlar). Kirish: w. Haftalik kartasida va limit kartasi ichida (paket, 2026-12-11){% endcomment %}
+    {% if w.oshgan %}
+    <div class="overwarn">
+      <b>Limitdan oshadi</b>
+      <ul>{% for o in w.oshgan %}<li>{{ o }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if w.groups %}
+    <div style="overflow-x:auto;">
+    <table class="pitems tjad" style="min-width:1150px;">
+      <thead>
+        <tr>
+          <th rowspan="2" style="background:#1a5fb4; color:#fff; width:26px;">№</th>
+          <th rowspan="2" style="background:#1a5fb4; color:#fff; min-width:150px;">Иш тури</th>
+          <th rowspan="2" style="background:#1a5fb4; color:#fff; width:44px;">Бирл.</th>
+          <th colspan="3" style="background:#1a5fb4; color:#fff; text-align:center;">Умумий</th>
+          <th colspan="2" style="background:#26a269; color:#fff; text-align:center;">Бажарилган</th>
+          <th colspan="2" style="background:#e66100; color:#fff; text-align:center;">Қолган</th>
+          <th colspan="3" style="background:#813d9c; color:#fff; text-align:center;">Сўралган ҳафта</th>
+          <th rowspan="2" style="background:#813d9c; color:#fff;">Ҳолат</th>
+          <th rowspan="2" style="background:#813d9c; color:#fff; width:26px;"></th>
+        </tr>
+        <tr>
+          <th class="num" style="background:#3584e4; color:#fff;">Объём</th><th class="num" style="background:#3584e4; color:#fff;">Нархи</th><th class="num" style="background:#3584e4; color:#fff;">Сумма</th>
+          <th class="num" style="background:#33b579; color:#fff;">Объём</th><th class="num" style="background:#33b579; color:#fff;">Сумма</th>
+          <th class="num" style="background:#f57900; color:#fff;">Объём</th><th class="num" style="background:#f57900; color:#fff;">Сумма</th>
+          <th class="num" style="background:#9450ab; color:#fff;">Объём</th><th class="num" style="background:#9450ab; color:#fff;">Нархи</th><th class="num" style="background:#9450ab; color:#fff;">Сумма</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for g in w.groups %}
+        <tr><td colspan="15" style="background:#fde8b0; font-weight:700; padding:4px 8px;">{{ g.bolim|default:"Бўлимсиз қаторлар" }}</td></tr>
+        {% for it in g.rows %}
+        <tr {% if it.holat == 'yangi' %}class="pi-newrow"{% elif it.holat == 'ozgargan' %}class="pi-chgrow"{% endif %}>
+          <td style="text-align:center;">{% if it.split %}↳{% else %}{{ forloop.counter }}{% endif %}</td>
+          <td>{{ it.name }}{% if it.split %} <span style="font-size:10.5px; color:#5c2a73; font-style:italic;">(янги нарх)</span>{% endif %}{% if it.izoh %}<span class="pnote">✎ {{ it.izoh }}</span>{% endif %}</td>
+          <td style="text-align:center;">{{ it.unit }}</td>
+          {% if it.lim_bor and not it.split %}
+          <td class="num">{{ it.u_qty }}</td><td class="num">{{ it.u_price }}</td><td class="num">{{ it.u_sum }}</td>
+          <td class="num">{{ it.f_qty }}</td><td class="num">{{ it.f_sum }}</td>
+          <td class="num">{{ it.q_qty }}</td><td class="num">{{ it.q_sum }}</td>
+          {% else %}
+          <td class="num" colspan="3" style="color:#1f2937; text-align:center;">{% if it.split %}—{% else %}лимитда йўқ{% endif %}</td>
+          <td class="num" colspan="2" style="color:#1f2937; text-align:center;">—</td>
+          <td class="num" colspan="2" style="color:#1f2937; text-align:center;">—</td>
+          {% endif %}
+          <td class="num" style="background:#faf7fd;">{{ it.qty_str }}</td>
+          <td class="num" style="background:#faf7fd;">{{ it.price_str }}{% if it.holat == 'ozgargan' %}<span style="display:block; font-size:10.5px; color:#1f2937;">лимит: {{ it.limit_narx_str }}</span>{% endif %}</td>
+          <td class="num" style="background:#faf7fd; font-weight:600;">{{ it.sum_str }}</td>
+          <td>{% if it.holat == 'yangi' %}<span class="pi-chip new" title="{{ it.eski_str }}">YANGI</span>{% elif it.holat == 'ozgargan' %}<span class="pi-chip chg" title="{{ it.eski_str }}">BOSHQA NARX{% if it.foiz_str %} {{ it.foiz_str }}{% endif %}</span><span style="display:block; font-size:10.5px; font-weight:700; margin-top:2px; color:{% if '+' in it.farq_str %}#b91c1c{% else %}#15803d{% endif %};">{{ it.farq_str }}</span>{% else %}<span class="pi-chip old">—</span>{% endif %}</td>
+          <td><form method="post" action="{% url 'weekly_action' w.obj.id %}" onsubmit="return confirm('«{{ it.name|escapejs }}» qatori so\'rovdan o\'chirilsinmi?');"><input type="hidden" name="action" value="delitem"><input type="hidden" name="item_id" value="{{ it.id }}"><input type="hidden" name="next" value="tasdiqlar">{% csrf_token %}<button class="pi-del" title="Qatorni o'chirish">×</button></form></td>
+        </tr>
+        {% endfor %}
+        <tr style="background:#e8f0fe; font-weight:700;">
+          <td colspan="5" style="text-align:right; padding:4px 8px;">Блок якуни:</td>
+          <td class="num">{{ g.u_str }}</td>
+          <td></td><td class="num">{{ g.f_str }}</td>
+          <td></td><td class="num">{{ g.q_str }}</td>
+          <td></td><td></td><td class="num">{{ g.w_str }}</td>
+          <td></td><td></td>
+        </tr>
+      {% endfor %}
+        <tr style="background:#d1e7dd; font-weight:700; font-size:13px;">
+          <td colspan="5" style="text-align:right; padding:5px 8px;">ЖАМИ:</td>
+          <td class="num">{{ w.u_jami_str }}</td>
+          <td></td><td class="num">{{ w.f_jami_str }}</td>
+          <td></td><td class="num">{{ w.q_jami_str }}</td>
+          <td></td><td></td><td class="num">{{ w.jami_str }}</td>
+          <td></td><td></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
