@@ -1668,16 +1668,8 @@ def _tasdiqlar_data(status="dir", user=None):
             "oshgan": _limit_oshish(w.limit, _items_by_kind(w.items.all()),
                                     exclude_request_id=w.id),
         })
-    # BITTA KARTA (2026-12-11): limit bilan BIRGA yuradigan haftalik alohida kartada emas — limit kartasi ichida
-    _lim_id = {x["obj"].pk: x for x in lim_list}
-    _qoldi = []
-    for w_ in wk_list:
-        lx = _lim_id.get(w_["obj"].paket_limit_id) if w_["obj"].paket_limit_id else None
-        if lx is not None:
-            lx["paket_card"] = w_
-        else:
-            _qoldi.append(w_)
-    return lim_list, _qoldi
+    # ALOHIDA KARTALAR (2026-12-11, foydalanuvchi: «эски ҳолат қайтаринг»): limit va birga yuradigan haftalik — ikki karta
+    return lim_list, wk_list
 
 
 @login_required
