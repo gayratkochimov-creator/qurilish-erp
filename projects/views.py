@@ -664,6 +664,7 @@ def dashboard(request):
         "tas_wk_s": tas_wk_s, "tas_wk_p2": tas_wk_p2, "tas_wk_pr": tas_wk_pr,   # haftalik zanjir navbatlari
         "is_director": _dir, "is_snab": _snb, "is_prov": _prv, "tas_show": tas_show,
         "prov_asosiy": is_asosiy_prov(request.user),
+        "tas_adm": _adm,                               # admin — istalgan bosqichdan orqaga qaytaradi
         "graf_dir": graf_dir, "graf_adm": graf_adm,    # grafik tasdiqlash navbatlari
         "graf_prov": graf_prov,
         "kun_pto": kun_pto, "kun_dir": kun_dir, "kun_prov": kun_prov, "kun_adm": kun_adm,
@@ -1760,9 +1761,12 @@ def _taklif_farq_soni(req, lim):
 
 def _lim_qoralamaga_qaytar(request, req, sabab):
     from django.utils import timezone
-    qayt = redirect(reverse("dashboard") + "?tab=tasdiqlar")
-    if not is_admin(request.user):
-        raise PermissionDenied("1-bosqichga (qoralamaga) faqat admin qaytaradi.")
+    qayt = (redirect(_lj_url(req.limit or req.project.joriy_limit())) if request.POST.get("next") == "jadval"
+            else redirect(reverse("dashboard") + "?tab=tasdiqlar"))
+    # 2026-12-11: snabjeniye ham o'z bosqichidan PTO qoralamasiga qaytaradi (oldingi bosqich — PTO)
+    from .roles import is_snab as _is_snab_q
+    if not (is_admin(request.user) or (req.status == "snab" and _is_snab_q(request.user))):
+        raise PermissionDenied("1-bosqichga (qoralamaga) admin yoki snabjeniye (o'z bosqichida) qaytaradi.")
     if req.status not in LIM_JARAYON:
         messages.error(request, "So'rov zanjirda emas — qaytarib bo'lmaydi.")
         return qayt
@@ -6654,7 +6658,7 @@ def limit_jadval(request, pk):
         _dir_actor = (is_director(_u) and not _u.is_superuser) or _asosiy_adm(_u)
         _amal = None
         if _st == "snab" and (_is_snab0(_u) or is_admin(_u)):
-            _amal = {"oldinga": ("snab_return", "✓ Нархланди — ПТОга юбориш"), "orqaga": []}
+            _amal = {"oldinga": ("snab_return", "✓ Нархланди — ПТОга юбориш"), "orqaga": [("draft", "ПТОга (қоралама)")]}
         elif _st == "pto2" and (is_pto(_u) or is_admin(_u)):
             _amal = {"oldinga": ("pto_send_dir", "▶ Директорга юбориш"),
                      "orqaga": [("snab", "Снабжениега")] if (r0.snab_by_id or _snab_bor(p)) else []}
