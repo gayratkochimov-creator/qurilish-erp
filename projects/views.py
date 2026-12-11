@@ -5865,8 +5865,13 @@ def limit_jadval(request, pk):
     taklif_bor = bool(taklif_obj) and taklif_obj.proposed_items.exists()
     # Ko'rinish: zanjir payti odatda TAKLIF ko'rsatiladi; amaldagi limit qatorlari
     # bo'lsa «?korinish=amaldagi» bilan haftalik ishga o'tiladi
+    # Jarayondagi (tasdiqlanmagan) hafta havolasi (Тасдиқлар «Жадвалда очиш», Telegram) — yangi ish ko'rinishida
+    # ochiladi: u yerda oldinga/orqaga tugmalari bor; amaldagi ko'rinish — faqat TASDIQLANGAN hafta (2026-12-11)
+    _h_par = request.GET.get("hafta") if request.method == "GET" else None
+    _h_jarayon = bool(_h_par and _h_par.isdigit() and
+                      WeeklyRequest.objects.filter(pk=int(_h_par), limit=lim).exclude(status="approved").exists())
     taklif_view = bool(taklif_obj) and (taklif_bor or taklif_huquq) and (
-        request.GET.get("korinish") != "amaldagi")
+        request.GET.get("korinish") != "amaldagi" or _h_jarayon)
     _qs = "" if taklif_view or not taklif_obj else "?korinish=amaldagi"
     # ESKI HAFTA ko'rinishi (2026-12-11, foydalanuvchi: «эски ҳафталикни очганимда умумий лимит қисмида занжир
     # тўлиқ тасдиқланган бўлиб туриши керак, ҳамма иш янги ҳафталик + қисмида»): qoralama/zanjir bor, lekin
