@@ -116,8 +116,9 @@ def _snab_bor(p):
 
 def _limit_boshlangich(p):
     """Yangi limit so'rovining boshlang'ich bosqichi:
-    snabjeniye bo'lsa — unga; bo'lmasa to'g'ridan-to'g'ri direktorga."""
-    return "snab" if _snab_bor(p) else "dir"
+    DOIM snabjeniye (2026-12-11, foydalanuvchi: «имзоламаса кейинги этапга ўтмасин»): xodim biriktirilmagan
+    bo'lsa ham bosqich o'tkazib yuborilmaydi — so'rov kutib turadi, admin biriktiradi yoki o'zi imzolaydi."""
+    return "snab"
 
 
 def _limit_yubor_xabar(status):
@@ -1554,7 +1555,7 @@ def _tasdiqlar_data(status="dir", user=None):
             "obj": r,
             # PTO xulosasida «Snabga qaytarish» — snabjeniye imzolamagan bo'lsa ham, obyektga snab biriktirilgan
             # bo'lsa ko'rinadi (2026-11-27: admin to'g'ri PTOga qaytargan so'rovni PTO snabga qaytara olmadi)
-            "snab_bor": bool(r.snab_by_id) or _snab_bor(r.project),
+            "snab_bor": True,   # snab bosqichi o'tkazib yuborilmaydi (2026-12-11) — doim qaytarsa bo'ladi
             "old_str": _money(r.old_total), "new_str": _money(r.new_total),
             "cats": [
                 ("Material", _money(r.old_material), _money(r.new_material)),
@@ -2038,8 +2039,8 @@ def _limit_request_action_asl(request, pk):
             if req.status != S.DIR:
                 messages.error(request, "Bu so'rov direktor bosqichida emas.")
             else:
-                # Firmada proverchik bo'lsa — avval unga, keyin adminga
-                keyingi = S.PROV if _prov_bor(req.project.firma) else S.ADM
+                # Proverchik bosqichi o'tkazib yuborilmaydi (2026-12-11) — imzosiz adminga o'tmaydi
+                keyingi = S.PROV
                 req.status = keyingi
                 req.director_by = request.user
                 req.director_at = timezone.now()
@@ -2110,18 +2111,12 @@ WK_BOSQICH_NOM = {"draft": "ПТО", "snab": "Снабжения", "pto2": "ПТ
 
 
 def _wk_keyingi(p, joriy):
-    """Haftalik so'rovning KEYINGI bosqichi (limit zanjiri bilan bir xil qoida):
-    snab xodimi bo'lmasa snab va pto2 o'tkazib yuboriladi, proverchik bo'lmasa — prov."""
+    """Haftalik so'rovning KEYINGI bosqichi — HECH BIR bosqich o'tkazib yuborilmaydi (2026-12-11, foydalanuvchi:
+    «имзоламаса кейинги этапга ўтмасин»): snabjeniye/proverchik xodimi bo'lmasa ham so'rov o'sha bosqichda
+    kutadi — admin xodim biriktiradi yoki o'zi imzolab o'tkazadi."""
     tartib = ["draft"] + WK_JARAYON + ["approved"]
     i = tartib.index(joriy) if joriy in tartib else 0
-    snab_b, prov_b = _snab_bor(p), _prov_bor(p.firma)
-    for st in tartib[i + 1:]:
-        if st in ("snab", "pto2") and not snab_b:
-            continue
-        if st == "prov" and not prov_b:
-            continue
-        return st
-    return "approved"
+    return tartib[i + 1] if i + 1 < len(tartib) else "approved"
 
 
 def _wk_bosqich_egasi(req, status):
@@ -6660,7 +6655,7 @@ def limit_jadval(request, pk):
                               "kim": kim.username if kim else "", "vaqt": _v(vaqt)})
             elif i_ == joriy_i:
                 steps.append({"nom": kut_nom, "holat": "joriy", "kim": "", "vaqt": ""})
-            elif i_ > joriy_i and (st_ != "snab" or _snab_bor(p)) and (st_ != "prov" or prov_bor):
+            elif i_ > joriy_i:
                 steps.append({"nom": ok_nom, "holat": "keyin", "kim": "", "vaqt": ""})
         lim_holat = {"mode": "pending", "steps": steps,
                      # orqaga qaytarilgan bo'lsa — sababi bannerda
@@ -6675,9 +6670,9 @@ def limit_jadval(request, pk):
             _amal = {"oldinga": ("snab_return", "✓ Нархланди — ПТОга юбориш"), "orqaga": [("draft", "ПТОга (қоралама)")]}
         elif _st == "pto2" and (is_pto(_u) or is_admin(_u)):
             _amal = {"oldinga": ("pto_send_dir", "▶ Директорга юбориш"),
-                     "orqaga": [("snab", "Снабжениега")] if (r0.snab_by_id or _snab_bor(p)) else []}
+                     "orqaga": [("snab", "Снабжениега")]}
         elif _st == "dir" and _dir_actor:
-            _amal = {"oldinga": ("dir_approve", "✓ Тасдиқлаш (директор)" + (" — проверчикга" if _prov_bor(p.firma) else "")),
+            _amal = {"oldinga": ("dir_approve", "✓ Тасдиқлаш (директор) — проверчикга"),
                      "orqaga": [("pto2", "ПТО хулосасига")]}
         elif _st == "prov" and (_asos_prov_u(_u) or is_admin(_u)):
             _amal = {"oldinga": ("prov_approve", "✓ Текширилди — админга"),
@@ -6689,7 +6684,7 @@ def limit_jadval(request, pk):
             # Admin — snab / PTO / direktor / proverchikning istalganiga qaytaradi (joriy bosqichdan tashqari)
             _amal["orqaga"] = [("draft", "ПТОга (1-босқич — қоралама)")] + [
                 (k, n) for k, n in (("snab", "Снабжениега"), ("pto2", "ПТО хулосасига"), ("dir", "Директорга"), ("prov", "Проверчикга"), ("adm", "Админга"))
-                if k != _st and (k != "prov" or prov_bor)]
+                if k != _st]
         if _amal:
             _amal["id"] = r0.id
             _qj = _lim_qaytgan_joy(r0)
