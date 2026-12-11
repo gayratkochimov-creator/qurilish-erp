@@ -203,9 +203,10 @@
     for (var i = 0; i < HAFTA.length; i++) if (String(HAFTA[i].id) === m[1]) { sel = 'w' + m[1]; break; }
     try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])hafta=\d+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
   })();
-  // ESKI HAFTA <-> YANGI ISH (2026-12-11): eski (yuborilgan, limitga bog'lanmagan) hafta — «амалдаги» ko'rinishda
-  // (chapda tasdiqlangan zanjir); «+ Янги ҳафта», qoralama va limit bilan BIRGA yurgan hafta — taklif ko'rinishida
-  function yangiIshmi(h){ return !h || h.status === 'draft' || !!h.paket; }
+  // ESKI HAFTA <-> YANGI ISH (2026-12-11, foydalanuvchi: «ҳамма жараёндаги иш «+ Янги ҳафта» бўлсин, эски ҳафтани
+  // очганда тўлиқ тасдиқланган бўлиб турсин»): TASDIQLANGAN hafta — «амалдаги» ko'rinish (chapda tasdiqlangan
+  // zanjir); «+ Янги ҳафта» va jarayondagi har qanday hafta (qoralama, zanjirda) — taklif (yangi ish) ko'rinishi
+  function yangiIshmi(h){ return !h || h.status !== 'approved'; }
   function korinishga(h){
     var url = null;
     if (TAKLIF && !yangiIshmi(h)) url = '?limit=' + C.LIM_RAQAM + '&korinish=amaldagi&hafta=' + h.id;
@@ -216,7 +217,7 @@
   (function(){
     var h0 = haftaTop(sel), eski = HAFTA.filter(function(x){ return !yangiIshmi(x); }), birga = HAFTA.filter(yangiIshmi);
     if (C.AMALDAGI_REJIM && yangiIshmi(h0) && eski.length) sel = 'w' + eski[eski.length - 1].id;
-    else if (TAKLIF && h0 && !yangiIshmi(h0) && birga.length) sel = 'w' + birga[birga.length - 1].id;
+    else if (TAKLIF && h0 && !yangiIshmi(h0)) sel = birga.length ? 'w' + birga[birga.length - 1].id : 'yangi';
   })();
   var bolaklar = {};    // key -> [{qty, price, izoh}]
   var extralar = [];    // limitda yo'q ishlar: {name, bolim, unit, kind, qty, price, izoh}
@@ -415,7 +416,8 @@
       b.onclick = function(){ if (korinishga(h)) return; sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
       t.appendChild(b);
     });
-    if (CAN_EDIT && !WK_FAQAT_EGASI && DRAFT_ID===null){
+    // Tahrir huquqi yo'qlarga ham (direktor, proverchik): jarayondagi hafta yo'q bo'lsa — yangi ishni ko'rish tabi
+    if ((CAN_EDIT && !WK_FAQAT_EGASI && DRAFT_ID===null) || ((TAKLIF || C.AMALDAGI_REJIM) && !HAFTA.some(yangiIshmi))){
       var b = document.createElement('button');
       b.textContent = '+ Янги ҳафта';
       b.className = 'yangi ' + (sel==='yangi'?'active':'');
@@ -531,6 +533,11 @@
           acts += ruxsatTugma;
         }
       }
+      // Limit bilan BIRGA bo'lmagan (alohida zanjirdagi / tasdiqlangan) hafta — o'z zanjiri; birga — «Занжир битта»
+      var birga = !!(C.ZANJIR_LIMITDA && (!h || h.status === 'draft' || h.paket));
+      var bz = document.getElementById('wkBittaZanjir');
+      if (bz) bz.style.display = birga ? '' : 'none';
+      if (stepsEl.parentNode) stepsEl.parentNode.style.display = birga ? 'none' : 'flex';
       amal.innerHTML = acts;
       if (note){
         var ns = note.querySelector('span');
@@ -1952,7 +1959,9 @@
        : PAKET_REJIM && !ruxsatRejim ? 'Сақлаш ва юбориш чапдаги «Умумий лимит» картасида — ҳафталик у билан БИРГА сақланади ва юборилади.' : ruxsatRejim ? 'Рухсат бир марталик: «Сақлаш» — ўзгаришлар ёзилади, ҳафта ҳолати ўзгармайди, рухсат ёпилади.'
                      : 'Сақлаш: ҳафта қоралама бўлиб сизда қолади (кейинги фойдаланувчига ўтмайди). Юбориш: ҳафта ёпилади ва занжирга кетади — снабжения → ПТО хулосаси → директор → проверчик → админ.')
       : 'Бу ҳафта қулф. Янги ҳафта киритиш учун «+ Янги ҳафта» табини танланг.';
-    document.querySelectorAll('#ljBody tr.lim-addrow').forEach(function(b){ b.style.display = (LIM_EDIT || LIM_QOSH) ? '' : 'none'; });
+    // Eski (tasdiqlangan) hafta tabida yangi qator qo'shilmaydi — ish nomlari «+ Янги ҳафта»da
+    var eskiTab = !yangiIshmi(haftaTop(sel)) && sel !== 'yangi';
+    document.querySelectorAll('#ljBody tr.lim-addrow').forEach(function(b){ b.style.display = ((LIM_EDIT || LIM_QOSH) && !eskiTab) ? '' : 'none'; });
     var bLim0 = document.getElementById('btnLimYubor');
     if (bLim0) bLim0.style.display = (LIM_EDIT || LIM_QOSH) ? '' : 'none';
     var bLimZ0 = document.getElementById('btnLimZanjir');

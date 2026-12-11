@@ -6773,10 +6773,12 @@ def limit_jadval(request, pk):
         k1 = _limit_boshlangich(p)
         u1 = _rol_user("snab") if k1 == "snab" else _rol_user("director", True)
         lj_keyingi = ("Снабжения" if k1 == "snab" else "Директор") + (" · " + _ism(u1) if u1 else "")
-    if amaldagi_rejim:
+    if amaldagi_rejim or (not lim_pend_obj and not qoralama_obj):
         # Oxirgi TASDIQLANGAN so'rov zanjiri — hammasi ✓ (imzolar o'sha so'rovdan)
-        lj_qadamlar = []
+        if amaldagi_rejim:
+            lj_qadamlar = []
         if _oxt or limit_bor:
+            lj_qadamlar = []
             _m = ({"pto": (_ism(_oxt.requested_by), _v(_oxt.created_at)), "snab": (_ism(_oxt.snab_by), _v(_oxt.snab_at)),
                    "pto2": (_ism(_oxt.pto2_by), _v(_oxt.pto2_at)), "dir": (_ism(_oxt.director_by), _v(_oxt.director_at)),
                    "prov": (_ism(_oxt.prov_by), _v(_oxt.prov_at)),
@@ -6855,7 +6857,9 @@ def limit_jadval(request, pk):
         # BITTA ZANJIR (2026-12-10, foydalanuvchi: «занжир битта бўлиб турсин»): limit jarayonda (qoralama /
         # zanjir / birinchi kiritish) — faqat limit kartasidagi zanjir; aks holda — faqat haftalik zanjiri
         "zanjir_limitda": bool(not amaldagi_rejim and (lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0]))),
-        "limzanjir_kor": bool(amaldagi_rejim or lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
+        # Zanjir doim ko'rinadi: jarayonda — joriy holat; tasdiqlangan — hammasi ✓ (2026-12-11)
+        "limzanjir_kor": bool(amaldagi_rejim or lim_pend_obj or qoralama_obj or (lj_pill and lj_pill.get("tur") == "ok")
+                              or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         # eski usuldagi (faqat summa) limit — tasdiqlangan: hafta alohida yuboriladi
         "paket_rejim": (not lim_pend_obj) and not amaldagi_rejim and (qoralama_obj is not None

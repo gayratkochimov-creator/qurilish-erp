@@ -67,7 +67,7 @@
 
         {% if lj_qadamlar and limzanjir_kor %}
         <div style="display:flex; flex-direction:column; gap:8px;" id="limZanjir">
-          <span class="lh-lbl">Тасдиқлаш занжири{% if amaldagi_rejim %} · тасдиқланган{% elif can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
+          <span class="lh-lbl">Тасдиқлаш занжири{% if amaldagi_rejim or not zanjir_limitda %} · тасдиқланган{% elif can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
           <div class="lh-steps">
             {% for s in lj_qadamlar %}
             <div class="lh-step {{ s.holat }}"{% if s.holat == 'otkaz' %} title="Бу босқичда ходим бириктирилмаган — ўтказиб юборилди"{% endif %}><span class="n">{% if s.holat == 'ok' %}✓{% elif s.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ s.nom }}</span>{% if s.holat == 'joriy' %}<span class="mt">ҳозир</span>{% elif s.kim %}<span class="mt" title="{{ s.kim }}{% if s.vaqt %} · {{ s.vaqt }}{% endif %}">{{ s.kim }}</span>{% endif %}</div>
@@ -361,7 +361,8 @@ window.LJ_CFG = (function(){
   var TAKLIF_EDIT = {{ taklif_edit|yesno:"true,false" }};
   var TAKLIF_TOKEN = "{{ taklif_token|escapejs }}";
   var PAKET_REJIM = {{ paket_rejim|yesno:"true,false" }};
-  var AMALDAGI_REJIM = {{ amaldagi_rejim|yesno:"true,false" }};   // eski hafta ko'rinishi — yangi ish «+ Янги ҳафта»da (taklif ko'rinishi)
+  var AMALDAGI_REJIM = {{ amaldagi_rejim|yesno:"true,false" }};
+  var ZANJIR_LIMITDA = {{ zanjir_limitda|yesno:"true,false" }};   // limit jarayonda — yangi ish haftasi limit zanjiri bilan BIRGA   // eski hafta ko'rinishi — yangi ish «+ Янги ҳафта»da (taklif ko'rinishi)
   var WK_QOSH = "{{ wk_qosh|escapejs }}";   // limit zanjirda — hafta o'sha bosqichga qo'shiladi   // haftalik limit bilan BIRGA yuboriladi (2026-12-10)
   var QORALAMA_BOR = {{ qoralama|yesno:"true,false" }};   // obyektda saqlangan qoralama bor (amaldagi ko'rinishda)
   var LIM_QOSH = {{ lim_qosh_huquq|yesno:"true,false" }};
@@ -391,7 +392,7 @@ window.LJ_CFG = (function(){
   var YIG_KALIT = "lj_yig|{{ p.pk }}|{{ request.user.pk }}|";       // blok +/− holati (shu foydalanuvchi, shu obyekt)
   var YIG_BOSQICH = "{{ yig_bosqich|escapejs }}";                   // keyingi bosqichga yuborilsa o'zgaradi -> hammasi ochiq
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, AMALDAGI_REJIM: AMALDAGI_REJIM, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
+  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, AMALDAGI_REJIM: AMALDAGI_REJIM, ZANJIR_LIMITDA: ZANJIR_LIMITDA, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>
