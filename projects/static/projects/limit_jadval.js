@@ -533,11 +533,11 @@
           acts += ruxsatTugma;
         }
       }
-      // Limit bilan BIRGA bo'lmagan (alohida zanjirdagi / tasdiqlangan) hafta — o'z zanjiri; birga — «Занжир битта»
+      // Haftalik zanjiri doim ko'rinadi (2026-12-11, «занжир қисми икки томонда тураверсин»); birga bo'lsa qo'shimcha «Занжир битта»
       var birga = !!(C.ZANJIR_LIMITDA && (!h || h.status === 'draft' || h.paket));
       var bz = document.getElementById('wkBittaZanjir');
       if (bz) bz.style.display = birga ? '' : 'none';
-      if (stepsEl.parentNode) stepsEl.parentNode.style.display = birga ? 'none' : 'flex';
+      if (stepsEl.parentNode) stepsEl.parentNode.style.display = 'flex';
       amal.innerHTML = acts;
       if (note){
         var ns = note.querySelector('span');
