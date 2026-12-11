@@ -650,17 +650,17 @@
     </div>
     {% endif %}
 
-    {% if is_director %}
-    {# ===== DIREKTOR NAVBATI ===== #}
+    {% if is_director or tas_adm and tas_lim %}
+    {# ===== DIREKTOR NAVBATI ===== (admin ham ko'radi — orqaga qaytarish uchun, 2026-12-11) #}
     <div class="stage-head dir">Direktor tasdig'ida <span class="sh-note">— siz tasdiqlaganingizdan keyin adminga o'tadi</span></div>
     <div class="sec" data-tur="lim">
       <h3>Limit o'zgartirish so'rovlari {% if tas_lim %}<span class="c">{{ tas_lim|length }}</span>{% endif %}</h3>
       {% for r in tas_lim %}{% include "projects/_tas_lim_card.html" with r=r stage='dir' %}{% empty %}<div class="tempty">Direktor tasdig'ini kutayotgan limit so'rovi yo'q.</div>{% endfor %}
     </div>
-    <div class="sec" data-tur="wk">
+    {% if is_director %}<div class="sec" data-tur="wk">
       <h3>Haftalik so'rovlar {% if tas_wk %}<span class="c">{{ tas_wk|length }}</span>{% endif %}</h3>
       {% for w in tas_wk %}{% include "projects/_tas_wk_card.html" with w=w stage='dir' %}{% empty %}<div class="tempty">Direktor tasdig'ini kutayotgan haftalik so'rov yo'q.</div>{% endfor %}
-    </div>
+    </div>{% endif %}
     {% if graf_dir %}
     <div class="sec" data-tur="graf">
       <h3>Grafik ishlar <span class="c">{{ graf_dir|length }}</span></h3>

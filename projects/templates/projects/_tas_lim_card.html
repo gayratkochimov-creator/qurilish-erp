@@ -123,7 +123,7 @@
       </form>
       {% endif %}{% endif %}
     {% elif stage == 'dir' %}
-      <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="dir_approve">{% csrf_token %}<button class="btn-ok">Direktor tasdiqlash</button></form>
+      {% if is_director %}<form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="dir_approve">{% csrf_token %}<button class="btn-ok">Direktor tasdiqlash</button></form>{% endif %}
       {% if tas_adm %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
         <input type="hidden" name="action" value="orqaga">{% csrf_token %}
@@ -142,20 +142,33 @@
         <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
         <button class="btn-no">↩ PTOga qaytarish</button>
       </form>{% endif %}
-      <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform" onsubmit="var s=this.querySelector('[name=decision_note]'); if(!s.value.trim()){ alert('Rad etish sababini yozing.'); s.focus(); return false; }">
+      {% if is_director %}<form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform" onsubmit="var s=this.querySelector('[name=decision_note]'); if(!s.value.trim()){ alert('Rad etish sababini yozing.'); s.focus(); return false; }">
         <input type="hidden" name="action" value="dir_reject">{% csrf_token %}
         <input type="text" name="decision_note" class="rejnote" placeholder="Rad etish sababi...">
         <button class="btn-no">Rad etish</button>
-      </form>
+      </form>{% endif %}
     {% elif stage == 'prov' %}
-      {% if prov_asosiy or request.user.is_superuser %}
+      {% if prov_asosiy or request.user.is_superuser or tas_adm %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="prov_approve">{% csrf_token %}<button class="btn-ok">Tekshirildi — adminga</button></form>
+{% if tas_adm %}
+      <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
+        <input type="hidden" name="action" value="orqaga">{% csrf_token %}
+        <select name="target" style="padding:6px; border:1px solid var(--line); border-radius:7px; font-size:12px;">
+          <option value="draft">PTOga (1-bosqich — qoralama)</option>
+          {% if stage != 'snab' and r.snab_bor %}<option value="snab">Snabjeniyega</option>{% endif %}
+          {% if stage != 'pto2' %}<option value="pto2">PTO xulosasiga</option>{% endif %}
+          <option value="dir">Direktorga</option>
+        </select>
+        <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
+        <button class="btn-no">↩ Orqaga yuborish</button>
+      </form>
+      {% else %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
         <input type="hidden" name="action" value="orqaga">{% csrf_token %}
 <input type="hidden" name="target" value="dir">
         <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
         <button class="btn-no">↩ Orqaga yuborish</button>
-      </form>
+      </form>{% endif %}
       {% else %}
       <div class="tmeta" style="max-width:220px;">Jadvalda tekshirib, tahrirlab <b>saqlang</b>. Adminga ASOSIY proverchik o'tkazadi.</div>
       {% endif %}

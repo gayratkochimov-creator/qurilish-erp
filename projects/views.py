@@ -609,7 +609,7 @@ def dashboard(request):
     tas_lim_s, tas_lim_p2, tas_lim_pr = [], [], []
     tas_wk_s, tas_wk_p2, tas_wk_pr = [], [], []
     # TEZLIK (2026-11-29): barcha kerakli bosqichlar BITTA chaqiruvda, keyin holat bo'yicha ajratiladi
-    _kerak = ([("prov")] if (_prv or _adm) else []) + (["dir"] if _dir else []) + (["adm"] if _adm else [])         + (["snab"] if (_snb or _adm) else []) + (["pto2"] if _pto_f else [])
+    _kerak = ([("prov")] if (_prv or _adm) else []) + (["dir"] if (_dir or _adm) else []) + (["adm"] if _adm else [])         + (["snab"] if (_snb or _adm) else []) + (["pto2"] if _pto_f else [])
     _tl, _tw = _tasdiqlar_data(_kerak, user=request.user) if _kerak else ([], [])
 
     def _ajrat(st):
