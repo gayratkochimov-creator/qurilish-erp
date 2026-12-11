@@ -14,7 +14,7 @@
   </div>
   <div class="tacts">
     <a href="{% url 'limit_jadval' w.obj.project_id %}?limit={{ w.obj.limit.raqam|default:1 }}&korinish=amaldagi&hafta={{ w.obj.id }}" title="Шу ҳафта очилади (тўлиқ жадвал)" class="btn-ok" style="background:#1a5fb4; text-decoration:none; text-align:center; display:block;">📊 Жадвалда очиш</a>
-    {% if w.obj.paket_limit_id %}
+    {% if w.paket %}
     {# PAKET (2026-12-10): umumiy limit bilan BIRGA — amallar limit kartasida, ikkalasi birga o'tadi #}
     <div class="tmeta paket-wk" style="max-width:230px; color:#1e40af; font-weight:700;">📦 Умумий лимит билан БИРГА — юбориш, қайтариш ва тасдиқлаш лимит картасида (иккаласи бирга ўтади).</div>
     {% else %}

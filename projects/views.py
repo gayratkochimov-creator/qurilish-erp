@@ -65,6 +65,9 @@ AVANS_BLOK = "Аванс (умумий лимитга кирмайди)"
 # Tasdiqlash zanjirida «jarayonda» statuslar:
 # snab (snabjeniye ko'rigida) -> pto2 (PTO xulosasida) -> dir -> adm
 LIM_JARAYON = ["snab", "pto2", "dir", "prov", "adm"]
+# PAKET O'CHIQ (2026-12-11, foydalanuvchi: «ҳафталикда занжир алоҳида бўлсин, олдингидай»): haftalik umumiy
+# limitga bog'lanmaydi — har biri o'z zanjirida mustaqil. Saqlash bitta (limit + haftalik qoralamasi birga).
+PAKET_YOQ = True
 
 
 def _limit_tasdiq_holati(lim):
@@ -1565,7 +1568,7 @@ def _tasdiqlar_data(status="dir", user=None):
             ],
             "items": items, "groups": lgroups, "farq_faqat": farq_faqat, "yashirin": yashirin,
             "jadval_url": _lj_url(r.limit) if r.limit else "",
-            "paket_wk": (r._paket_wk or [None])[0],   # PAKET (2026-12-10): birga yuradigan haftalik
+            "paket_wk": None if PAKET_YOQ else (r._paket_wk or [None])[0],   # PAKET (2026-12-10): birga yuradigan haftalik
             "u_jami_str": _money(lu_j), "f_jami_str": _money(lf_j),
             "q_jami_str": _money(lu_j - lf_j),
         })
@@ -1656,6 +1659,7 @@ def _tasdiqlar_data(status="dir", user=None):
                             "q_str": _money(g_["u"] - g_["f"]), "w_str": _money(g_["w"])})
         wk_list.append({
             "obj": w,
+            "paket": bool(w.paket_limit_id) and not PAKET_YOQ,
             "jami_str": _money(sum((it.total for it in w.items.all()), Decimal("0.00"))),
             "soni": len(w.items.all()),
             "items": witems, "groups": wgroups,
@@ -5630,6 +5634,11 @@ def _paket_bogla(lim):
     wk = WeeklyRequest.objects.filter(limit=lim, status="draft").order_by("-id").first()
     if wk is None:
         return None
+    if PAKET_YOQ:
+        if wk.paket_limit_id:
+            WeeklyRequest.objects.filter(pk=wk.pk).update(paket_limit=None)
+            wk.paket_limit_id = None
+        return wk
     req = lim.requests.filter(status="draft").order_by("-id").first()
     if req is None and wk.paket_limit_id:
         req = lim.requests.filter(pk=wk.paket_limit_id, status__in=LIM_JARAYON).first()
@@ -5668,6 +5677,8 @@ def _paket_hafta_yubor(lim, req, st, wk=None):
     """PAKET 2-bosqich (2026-12-10): umumiy limit so'rovi zanjirga ketganda QORALAMA haftalik ham u bilan
     BIRGA — xuddi shu bosqichga o'tadi va so'rovga bog'lanadi. Miqdor yozilmagan hafta qoralamada qoladi.
     Tranzaksiya ichida chaqiriladi. Qaytaradi: yuborilgan hafta yoki None."""
+    if PAKET_YOQ:
+        return None
     if wk is None:
         wk = (WeeklyRequest.objects.filter(limit=lim, status="draft")
               .order_by("-id").first())
@@ -6121,8 +6132,8 @@ def limit_jadval(request, pk):
                         # Admin ruxsati BIR MARTALIK — so'rov yuborilgach yopiladi
                         lim.tahrir_ruxsat = False
                         lim.save(update_fields=["tahrir_ruxsat"])
-                paket = (req0, _st)       # haftalikka miqdor yozilgan bo'lsa — u ham shu bilan birga ketadi
-                if not payload.get("items"):
+                paket = None if PAKET_YOQ else (req0, _st)   # haftalikka miqdor yozilgan bo'lsa — u ham shu bilan birga ketadi
+                if PAKET_YOQ or not payload.get("items"):
                     messages.success(request, _limit_yubor_xabar(_st))
         elif lim_ozgarish and is_admin(request.user) and lim_edit_huquq:
             # Admin — to'g'ridan-to'g'ri qo'llanadi
@@ -6383,7 +6394,8 @@ def limit_jadval(request, pk):
             messages.warning(request, "ДИҚҚАТ (админ): " + "; ".join(_oshgan_q))
         # PAKET (2026-12-10): «Юбориш» bosilganda limit QORALAMASI bo'lsa — haftalik u bilan BIRGA ketadi
         paket_q = None
-        if paket is None and payload.get("action") == "submit" and ruxsat_hafta is None:
+        if (paket is None and payload.get("action") == "submit" and ruxsat_hafta is None
+                and (not PAKET_YOQ or "bosqich" in payload)):
             paket_q = lim.requests.filter(status="draft").order_by("-id").first()
             if paket_q is not None and not paket_q.proposed_items.exists():
                 paket_q = None
@@ -6441,6 +6453,7 @@ def limit_jadval(request, pk):
                                           f"haftasi tahrirlandi ({len(yangi_items)} qator). Ruxsat yopildi.")
             return _qayt()
         _lt_ok, _lt_sabab = _limit_tasdiq_holati(lim)
+        lim_yubor_keyin = None
         if paket_q is not None:
             if lim.requests.filter(status__in=LIM_JARAYON).exists():
                 messages.error(request, "Limit so'rovi zanjirda turibdi — avval u yakunlansin.")
@@ -6450,7 +6463,9 @@ def limit_jadval(request, pk):
             _tanl = str(payload.get("bosqich") or "")
             if _tanl and is_admin(request.user) and _tanl in LIM_JARAYON:
                 paket = (paket_q, _tanl)       # admin zanjirni istalgan bosqichdan boshlaydi
-        elif (paket is None and payload.get("action") == "submit" and lim_pend_obj is not None
+            if PAKET_YOQ:
+                lim_yubor_keyin, paket = _tanl, None   # haftalik qoralama saqlanadi, limit alohida zanjirga
+        elif (not PAKET_YOQ and paket is None and payload.get("action") == "submit" and lim_pend_obj is not None
               and lim_pend_obj.status in LIM_JARAYON):
             # Limit so'rovi ALLAQACHON zanjirda (2026-12-10, foydalanuvchi qarori «жорий босқичга»): hafta
             # o'sha so'rov turgan bosqichga qo'shiladi va keyingi bosqichlardan u bilan BIRGA o'tadi
@@ -6494,6 +6509,8 @@ def limit_jadval(request, pk):
             messages.success(request, f"Hafta yopildi — so'rov {WK_BOSQICH_NOM.get(draft.status, draft.status)}ga yuborildi." + _xb)
         else:
             messages.success(request, f"Qoralama saqlandi ({len(yangi_items)} qator).")
+        if lim_yubor_keyin is not None:
+            return _lj_qoralama_amal(request, lim, "send", bosqich=lim_yubor_keyin)
         return _qayt()
 
     # ---------- GET ----------
@@ -6607,7 +6624,7 @@ def limit_jadval(request, pk):
             "adm_at": f"{_lt0(w.approved_at):%d.%m %H:%M}" if w.approved_at else "",
             "qaytarish": (w.reject_note or "") if (w.reject_note or "").startswith("↩") and w.status != "approved" else "",
             # PAKET (2026-12-10): umumiy limit so'rovi bilan birga zanjirda — amallar limit kartasida
-            "paket": bool(w.paket_limit_id and w.paket_limit.status in LIM_JARAYON),
+            "paket": bool(not PAKET_YOQ and w.paket_limit_id and w.paket_limit.status in LIM_JARAYON),
         })
 
     # Yangi hafta uchun taklif sanalar
@@ -6857,17 +6874,18 @@ def limit_jadval(request, pk):
         # PAKET (2026-12-10): haftalik umumiy limit bilan BIRGA yuboriladi — limit qoralamasi bor yoki
         # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
         # Limit zanjirda — hafta «Ҳафтани юбориш» bilan o'sha bosqichga qo'shiladi (bosqich nomi)
-        "wk_qosh": (LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status)
+        "wk_qosh": "" if PAKET_YOQ else (LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status)
                     if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON and not amaldagi_rejim else ""),
         # BITTA ZANJIR (2026-12-10, foydalanuvchi: «занжир битта бўлиб турсин»): limit jarayonda (qoralama /
         # zanjir / birinchi kiritish) — faqat limit kartasidagi zanjir; aks holda — faqat haftalik zanjiri
-        "zanjir_limitda": bool(not amaldagi_rejim and (lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0]))),
+        "zanjir_limitda": bool(not PAKET_YOQ and not amaldagi_rejim and (lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0]))),
         # Zanjir doim ko'rinadi: jarayonda — joriy holat; tasdiqlangan — hammasi ✓ (2026-12-11)
         "limzanjir_kor": bool(amaldagi_rejim or lim_pend_obj or qoralama_obj or (lj_pill and lj_pill.get("tur") == "ok")
                               or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
-        "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
+        "lim_tasdiqlangan": bool(amaldagi_rejim or (not lim_pend_obj and qoralama_obj is None and _limit_tasdiq_holati(lim)[0])),
+        "paket_zanjir": bool(not PAKET_YOQ and lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         # eski usuldagi (faqat summa) limit — tasdiqlangan: hafta alohida yuboriladi
-        "paket_rejim": (not lim_pend_obj) and not amaldagi_rejim and (qoralama_obj is not None
+        "paket_rejim": (not PAKET_YOQ) and (not lim_pend_obj) and not amaldagi_rejim and (qoralama_obj is not None
                                                or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
@@ -7601,7 +7619,7 @@ def _paket_hafta_tasdiqla(request, wk):
 def _paket_limitdan(request, req, eski):
     """PAKET 3-bosqich (2026-12-10): limit so'rovi bosqichi o'zgardi — bog'langan haftalik ham ergashadi
     (oldinga, orqaga, qoralamaga, tasdiq, rad). Xabar asl amalning o'zida (bitta) yuboriladi."""
-    if req.status == eski:
+    if req.status == eski or PAKET_YOQ:
         return
     for wk in req.paket_haftalar.exclude(status="approved"):
         with transaction.atomic():
@@ -7632,7 +7650,7 @@ def _paket_limitdan(request, req, eski):
 def _paket_haftadan(request, wk, eski):
     """PAKET 3-bosqich: haftalik bosqichi o'zgardi — bog'langan limit so'rovi ham ergashadi."""
     req = wk.paket_limit
-    if wk.status == eski or req is None or req.status in ("approved", "rejected"):
+    if PAKET_YOQ or wk.status == eski or req is None or req.status in ("approved", "rejected"):
         return
     from django.utils import timezone
     with transaction.atomic():
@@ -7673,7 +7691,7 @@ def weekly_action(request, pk):
     w0 = WeeklyRequest.objects.filter(pk=pk).first()
     pid = w0.project_id if w0 else None
     _eski = w0.status if w0 else None
-    _pq = w0.paket_limit if w0 else None
+    _pq = w0.paket_limit if (w0 and not PAKET_YOQ) else None
     if (request.method == "POST" and request.POST.get("action") == "approve" and _pq is not None
             and _pq.status == "adm" and w0.status == "submitted"):
         # PAKET 3-bosqich: admin haftalikdan tasdiqlasa ham — AVVAL umumiy limit qo'llanadi, keyin haftalik
