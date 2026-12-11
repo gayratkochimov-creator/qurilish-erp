@@ -203,6 +203,21 @@
     for (var i = 0; i < HAFTA.length; i++) if (String(HAFTA[i].id) === m[1]) { sel = 'w' + m[1]; break; }
     try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])hafta=\d+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
   })();
+  // ESKI HAFTA <-> YANGI ISH (2026-12-11): eski (yuborilgan, limitga bog'lanmagan) hafta — «амалдаги» ko'rinishda
+  // (chapda tasdiqlangan zanjir); «+ Янги ҳафта», qoralama va limit bilan BIRGA yurgan hafta — taklif ko'rinishida
+  function yangiIshmi(h){ return !h || h.status === 'draft' || !!h.paket; }
+  function korinishga(h){
+    var url = null;
+    if (TAKLIF && !yangiIshmi(h)) url = '?limit=' + C.LIM_RAQAM + '&korinish=amaldagi&hafta=' + h.id;
+    else if (C.AMALDAGI_REJIM && yangiIshmi(h)) url = '?limit=' + C.LIM_RAQAM + '&korinish=taklif' + (h ? '&hafta=' + h.id : '');
+    if (!url) return false;
+    location.href = url; return true;
+  }
+  (function(){
+    var h0 = haftaTop(sel), eski = HAFTA.filter(function(x){ return !yangiIshmi(x); }), birga = HAFTA.filter(yangiIshmi);
+    if (C.AMALDAGI_REJIM && yangiIshmi(h0) && eski.length) sel = 'w' + eski[eski.length - 1].id;
+    else if (TAKLIF && h0 && !yangiIshmi(h0) && birga.length) sel = 'w' + birga[birga.length - 1].id;
+  })();
   var bolaklar = {};    // key -> [{qty, price, izoh}]
   var extralar = [];    // limitda yo'q ishlar: {name, bolim, unit, kind, qty, price, izoh}
 
@@ -397,14 +412,14 @@
       b.textContent = h.raqam+'-ҳафта ('+h.sana+') ' + belgi;
       b.title = STATUS_NOMI[h.status] || h.status;
       b.className = (h.locked?'closed ':'') + ('w'+h.id===sel?'active':'');
-      b.onclick = function(){ sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
+      b.onclick = function(){ if (korinishga(h)) return; sel='w'+h.id; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
       t.appendChild(b);
     });
     if (CAN_EDIT && !WK_FAQAT_EGASI && DRAFT_ID===null){
       var b = document.createElement('button');
       b.textContent = '+ Янги ҳафта';
       b.className = 'yangi ' + (sel==='yangi'?'active':'');
-      b.onclick = function(){ sel='yangi'; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
+      b.onclick = function(){ if (korinishga(null)) return; sel='yangi'; renderAll(); chizExtralar(); autoTikla(); if (window.ljToliqQoll) ljToliqQoll(); };
       t.appendChild(b);
     }
   }

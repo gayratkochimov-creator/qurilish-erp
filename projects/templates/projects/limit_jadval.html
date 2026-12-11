@@ -51,7 +51,9 @@
             {% elif amaldagi_bor or eski_sum %}<b>Мавжуд</b><span class="mt">{% if eski_sum %}эски усулда — фақат сумма{% else %}занжирда янги сўров турибди{% endif %}</span>
             {% else %}<b style="color:#1f2937;">Киритилмаган</b><span class="mt">Умумий устунни тўлдириб юборинг</span>{% endif %}
           </div>
-          {% if qoralama %}
+          {% if amaldagi_rejim %}
+          <div class="lh-tile"><span class="tl">Янги иш</span><b style="color:#1f2937;">{{ yangi_ish }}</b><span class="mt">«+ Янги ҳафта» табида давом этади</span></div>
+          {% elif qoralama %}
           <div class="lh-tile warn"><span class="tl">Қоралама</span><b>{{ qoralama.soni }} қатор, ҳали юборилмаган</b>{% include "projects/_lim_farq_soni.html" with f=qoralama.farq %}<span class="mt">{{ qoralama.kim|default:"—" }}{% if qoralama.vaqt %} · {{ qoralama.vaqt }}{% endif %}</span></div>
           {% if qoralama.qaytarildi %}<div class="lh-tile" style="grid-column:1 / -1; border-color:#fecaca; background:#fef2f2;"><span class="tl" style="color:#b91c1c;">Қайтарилди</span><b style="color:#b91c1c;">{{ qoralama.qaytarildi }}</b><span class="mt" style="color:#b91c1c;">Тузатиб «Занжирга юбориш»ни босинг — занжир бошидан ўтади</span></div>{% endif %}
           {% elif lim_pending %}
@@ -63,9 +65,9 @@
           {% endif %}
         </div>
 
-        {% if lj_qadamlar and zanjir_limitda %}
+        {% if lj_qadamlar and limzanjir_kor %}
         <div style="display:flex; flex-direction:column; gap:8px;" id="limZanjir">
-          <span class="lh-lbl">Тасдиқлаш занжири{% if can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
+          <span class="lh-lbl">Тасдиқлаш занжири{% if amaldagi_rejim %} · тасдиқланган{% elif can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
           <div class="lh-steps">
             {% for s in lj_qadamlar %}
             <div class="lh-step {{ s.holat }}"{% if s.holat == 'otkaz' %} title="Бу босқичда ходим бириктирилмаган — ўтказиб юборилди"{% endif %}><span class="n">{% if s.holat == 'ok' %}✓{% elif s.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ s.nom }}</span>{% if s.holat == 'joriy' %}<span class="mt">ҳозир</span>{% elif s.kim %}<span class="mt" title="{{ s.kim }}{% if s.vaqt %} · {{ s.vaqt }}{% endif %}">{{ s.kim }}</span>{% endif %}</div>
@@ -73,7 +75,7 @@
           </div>
         </div>
         {% endif %}
-        {% if lim_holat.qaytarish %}<div class="lh-row bad"><span class="t">{{ lim_holat.qaytarish }}</span></div>{% endif %}
+        {% if lim_holat.qaytarish and not amaldagi_rejim %}<div class="lh-row bad"><span class="t">{{ lim_holat.qaytarish }}</span></div>{% endif %}
         {% if snab_yoq %}<div class="lh-row" style="color:#b45309; font-weight:600;"><span class="t">⚠ Бу объектга снабжения бириктирилмаган — лимит снабжения ва ПТО хулосасисиз тўғри директорга кетади. Снабжения нархлаши керак бўлса, админ уни объектга бириктирсин.</span></div>{% endif %}
         <div class="lh-row" id="lhToliq">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -97,7 +99,7 @@
         </div>
         {% endif %}
         {# Tasdiqlangan qatorlari bor limitda qator yonidagi qulf yetarli; tepada faqat BIRINCHI limit zanjirida (2026-12-05) #}
-        {% if is_adm and lim_pending and not amaldagi_bor or is_adm and qoralama and not amaldagi_bor %}{% if not lim_holat.mode == 'ok' or taklif_view %}
+        {% if is_adm and lim_pending and not amaldagi_bor and not amaldagi_rejim or is_adm and qoralama and not amaldagi_bor and not amaldagi_rejim %}{% if not lim_holat.mode == 'ok' or taklif_view %}
         {# Admin: tasdiqlanmagan (zanjirdagi / qoralama) taklifda ham qulfni ochib bera oladi (2026-12-05) #}
         <div class="lh-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -124,7 +126,12 @@
         {% endif %}
       </div>
 
-      {% if taklif_edit or lim_edit_huquq or lim_qosh_huquq or qoralama.huquq or lim_holat.amal %}
+      {% if amaldagi_rejim %}
+      <div class="lh-ft">
+        <div class="acts"><a href="?limit={{ lim.raqam }}&korinish=taklif" class="lj-pri" id="btnYangiIsh">＋ Янги ҳафта — {{ yangi_ish }} →</a></div>
+        <span class="hint">Эски ҳафта: умумий лимит тасдиқланган ҳолатда, фақат кўриш. Янги иш номлари, сақлаш ва юбориш — «+ Янги ҳафта» табида.</span>
+      </div>
+      {% elif taklif_edit or lim_edit_huquq or lim_qosh_huquq or qoralama.huquq or lim_holat.amal %}
       <div class="lh-ft">
         <div class="acts">
           {% if taklif_edit %}<button type="button" class="lj-sec" id="btnReqSaqla" title="{% if qoralama %}Қораламани сақлаш — занжирга юборилмайди{% else %}Занжирдаги таклиф қаторларини сақлаш — босқич ўзгармайди{% endif %}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>{% if qoralama %}Сақлаш (қоралама){% else %}Таклифни сақлаш{% endif %}</button>{% endif %}
@@ -354,6 +361,7 @@ window.LJ_CFG = (function(){
   var TAKLIF_EDIT = {{ taklif_edit|yesno:"true,false" }};
   var TAKLIF_TOKEN = "{{ taklif_token|escapejs }}";
   var PAKET_REJIM = {{ paket_rejim|yesno:"true,false" }};
+  var AMALDAGI_REJIM = {{ amaldagi_rejim|yesno:"true,false" }};   // eski hafta ko'rinishi — yangi ish «+ Янги ҳафта»da (taklif ko'rinishi)
   var WK_QOSH = "{{ wk_qosh|escapejs }}";   // limit zanjirda — hafta o'sha bosqichga qo'shiladi   // haftalik limit bilan BIRGA yuboriladi (2026-12-10)
   var QORALAMA_BOR = {{ qoralama|yesno:"true,false" }};   // obyektda saqlangan qoralama bor (amaldagi ko'rinishda)
   var LIM_QOSH = {{ lim_qosh_huquq|yesno:"true,false" }};
@@ -383,7 +391,7 @@ window.LJ_CFG = (function(){
   var YIG_KALIT = "lj_yig|{{ p.pk }}|{{ request.user.pk }}|";       // blok +/− holati (shu foydalanuvchi, shu obyekt)
   var YIG_BOSQICH = "{{ yig_bosqich|escapejs }}";                   // keyingi bosqichga yuborilsa o'zgaradi -> hammasi ochiq
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
+  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, AMALDAGI_REJIM: AMALDAGI_REJIM, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>

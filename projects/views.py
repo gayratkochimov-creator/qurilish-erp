@@ -5855,6 +5855,10 @@ def limit_jadval(request, pk):
     taklif_view = bool(taklif_obj) and (taklif_bor or taklif_huquq) and (
         request.GET.get("korinish") != "amaldagi")
     _qs = "" if taklif_view or not taklif_obj else "?korinish=amaldagi"
+    # ESKI HAFTA ko'rinishi (2026-12-11, foydalanuvchi: «эски ҳафталикни очганимда умумий лимит қисмида занжир
+    # тўлиқ тасдиқланган бўлиб туриши керак, ҳамма иш янги ҳафталик + қисмида»): qoralama/zanjir bor, lekin
+    # amaldagi ko'rinish tanlangan — chap karta tasdiqlangan holatni ko'rsatadi, qoralama ishi «+ Янги ҳафта»da
+    amaldagi_rejim = bool(taklif_obj) and (taklif_bor or taklif_huquq) and not taklif_view
 
     # Admin ruxsati bilan YOPIQ hafta tahrirlansa — saqlangach (yoki xato bo'lsa) sahifa
     # o'sha haftada ochiladi; aks holda qoralama haftaga o'tib, «saqlanmadi» tuyulardi
@@ -6769,6 +6773,18 @@ def limit_jadval(request, pk):
         k1 = _limit_boshlangich(p)
         u1 = _rol_user("snab") if k1 == "snab" else _rol_user("director", True)
         lj_keyingi = ("Снабжения" if k1 == "snab" else "Директор") + (" · " + _ism(u1) if u1 else "")
+    if amaldagi_rejim:
+        # Oxirgi TASDIQLANGAN so'rov zanjiri — hammasi ✓ (imzolar o'sha so'rovdan)
+        lj_qadamlar = []
+        if _oxt or limit_bor:
+            _m = ({"pto": (_ism(_oxt.requested_by), _v(_oxt.created_at)), "snab": (_ism(_oxt.snab_by), _v(_oxt.snab_at)),
+                   "pto2": (_ism(_oxt.pto2_by), _v(_oxt.pto2_at)), "dir": (_ism(_oxt.director_by), _v(_oxt.director_at)),
+                   "prov": (_ism(_oxt.prov_by), _v(_oxt.prov_at)),
+                   "adm": (_ism(_oxt.decided_by) or "admin", _v(_oxt.decided_at))} if _oxt else {})
+            for k, n in _nomlar:
+                kim, vaqt = _m.get(k, ("", ""))
+                lj_qadamlar.append({"nom": n, "holat": "ok", "kim": kim, "vaqt": vaqt})
+            lj_pill = {"tur": "ok", "matn": "Тасдиқланган"}
     _dir_u = _rol_user("director", True)
     from django.conf import settings as _st_
     from django.contrib.auth import get_user_model as _gum
@@ -6793,8 +6809,11 @@ def limit_jadval(request, pk):
         "qr_admin": bool(is_admin(request.user) and amaldagi_bor and not lim.tahrir_ruxsat),
         # Taklif ko'rinishida haftalik va Умумий (amaldagi) tahriri o'chiq
         "can_edit": can_edit, "wk_faqat_egasi": wk_faqat_egasi,
-        "lim_edit_huquq": lim_edit_huquq and not taklif_view,
-        "lim_qosh_huquq": lim_qosh_huquq and not taklif_view and not lim_pend_obj,
+        "lim_edit_huquq": lim_edit_huquq and not taklif_view and not amaldagi_rejim,
+        "lim_qosh_huquq": lim_qosh_huquq and not taklif_view and not lim_pend_obj and not amaldagi_rejim,
+        "amaldagi_rejim": amaldagi_rejim,
+        "yangi_ish": ("Қоралама" if qoralama_obj else
+                      "Занжирда · " + LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status) if lim_pend_obj else ""),
         # Qoralama tahririda qulf: asl qatorlar faqat o'qiladi
         # Zanjirda ham (tasdiqlangan limitga qo'shimcha): bosqich egasi asl qatorlarni o'zgartirmaydi
         "taklif_qulf": bool(taklif_view and ((qoralama_obj and _lj_qulf(lim)) or (
@@ -6832,13 +6851,14 @@ def limit_jadval(request, pk):
         # birinchi limit hali kiritilmoqda. Bu holda alohida «Ҳафтани юбориш» yo'q, bitta «Занжирга юбориш»
         # Limit zanjirda — hafta «Ҳафтани юбориш» bilan o'sha bosqichga qo'shiladi (bosqich nomi)
         "wk_qosh": (LIM_BOSQICH_NOMI.get(lim_pend_obj.status, lim_pend_obj.status)
-                    if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON else ""),
+                    if lim_pend_obj is not None and lim_pend_obj.status in LIM_JARAYON and not amaldagi_rejim else ""),
         # BITTA ZANJIR (2026-12-10, foydalanuvchi: «занжир битта бўлиб турсин»): limit jarayonda (qoralama /
         # zanjir / birinchi kiritish) — faqat limit kartasidagi zanjir; aks holda — faqat haftalik zanjiri
-        "zanjir_limitda": bool(lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
+        "zanjir_limitda": bool(not amaldagi_rejim and (lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0]))),
+        "limzanjir_kor": bool(amaldagi_rejim or lim_pend_obj or qoralama_obj or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "paket_zanjir": bool(lim_pend_obj and lim_pend_obj.paket_haftalar.exclude(status__in=["draft", "approved"]).exists()),
         # eski usuldagi (faqat summa) limit — tasdiqlangan: hafta alohida yuboriladi
-        "paket_rejim": (not lim_pend_obj) and (qoralama_obj is not None
+        "paket_rejim": (not lim_pend_obj) and not amaldagi_rejim and (qoralama_obj is not None
                                                or (lim_edit_huquq and not _limit_tasdiq_holati(lim)[0])),
         "snab_yoq": not _snab_bor(p),
         "wk_yubor_sabab": _limit_tasdiq_holati(lim)[1],
