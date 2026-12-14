@@ -2693,6 +2693,63 @@
       }
     }
   }
+  // 🔍 БАЖАРИЛГАН ТАФСИЛОТИ (2026-12-14, фойдаланувчи: «бажарилганга ўтган қаторлар объёмлари устига мишкани олиб
+  // бориб икки марта босса қайси ҳафтада олингани кўриниши керак»): Бажарилган катагида dblclick — ҳафталар рўйхати
+  function bajTafsil(td){
+    var tr = td.closest('tr'); if (!tr) return;
+    var nom, bolim, kind, unit, bq, bs;
+    if (tr.classList.contains('ish')){
+      nom = tr.dataset.name; bolim = tr.dataset.bolim; kind = tr.dataset.kind || 'material'; unit = tr.dataset.unit || '';
+      bq = pf(tr.dataset.bq); bs = pf(tr.dataset.bs);
+    } else if (tr._ybx){
+      var x = tr._ybx, blk = yangiBloklar[+tr.dataset.bi] || {};
+      nom = x.name; bolim = blkBolim(blk); kind = x.kind || 'material'; unit = x.unit || ''; bq = x.bq || 0; bs = x.bs || 0;
+    } else return;
+    var k = tr.dataset.key || wkKey(nom, bolim, kind), qat = [], tq = 0, ts = 0, jq = 0, js = 0;
+    var HOLAT = {approved:'✓ Тасдиқланган', draft:'Қоралама', snab:'⏳ Снабжения', pto2:'⏳ ПТО хулосаси', dir:'⏳ Директор',
+                 prov:'⏳ Проверчик', submitted:'⏳ Админ'};
+    HAFTA.forEach(function(h){
+      var arr = (h.items || {})[k] || (h.boshqa || []).filter(function(b){ return wkKey(b.name, b.bolim, b.kind) === k; });
+      if (!arr || !arr.length) return;
+      var q = 0, sm = 0; arr.forEach(function(a){ q += a.qty || 0; sm += a.sum || 0; });
+      if (Math.abs(q) < 0.0005 && Math.abs(sm) < 0.005) return;
+      if (h.status === 'approved'){ tq += q; ts += sm; } else if (h.status !== 'draft'){ jq += q; js += sm; }
+      qat.push('<tr' + (h.status === 'approved' ? '' : ' class="jar"') + '><td>' + h.raqam + '-ҳафта <span class="dt">' + esc(h.sana) + '</span></td><td>' +
+               esc(HOLAT[h.status] || h.status) + '</td><td class="n">' + fmt(q) + ' ' + esc(unit) + '</td><td class="n">' + fmt(sm) + '</td></tr>');
+    });
+    if (bq > 0.0005 || bs > 0.005)
+      qat.unshift('<tr><td>Лимитгача (қўлда)</td><td>—</td><td class="n">' + fmt(bq) + ' ' + esc(unit) + '</td><td class="n">' + fmt(bs) + '</td></tr>');
+    var pop = document.getElementById('bajPop');
+    if (!pop){ pop = document.createElement('div'); pop.id = 'bajPop'; pop.className = 'baj-pop'; document.body.appendChild(pop); }
+    pop.innerHTML = '<div class="hd"><b>' + esc(nom) + '</b><button type="button" class="x" aria-label="Ёпиш">×</button></div>' +
+      (bolim ? '<div class="bl">' + esc(bolim) + '</div>' : '') +
+      (qat.length
+        ? '<table><thead><tr><th>Ҳафта</th><th>Ҳолати</th><th class="n">Объём</th><th class="n">Сумма</th></tr></thead><tbody>' + qat.join('') + '</tbody></table>' +
+          '<div class="ft">Бажарилган (тасдиқланган): <b>' + fmt(tq + bq) + ' ' + esc(unit) + ' · ' + fmt(ts + bs) + '</b>' +
+          (Math.abs(jq) > 0.0005 || Math.abs(js) > 0.005 ? '<br>⏳ Жараёнда: ' + fmt(jq) + ' ' + esc(unit) + ' · ' + fmt(js) : '') + '</div>'
+        : '<div class="bo">Бу қатор ҳали бирорта ҳафтада олинмаган.</div>');
+    pop.querySelector('.x').onclick = function(){ pop.style.display = 'none'; };
+    pop.style.display = 'block';
+    var r = td.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    var top = r.bottom + 6; if (top + hh > window.innerHeight - 8) top = Math.max(8, r.top - hh - 6);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  (function(){
+    var wrp = document.getElementById('jadvalWrap'); if (!wrp) return;
+    wrp.addEventListener('dblclick', function(e){
+      var td = e.target.closest('td'); if (!td) return;
+      if (!(td.classList.contains('c-fqty') || td.classList.contains('c-fsum') || td.querySelector('.yb-bq, .yb-bs'))) return;
+      bajTafsil(td);
+    });
+    document.addEventListener('mousedown', function(e){
+      var pop = document.getElementById('bajPop');
+      if (pop && pop.style.display === 'block' && !pop.contains(e.target)) pop.style.display = 'none';
+    });
+    document.addEventListener('keydown', function(e){
+      var pop = document.getElementById('bajPop'); if (e.key === 'Escape' && pop) pop.style.display = 'none';
+    });
+  })();
   var acBtn = document.getElementById('ljAutoClear');
   if (acBtn) acBtn.onclick = function(){
     if (!confirm('Тикланган (сақланмаган) ўзгаришлар ўчирилади. Давом этамизми?')) return;
