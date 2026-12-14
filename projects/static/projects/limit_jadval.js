@@ -1846,6 +1846,16 @@
         sb2.querySelector('.s-wsum').textContent = fmt(bW);
       }
     });
+    // TAKLIF/QORALAMA qatorlari (2026-12-14, foydalanuvchi: «тўлиқ бажарилганга ўтганлар умумий лимитга янги нарса
+    // қўшаётганимда кўринмаслиги керак, қайси ҳафтада ўтказган бўлсам ўша ҳафталикда кўринсин»): oldingi haftalarda
+    // to'liq olingan qator — «тўлиқ»; «Яшириш»da faqat shu haftada so'ralgan bo'lsa ko'rinadi
+    document.querySelectorAll('#yangiBody tr.extra, #ljBody tr.extra').forEach(function(tr){
+      var x = tr._ybx; if (!x) return;
+      var t = (x.vol||0) > 0 && (x.vol||0) - (x.fq||0) - (x.bq||0) <= 0.0005;
+      tr.classList.toggle('toliq', t);
+      tr.classList.toggle('soralgan', (x.wq||0) > 0.0001);
+      if (t) toliqN++;
+    });
     extralar.forEach(function(x, i){
       gW += (x.qty||0)*(x.price||0);
       if (edit){
@@ -1861,12 +1871,15 @@
     (function(){   // блокда тўлиқ олинган қатор йўқ бўлса — «Фақат тўлиқ» режимида блок сарлавҳаси ва якуни ҳам яширилади
       var blk = [], bor = false;
       function yop(){ blk.forEach(function(t){ t.classList.toggle('toliq-yoq', !bor); }); blk = []; bor = false; }
-      Array.prototype.forEach.call(body.rows, function(tr){
-        if (tr.classList.contains('block')){ yop(); blk.push(tr); return; }
-        if (tr.classList.contains('subtotal')){ blk.push(tr); return; }
-        if (tr.classList.contains('ish') && tr.classList.contains('toliq') && !rowDel(tr)) bor = true;
+      [body, document.getElementById('yangiBody')].forEach(function(tb){
+        if (!tb) return;
+        Array.prototype.forEach.call(tb.rows, function(tr){
+          if (tr.classList.contains('block')){ yop(); blk.push(tr); return; }
+          if (tr.classList.contains('subtotal')){ blk.push(tr); return; }
+          if ((tr.classList.contains('ish') && !rowDel(tr) || tr.classList.contains('extra')) && tr.classList.contains('toliq')) bor = true;
+        });
+        yop();
       });
-      yop();
       otaGuruhlar().forEach(function(g){
         var yoq = !g.bloklar.some(function(b){ return !b.classList.contains('toliq-yoq'); });
         g.p.classList.toggle('toliq-yoq', yoq); if (g.s) g.s.classList.toggle('toliq-yoq', yoq);
