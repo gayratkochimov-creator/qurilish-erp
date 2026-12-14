@@ -447,3 +447,10 @@ body.chop-faol .yig-btn { display:none !important; }
 .baj-pop tr.jar td { color:#92400E; }
 .baj-pop .ft { margin-top:8px; }
 .baj-pop .bo { padding:6px 0; color:#475569; }
+/* O'zgarish izohi (2026-12-14): kim o'zgartirdi, nega */
+.oiz { font-size:11px; line-height:1.35; color:#92400E; margin-top:2px; white-space:normal; }
+.oiz b { font-weight:700; }
+.oiz .oiz-m { color:#78716C; }
+.yb-oiz { display:none !important; width:100%; margin-top:3px; font-size:11.5px; background:#FFFBEB; border:1px dashed #F59E0B; }
+tr.oiz-kerak .yb-oiz { display:block !important; }
+.lj-tarix td.t-iz { color:#92400E; }

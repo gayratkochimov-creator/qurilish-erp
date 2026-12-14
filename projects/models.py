@@ -920,6 +920,8 @@ class LimitTaklifTarix(models.Model):
     qator = models.CharField("Qator", max_length=255)
     amal = models.CharField("Amal", max_length=12)      # ozgardi / qoshildi / ochirildi
     tafsil = models.CharField("Tafsilot", max_length=1000, blank=True)
+    # 2026-12-14: o'zgartirgan foydalanuvchining izohi (nega o'zgartirdi); bo'sh — ism ko'rsatiladi
+    izoh = models.CharField("O'zgarish izohi", max_length=500, blank=True, default="")
 
     class Meta:
         ordering = ["-vaqt", "-id"]

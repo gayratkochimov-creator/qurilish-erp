@@ -168,8 +168,8 @@
       </div>
       {% endif %}
       {% if taklif_tarix %}<details class="lj-tarix"><summary>📜 Ўзгаришлар тарихи ({{ taklif_tarix|length }})</summary>
-          <table><thead><tr><th>Вақт</th><th>Босқич</th><th>Ким</th><th>Қатор</th><th>Ўзгариш</th></tr></thead><tbody>
-          {% for t in taklif_tarix %}<tr class="t-{{ t.amal }}"><td>{{ t.vaqt|date:"d.m H:i" }}</td><td>{{ t.bosqich }}</td><td>{{ t.kim }}</td><td>{{ t.qator }}</td><td>{{ t.tafsil }}</td></tr>{% endfor %}
+          <table><thead><tr><th>Вақт</th><th>Босқич</th><th>Ким</th><th>Қатор</th><th>Ўзгариш</th><th>Изоҳ</th></tr></thead><tbody>
+          {% for t in taklif_tarix %}<tr class="t-{{ t.amal }}"><td>{{ t.vaqt|date:"d.m H:i" }}</td><td>{{ t.bosqich }}</td><td>{{ t.kim }}</td><td>{{ t.qator }}</td><td>{{ t.tafsil }}</td><td class="t-iz">{% if t.izoh %}{{ t.izoh }}{% else %}✎ {{ t.kim_tolik }}{% endif %}</td></tr>{% endfor %}
           </tbody></table></details>{% endif %}
     </section>
 
@@ -281,7 +281,7 @@
         data-bq="{{ r.bq|unlocalize }}" data-bs="{{ r.bs|unlocalize }}" data-wq="{{ r.wq|unlocalize }}" data-ws="{{ r.ws|unlocalize }}"
         data-izoh="{{ r.izoh }}" data-sana="{{ r.sana }}" data-ruxsat="{% if r.ruxsat %}1{% endif %}"{% if r.tf %} data-tf="{{ r.tf_json }}"{% endif %}>
       <td class="ctr rn">{{ forloop.counter }}</td>
-      <td title="{% if r.sana %}Киритилган: {{ r.sana }}{% endif %}">{{ r.name }}{% if r.kind_qisqa %} <span class="kbadge" title="Тури">{{ r.kind_qisqa }}</span>{% endif %}{% if r.sana %} <span class="qsana" style="font-size:10px; color:#1f2937; white-space:nowrap;">{{ r.sana }}</span>{% endif %}{% if r.ozg == 'yangi' %} <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">янги</span>{% elif r.ozg == 'ozgardi' %} <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">ўзгарди</span>{% endif %}{% if r.tarix %} <span class="q-tarix" title="{{ r.tarix }}">📜</span>{% endif %}</td>
+      <td title="{% if r.sana %}Киритилган: {{ r.sana }}{% endif %}">{{ r.name }}{% if r.kind_qisqa %} <span class="kbadge" title="Тури">{{ r.kind_qisqa }}</span>{% endif %}{% if r.sana %} <span class="qsana" style="font-size:10px; color:#1f2937; white-space:nowrap;">{{ r.sana }}</span>{% endif %}{% if r.ozg == 'yangi' %} <span style="background:#dcfce7; color:#15803d; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">янги</span>{% elif r.ozg == 'ozgardi' %} <span style="background:#fef3c7; color:#92400e; border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;">ўзгарди</span>{% endif %}{% if r.tarix %} <span class="q-tarix" title="{{ r.tarix }}">📜</span>{% endif %}{% for o in r.oiz %}<div class="oiz">✎ <b>{% if o.izoh %}{{ o.izoh }}{% else %}{{ o.kim }}{% endif %}</b> <span class="oiz-m">· {{ o.bosqich }}{% if o.izoh %} · {{ o.kim }}{% endif %} · {{ o.tafsil }}</span></div>{% endfor %}</td>
       <td class="c-izoh" style="font-size:13px; color:#333;">{{ r.izoh }}</td>
       <td class="ctr">{{ r.unit }}</td>
       <td class="num c-vol"></td><td class="num c-price"></td><td class="num c-total"></td>
@@ -392,7 +392,7 @@ window.LJ_CFG = (function(){
   var YIG_KALIT = "lj_yig|{{ p.pk }}|{{ request.user.pk }}|";       // blok +/− holati (shu foydalanuvchi, shu obyekt)
   var YIG_BOSQICH = "{{ yig_bosqich|escapejs }}";                   // keyingi bosqichga yuborilsa o'zgaradi -> hammasi ochiq
   var TARIX_URL = "{% url 'haftalik_tarix' %}?obyekt={{ p.pk }}";
-  return {FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, AMALDAGI_REJIM: AMALDAGI_REJIM, ZANJIR_LIMITDA: ZANJIR_LIMITDA, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
+  return {TAKLIF_ZANJIR: {{ taklif_zanjir|yesno:"true,false" }}, FARQ_REJIM: FARQ_REJIM, FARQ_BOSH: FARQ_BOSH, CAN_EDIT: CAN_EDIT, WK_FAQAT_EGASI: WK_FAQAT_EGASI, ADMIN_RAW: ADMIN_RAW, ADM_TOGRI: ADM_TOGRI, IS_ADM: IS_ADM, LIM_EDIT: LIM_EDIT, TAKLIF: TAKLIF, TAKLIF_EDIT: TAKLIF_EDIT, TAKLIF_TOKEN: TAKLIF_TOKEN, QORALAMA_BOR: QORALAMA_BOR, PAKET_REJIM: PAKET_REJIM, AMALDAGI_REJIM: AMALDAGI_REJIM, ZANJIR_LIMITDA: ZANJIR_LIMITDA, WK_QOSH: WK_QOSH, LIM_QOSH: LIM_QOSH, TAKLIF_QULF: TAKLIF_QULF, TAKLIF_NARX: TAKLIF_NARX, TAKLIF_NOM: TAKLIF_NOM, TAKLIF_HAJM: TAKLIF_HAJM, LIM_QATOR: LIM_QATOR, QATOR_RUXSAT: QATOR_RUXSAT, QR_ADMIN: QR_ADMIN, QR_URL_TMPL: QR_URL_TMPL, QAYTAR_TMPL: QAYTAR_TMPL, EXPORT_URL: EXPORT_URL, WK_ACT_TMPL: WK_ACT_TMPL, CSRF_T: CSRF_T, WK_DIR_ACTOR: WK_DIR_ACTOR, WK_SNAB_ACTOR: WK_SNAB_ACTOR, WK_PROV_ACTOR: WK_PROV_ACTOR, DRAFT_ID: DRAFT_ID, WK_TOKEN: WK_TOKEN, LIM_TOKEN: LIM_TOKEN, PK: PK, LIM_RAQAM: LIM_RAQAM, TARIX_URL: TARIX_URL, TF_URL: TF_URL, YIG_KALIT: YIG_KALIT, YIG_BOSQICH: YIG_BOSQICH};
 })();
 </script>
 <script src="{% static 'projects/limit_jadval.js' %}?v={{ kod_versiya }}"></script>

@@ -75,7 +75,14 @@
     // Serverdan kelgan (zanjirdagi taklif) bloklar — MAVJUD bloklar: ular qayta nomlanmaydi
     yangiBloklar.forEach(function(b){ b.srv = 1; });
     // Asl holat izi — qator tahrirlansa «ўзгарган» bo'lib yashirin rejimda ham ko'rinib qoladi
-    yangiBloklar.forEach(function(b){ (b.rows||[]).forEach(function(x){ x._o = farqIz(x); }); });
+    yangiBloklar.forEach(function(b){ (b.rows||[]).forEach(function(x){ x._o = farqIz(x); x._tf0 = JSON.stringify(x.tf || []); }); });
+  }
+  // Qator ostida: kim o'zgartirgan va izohi (server LimitTaklifTarix) — izoh bo'lmasa ism
+  function oizHtml(x){
+    return (x.oiz || []).map(function(o){
+      return '<div class="oiz">✎ <b>' + esc(o.izoh || o.kim) + '</b> <span class="oiz-m">· ' + esc(o.bosqich) +
+             (o.izoh ? ' · ' + esc(o.kim) : '') + ' · ' + esc(o.tafsil) + '</span></div>';
+    }).join('');
   }
   function farqIz(x){ return [x.name||'', x.unit||'', x.kind||'material', +(x.vol||0), +(x.price||0)].join('|'); }
   var ybSubs = [];         // yangi/taklif bloklarining «Блок якуни» qatorlari
@@ -826,6 +833,7 @@
           '<td><textarea class="wkin tx yb-n" rows="1" placeholder="иш номи..."'+(x.sana ? ' title="Киритилган: '+esc(x.sana)+'"' : '')+'>'+esc(x.name||'')+'</textarea>'+
           (x.sana ? '<span style="font-size:10px; color:#1f2937; white-space:nowrap; margin-left:4px;">'+esc(x.sana)+'</span>' : '')+
           '<span class="q-belgi"></span>'+(x.tarix ? '<span class="q-tarix" title="'+esc(x.tarix)+'">📜</span>' : '')+
+          oizHtml(x)+
           '<select class="ksel yb-k"><option value="material">Материал</option><option value="labor">Иш ҳақи</option><option value="machinery">Машина части</option><option value="other">Кўзда тутилмаган</option></select></td>'+
           '<td><textarea class="wkin tx yb-i" rows="1" placeholder="изоҳ...">'+esc(x.izoh||'')+'</textarea></td>'+
           '<td class="ctr"><input class="wkin kichik yb-u" value="'+esc(x.unit||'')+'" placeholder="бирл."></td>'+
@@ -848,6 +856,13 @@
           '<td class="ctr"><button type="button" class="del-btn" title="Қаторни ўчириш">✕</button></td>';
         r.querySelector('.yb-k').value = x.kind||'material';
         turChipUla(r, r.querySelector('.yb-k'), x);
+        if (C.TAKLIF_ZANJIR && TAKLIF_EDIT){
+          // O'zgarish izohi (2026-12-14): qator o'zgarsa ko'rinadi; yozilmasa — tarixda foydalanuvchi ismi
+          var oz = document.createElement('textarea'); oz.className = 'wkin tx yb-oiz'; oz.rows = 1; oz.value = x.oizoh || '';
+          oz.placeholder = '✎ ўзгариш изоҳи (нега?) — ёзилмаса исмингиз ёзилади';
+          oz.addEventListener('input', function(){ x.oizoh = this.value; taklifDirty = true; autoSaqla(); });
+          r.cells[1].insertBefore(oz, r.cells[1].querySelector('.yb-k'));
+        }
         if (QR_ADMIN && x.asl){
           // Админ: шу (тасдиқланган) қаторни занжирдаги таклифда таҳрирга очиш (🔒 → 🔓), 2026-12-05
           var qrOn = QATOR_RUXSAT.indexOf(String(x.asl)) >= 0, qb2 = document.createElement('button');
@@ -1856,6 +1871,9 @@
     // to'liq olingan qator — «тўлиқ»; «Яшириш»da faqat shu haftada so'ralgan bo'lsa ko'rinadi
     document.querySelectorAll('#yangiBody tr.extra, #ljBody tr.extra').forEach(function(tr){
       var x = tr._ybx; if (!x) return;
+      // O'zgarish izohi maydoni — faqat shu oynada o'zgargan / qo'shilgan qatorda (zanjirda)
+      tr.classList.toggle('oiz-kerak', !!(C.TAKLIF_ZANJIR && TAKLIF_EDIT &&
+        (x._o === undefined || farqIz(x) !== x._o || JSON.stringify(x.tf || []) !== x._tf0)));
       var t = (x.vol||0) > 0 && (x.vol||0) - (x.fq||0) - (x.bq||0) <= 0.0005;
       tr.classList.toggle('toliq', t);
       tr.classList.toggle('soralgan', (x.wq||0) > 0.0001);
@@ -2236,7 +2254,7 @@
         if ((x.name||'').trim())
           rows.push({ bolim:(blk.bolim||'').trim(), masul:(blk.masul||'').trim(), name:x.name,
                       unit:x.unit||'', kind:x.kind||'material', vol:x.vol||0, price:x.price||0,
-                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
+                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[], oizoh:x.oizoh||'' });
       });
     });
     return rows;
@@ -2251,7 +2269,7 @@
         if ((x.name||'').trim())
           rows.push({ bolim:(blk.bolim||'').trim(), masul:(blk.masul||'').trim(), name:x.name,
                       unit:x.unit||'', kind:x.kind||'material', vol:x.vol||0, price:x.price||0,
-                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[] });
+                      note:x.izoh||'', asl:x.asl||null, tid:x.tid||null, bq:x.bq||0, bs:x.bs||0, tf:x.tf||[], oizoh:x.oizoh||'' });
       });
     });
     if (!rows.length){ alert('Камида битта қатор бўлиши керак. Сўровни бутунлай бекор қилиш учун уни орқага қайтаринг ёки рад этинг.'); return; }
