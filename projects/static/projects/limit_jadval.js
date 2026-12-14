@@ -1511,6 +1511,7 @@
       else i.dispatchEvent(new Event('input', { bubbles:true }));
     });
   }
+  function tfAvtoSaqla(tr){ return !!(TAKLIF_EDIT && tr._ybx && document.getElementById('btnReqSaqla')); }
   function tfOch(tr, m){
     var x = m.x, ed = m.edit;
     var rows = JSON.parse(JSON.stringify(x.tf || []));
@@ -1528,7 +1529,8 @@
       '</tr></thead><tbody></tbody></table></div>'+
       (ed ? '<button type="button" class="tf-add">+ Қатор қўшиш</button>' : '')+
       '<div class="tf-ft"><div class="tf-toifa"></div><div class="tf-jami"></div></div><div class="tf-fark"></div>'+
-      '<div class="tf-btns">'+(ed ? ((!m.darhol || LIM_EDIT) ? '<span class="tf-avto">«Сақлаш»да асосий қатор ўзи ҳисобланади: бир хил бирлик — миқдор жами, аралаш — 1 компл × ЖАМИ</span>' : '')+
+      '<div class="tf-btns">'+(ed ? ((!m.darhol || LIM_EDIT) ? '<span class="tf-avto">«Сақлаш»да асосий қатор ўзи ҳисобланади: бир хил бирлик — миқдор жами, аралаш — 1 компл × ЖАМИ'+
+      (tfAvtoSaqla(tr) ? '. Таклиф серверга ДАРҲОЛ сақланади (жадвалдаги бошқа ўзгаришлар ҳам).' : '')+'</span>' : '')+
       '<button type="button" class="tf-ok">✓ Сақлаш</button>' : '<button type="button" class="tf-ok">Ёпиш</button>')+'</div></div>';
     document.body.appendChild(ov);
     var tb = ov.querySelector('tbody'), ozg = false;
@@ -1636,6 +1638,9 @@
       x.tf = yangi;
       tfAsosiy(tr, m, yangi);
       taklifDirty = true; autoSaqla(); hisobla();
+      // Zanjirdagi taklif / qoralama qatori (2026-12-14, foydalanuvchi: «✓ Сақлаш bosilganda taklif serverga ham
+      // avtomatik saqlansin»): «Таклифни сақлаш» o'zi bosiladi — yangi narx va summa darhol serverda
+      if (tfAvtoSaqla(tr)) setTimeout(taklifSaqla, 0);
     }
     ov.querySelector('.tf-x').onclick = function(){
       if (ed && ozg && !confirm('Батафсилда сақланмаган ўзгариш бор — сақламасдан ёпамизми?')) return;
