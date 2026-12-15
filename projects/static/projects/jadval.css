@@ -114,22 +114,6 @@ table.dt { width:100%; border-collapse:separate; border-spacing:0; font-size:13p
   .dt thead th, .dt tfoot td { position:static; }
 }
 
-/* =====================================================================
-   Rangli guruh sarlavhalari -> neytral (2026-12-15, foydalanuvchi:
-   «Neytral, guruh nomlari bilan»). Limit jadvali, Moliya, Tasdiqlar
-   kartalari, Haftalik tarix. Geometriya (balandlik, sticky) o'zgarmaydi,
-   faqat rang: och fon, to'q matn, ingichka ajratgichlar.
-   ===================================================================== */
-table.lj thead th, table.tjad thead th, table.tjad thead td, table.hjad thead th {
-  background:var(--dt-head) !important; color:var(--dt-ink2) !important;
-  border-color:var(--dt-rule) !important; text-shadow:none !important; }
-table.lj thead th, table.tjad thead th, table.hjad thead th { border-right:1px solid var(--dt-rule) !important; }
-table.lj thead tr:first-child th, table.tjad thead tr:first-child th, table.hjad thead tr:first-child th {
-  color:var(--dt-ink) !important; font-weight:600; }
-table.lj thead tr:last-child th, table.tjad thead tr:last-child th, table.hjad thead tr:last-child th {
-  border-bottom:1px solid #b6c0cc !important; }
-table.lj thead th *, table.tjad thead th * { color:inherit; }
-
 /* --- Nom ustunlari (firma / ombor / yetkazib beruvchi): tor ustunda ko'p qatorga bo'linmasin --- */
 .dt td.cl { min-width:200px; max-width:300px; white-space:normal; line-height:1.35; }
 /* Moliya obyektlar ro'yxati: nom + izoh qatori o'raladi, raqamlar ko'rinib tursin */
