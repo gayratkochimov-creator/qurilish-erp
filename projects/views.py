@@ -67,7 +67,7 @@ AVANS_BLOK = "Аванс (умумий лимитга кирмайди)"
 LIM_JARAYON = ["snab", "pto2", "dir", "prov", "adm"]
 # PAKET O'CHIQ (2026-12-11, foydalanuvchi: «ҳафталикда занжир алоҳида бўлсин, олдингидай»): haftalik umumiy
 # limitga bog'lanmaydi — har biri o'z zanjirida mustaqil. Saqlash bitta (limit + haftalik qoralamasi birga).
-PAKET_YOQ = False   # 2026-12-14: yana BITTA zanjir («умумий ва ҳафталик битта занжир бўлиши керак»)
+PAKET_YOQ = True
 
 
 def _limit_tasdiq_holati(lim):
@@ -1680,16 +1680,8 @@ def _tasdiqlar_data(status="dir", user=None):
             "oshgan": _limit_oshish(w.limit, _items_by_kind(w.items.all()),
                                     exclude_request_id=w.id),
         })
-    # BITTA KARTA (2026-12-11): limit bilan BIRGA yuradigan haftalik alohida kartada emas — limit kartasi ichida
-    _lim_id = {x["obj"].pk: x for x in lim_list}
-    _qoldi = []
-    for w_ in wk_list:
-        lx = _lim_id.get(w_["obj"].paket_limit_id) if (w_["obj"].paket_limit_id and not PAKET_YOQ) else None
-        if lx is not None:
-            lx["paket_card"] = w_
-        else:
-            _qoldi.append(w_)
-    return lim_list, _qoldi
+    # ALOHIDA KARTALAR (2026-12-11, foydalanuvchi: «эски ҳолат қайтаринг»): limit va birga yuradigan haftalik — ikki karta
+    return lim_list, wk_list
 
 
 @login_required
