@@ -11,10 +11,10 @@
     /* ===== "Executive Enterprise" dizayn tizimi — butun sayt ===== */
     :root {
       --bg:#f1f5f9; --card:#ffffff; --ink:#0a1828; --mut:#1f2937; --line:#e2e8f0;
-      --brand:#2563eb; --brand-soft:#eff4ff; --brand-dim:#b4c5ff; --r-card:12px; --r-ctl:8px; --r-hero:16px;
+      --brand:#2563eb; --brand-soft:#eff4ff; --brand-dim:#b4c5ff; --r-card:8px; --r-ctl:6px; --r-hero:10px;
       --ease-out:cubic-bezier(.22,1,.36,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
-      --shadow:0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.05);
-      --shadow-sm:0 1px 3px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.03);
+      --shadow:0 1px 2px rgba(15,23,42,.06), 0 2px 6px -2px rgba(15,23,42,.08);
+      --shadow-sm:0 1px 2px rgba(15,23,42,.05);
       --side:#0d1b30; --side-line:rgba(255,255,255,.08); --surface-navy:#213145;
       --ok:#15803d; --warn:#b45309; --bad:#ba1a1a;
     }
@@ -30,7 +30,7 @@
     svg { display:block; }
     /* Global karta sayqali — yumshoq soya + nozik hover */
     .card { box-shadow: var(--shadow-sm); transition: box-shadow .22s var(--ease-out), transform .2s var(--ease-out), border-color .18s ease; }
-    .card:hover { box-shadow: var(--shadow); }
+    .card:hover { box-shadow: var(--shadow-sm); }
     /* Bosiladigan elementlar press-feedback (Emil: scale .97 on active) */
     button, .btn, .logout, .savebtn, .mini, .addrow, .delrow, .tabbtn, .fchip { transition: transform .14s var(--ease-out), background .14s ease, border-color .14s ease, box-shadow .18s ease, color .14s ease; }
     button:active:not(:disabled), .btn:active, .logout:active, .savebtn:active, .mini:active, .addrow:active { transform: scale(.97); }
@@ -51,7 +51,7 @@
     .snav a .i { display:grid; place-items:center; color:currentColor; }
     .snav a .i svg { width:18px; height:18px; stroke-width:1.8; }
     .snav a:hover { background:rgba(255,255,255,.06); color:#fff; }
-    .snav a.active { background:var(--brand); color:#fff; font-weight:600; box-shadow:0 6px 14px -6px rgba(37,99,235,.55); }
+    .snav a.active { background:var(--brand); color:#fff; font-weight:600; }
     .snav a.active .i { color:#fff; }
     .snav a.active .sbadge { background:#fff; color:var(--brand); }
     .snav a .sbadge { margin-left:auto; background:var(--bad); color:#fff; font-size:10.5px; font-weight:700; min-width:19px; height:19px; border-radius:999px; display:grid; place-items:center; padding:0 6px; }
@@ -65,7 +65,7 @@
     .userbox .u .r { font-size:11.5px; color:#e2e8f0; }
 
     /* MAIN */
-    .main { margin-left:260px; min-height:100vh; }
+    .main { margin-left:260px; min-height:100vh; min-width:0; }
     .navbar { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92); backdrop-filter:saturate(1.2) blur(8px);
       border-bottom:1px solid var(--line); display:flex; align-items:center; gap:18px; padding:13px 28px; }
     .navbar > div:first-child { min-width:0; }
@@ -106,6 +106,17 @@
       .snav a { justify-content:center; padding:10px; }
       .userbox { justify-content:center; } .main { margin-left:64px; }
       .navbar .search, .sidebar .siluet, .navbar .tchip { display:none; }
+    }
+    /* Tor ekran (2026-12-15): topbar o'ng qismi sahifani kengaytirmasin — keyingi qatorga o'tadi */
+    @media (max-width: 640px) {
+      .navbar { flex-wrap:wrap; gap:10px; padding:10px 14px; }
+      .navbar .date { display:none; }
+      .navbar .right { gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+      .navbar .logout { padding:8px 12px; }
+      .content { padding:16px 14px 32px; }
+      .content select, .content input:not([type=checkbox]):not([type=radio]) { max-width:100%; }
+      .content select, .content input[type=date], .content input[type=text], .content input[type=search] { min-width:0 !important; }
+      .content form, .content .frow, .content .ffilt, .content .fld, .content .fgrp { flex-wrap:wrap; max-width:100%; min-width:0; }
     }
     /* Сон катакларидаги ↑↓ стрелкалар ёзишга халақит беради — ҳамма жойда яширилган (2026-11-28) */
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }

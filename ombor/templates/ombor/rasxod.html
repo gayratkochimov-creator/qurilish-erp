@@ -8,7 +8,7 @@
   .msg.success { background:#f5f6f8; color:#15803d; border:1px solid #e6e8ec; }
   .msg.error { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
   .msg.info { background:#f5f6f8; color:#334155; border:1px solid #e6e8ec; }
-  .addbox { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:6px 16px; margin-bottom:20px; }
+  .addbox { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 16px; margin-bottom:20px; }
   .addbox > summary { cursor:pointer; font-weight:700; font-size:15px; color:#b91c1c; padding:12px 0; }
   .hdr { display:flex; gap:14px; flex-wrap:wrap; margin:12px 0; }
   .hdr label { display:flex; flex-direction:column; font-size:12px; color:var(--mut); gap:4px; font-weight:600; }
@@ -22,7 +22,7 @@
   .delrow { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:7px; width:26px; height:26px; cursor:pointer; font-weight:700; }
   .addrow { background:#f5f6f8; color:#334155; border:1px solid #e6e8ec; border-radius:8px; padding:9px 15px; font-size:13px; font-weight:700; cursor:pointer; }
   .savebtn { background:#334155; color:#fff; border:0; border-radius:9px; padding:10px 20px; font-size:14px; font-weight:700; cursor:pointer; }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   tbody tr:hover { background:#fafbff; }
   .badge { display:inline-block; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:700; }
   .b-posted { background:#dcfce7; color:#15803d; } .b-draft { background:#f1f5f9; color:#64748b; }
@@ -35,9 +35,9 @@
   .navlinks { display:flex; gap:8px; margin-bottom:16px; }
   .navlinks a { font-size:13px; font-weight:600; padding:8px 14px; border-radius:9px; background:#fff; border:1px solid var(--line); }
   .navlinks a.on { background:#f5f6f8; color:#334155; border-color:#e6e8ec; }
-  .ffilter { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:12px 16px; margin-bottom:16px; }
+  .ffilter { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:14px; flex-wrap:wrap; }
   .ffilter label { font-size:13px; font-weight:600; color:var(--mut); }
-  .ffilter select { padding:8px 11px; border:1px solid var(--line); border-radius:9px; font-size:14px; min-width:230px; }
+  .ffilter select { padding:8px 11px; border:1px solid var(--line); border-radius:9px; font-size:14px; min-width:min(230px,100%); }
   .ffilter .clr { font-size:13px; color:var(--mut); }
   /* Avto-rasxod yakuni: kelgan / ishlatilgan / qoldiq mini-jadvali */
   .ytbl { min-width:300px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; margin-top:6px; }
@@ -84,10 +84,10 @@
         <label>Hujjat №<input type="text" name="doc_number" placeholder="№"></label>
         <label>Izoh / asos<input type="text" name="note" placeholder="izoh (ixtiyoriy)"></label>
       </div>
-      <table class="itbl">
+      <div class="dt-x"><table class="itbl">
         <thead><tr><th style="width:60%;">Material</th><th class="num" style="width:160px;">Miqdor</th><th style="width:34px;"></th></tr></thead>
         <tbody id="rows"></tbody>
-      </table>
+      </table></div>
       <div class="hint2">Narx yozilmaydi — hisobiy (o'rtacha) narx «Qayd qilish»da avtomatik olinadi.</div>
       <div style="display:flex; gap:10px; margin:10px 0;">
         <button type="button" class="addrow" id="addrow">Qator qo'shish</button>
@@ -105,17 +105,17 @@
   {% endif %}
 
   <div class="panel">
-    <div class="dt-scroll"><table class="dt">
+    <div class="dt-scroll" tabindex="0" role="region" aria-label="Jadval"><table class="dt">
       <thead><tr><th>#</th><th>Sana</th><th>Firma</th><th>Ombor</th><th>Ish bo'limi</th><th>Kim oldi</th><th class="num">Summa</th><th>Holat</th><th>Amallar</th></tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
           <td>#{{ r.obj.id }}</td>
           <td>{{ r.obj.date|date:"d.m.Y" }}<br><span style="font-size:11px; color:#94a3b8;">🕓 {{ r.obj.created_at|date:"H:i" }}</span></td>
-          <td style="font-weight:600;">{{ r.firma }}</td>
-          <td>{{ r.obj.warehouse.kod_nom }}</td>
-          <td>{{ r.bolim }}</td>
-          <td>{{ r.obj.recipient|default:"—" }}</td>
+          <td class="cl" style="font-weight:600;">{{ r.firma }}</td>
+          <td class="cl">{{ r.obj.warehouse.kod_nom }}</td>
+          <td class="cl">{{ r.bolim }}</td>
+          <td class="cl">{{ r.obj.recipient|default:"—" }}</td>
           <td class="num">{{ r.total_str }}</td>
           <td>
             {% if r.obj.is_posted %}<span class="st ok">Qayd qilingan</span>

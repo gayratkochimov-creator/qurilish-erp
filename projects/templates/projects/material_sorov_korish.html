@@ -4,7 +4,7 @@
 
 {% block extra_head %}
 <style>
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; max-width:960px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px; max-width:960px; }
   .meta { display:flex; gap:26px; flex-wrap:wrap; margin-bottom:18px; }
   .meta .m .l { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); font-weight:600; }
   .meta .m .v { font-size:14.5px; font-weight:600; margin-top:3px; }
@@ -44,7 +44,7 @@
   {% if can_edit %}
   <form method="post" action="{% url 'material_sorov_action' req.id %}" id="msForm">
     {% csrf_token %}
-    <table class="m">
+    <div class="dt-x"><div class="dt-x"><table class="m">
       <thead><tr><th>Turi</th><th style="width:28%">Nomi</th><th>Birlik</th><th>Miqdor</th><th>Narxi</th><th style="text-align:right;">Summa</th><th>Izoh</th><th title="O'chirish">✕</th></tr></thead>
       <tbody id="msRows">
         {% for it in items %}
@@ -66,7 +66,7 @@
         {% endfor %}
       </tbody>
       <tfoot><tr><td colspan="5" style="text-align:right;">JAMI:</td><td class="rsum">{{ jami_str }}</td><td colspan="2"></td></tr></tfoot>
-    </table>
+    </table></div></div>
     <div class="acts" style="margin-top:10px;">
       <button type="button" class="btn" id="msAdd">+ Qator qo'shish</button>
       <span class="note" style="margin:0;">PTO sifatida qatorlarni to'g'rilaysiz, qo'shasiz yoki ✕ bilan belgilab o'chirasiz — «Saqlash»dan keyin kuchga kiradi.</span>

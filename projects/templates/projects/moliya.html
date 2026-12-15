@@ -12,8 +12,8 @@
   .mo .ctr { text-align:center; }
   .mo .sm { font-size:11.5px; color:#1f2937; }
   /* Sarlavha */
-  .mo-head { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
-  .mo-head h2 { margin:0; font-size:21px; font-weight:700; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .mo-head { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:10px; }
+  .mo-head h2 { margin:0; font-size:18px; font-weight:700; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .mo-head .sub { color:#1f2937; font-size:13px; margin-top:4px; }
   .mo-crumb { font-size:12.5px; color:#1f2937; margin-bottom:6px; } .mo-crumb a { color:#1f2937; text-decoration:none; } .mo-crumb a:hover { color:#2563EB; }
   .btn { height:36px; padding:0 14px; border-radius:8px; border:1px solid #D7DDE6; background:#fff; color:#0F172A; font:inherit; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:8px; cursor:pointer; text-decoration:none; }
@@ -21,13 +21,13 @@
   .btn.primary { background:var(--teal); border-color:var(--teal); color:#fff; } .btn.primary:hover { background:#0B5F58; }
   .btn svg { width:16px; height:16px; }
   /* KPI */
-  .kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin-bottom:14px; }
-  .kpi .c { background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:13px 16px; box-shadow:var(--shadow-sm); border-top:3px solid #CBD5E1; }
+  .kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi .c { background:#fff; border:1px solid #E2E8F0; border-radius:8px; padding:8px 14px 9px; border-top:2px solid #CBD5E1; }
   .kpi .c.lim { border-top-color:#2563eb; } .kpi .c.baj { border-top-color:#1E9E5A; } .kpi .c.ber { border-top-color:var(--teal); } .kpi .c.ost { border-top-color:#E35C1E; }
   .kpi .l { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#1f2937; font-weight:700; }
-  .kpi .v { font-size:23px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .kpi .v { font-size:19px; font-weight:700; margin-top:2px; line-height:1.2; font-variant-numeric:tabular-nums; }
   .kpi .v.b { color:var(--teal); } .kpi .v.o { color:var(--or); } .kpi .v.neg { color:#B91C1C; } .kpi .v.g { color:var(--gr); }
-  .kpi .s { font-size:12px; color:#1f2937; margin-top:3px; }
+  .kpi .s { font-size:11.5px; color:#334155; margin-top:2px; }
   .bar { height:5px; background:#E6EBF1; border-radius:99px; overflow:hidden; margin-top:5px; } .bar i { display:block; height:100%; background:var(--teal); border-radius:99px; }
   .bar i.g { background:var(--gr); } .bar i.y { background:#D97706; }
   /* Chiplar / segment */
@@ -46,7 +46,7 @@
   .srch input { border:0; background:transparent; font:inherit; font-size:13px; flex:1; outline:none; color:#0F172A; min-width:0; }
   .srch svg { width:15px; height:15px; flex:none; }
   /* Panel */
-  .panel { background:#fff; border:1px solid #E2E8F0; border-radius:14px; box-shadow:var(--shadow-sm); overflow:hidden; margin-bottom:16px; }
+  .panel { background:#fff; border:1px solid #E2E8F0; border-radius:10px; box-shadow:var(--shadow-sm); overflow:hidden; margin-bottom:16px; }
   .panel .ph { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid #E2E8F0; flex-wrap:wrap; }
   .panel .ph b.t { font-size:14px; } .panel .ph .r { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .lnk { font-size:12.5px; font-weight:700; color:#2563eb; text-decoration:none; border:1px solid #BFDBFE; border-radius:8px; padding:5px 10px; background:#EFF6FF; } .lnk:hover { background:#DBEAFE; }
@@ -102,7 +102,7 @@
   .mini button { height:26px; padding:0 8px; border-radius:6px; border:1px solid #D7DDE6; background:#fff; font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
   .mini button.ok { background:var(--teal); border-color:var(--teal); color:#fff; } .mini button.no { color:#B91C1C; }
   /* Admin: tahrir so'rovlari banneri */
-  .sorov-panel { border:1px solid #FDE68A; background:#FFFBEB; border-radius:14px; padding:12px 16px; margin-bottom:14px; }
+  .sorov-panel { border:1px solid #FDE68A; background:#FFFBEB; border-radius:10px; padding:12px 16px; margin-bottom:14px; }
   .sorov-panel h3 { margin:0 0 8px; font-size:14px; color:#92400E; display:flex; align-items:center; gap:8px; }
   .sorov-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:8px 0; border-top:1px dashed #FDE68A; font-size:13px; }
   .sorov-row:first-of-type { border-top:0; }
@@ -212,7 +212,7 @@
 <div class="kpi">
   <div class="c lim"><div class="l">Umumiy limit</div><div class="v">{{ sel_kpi.lim_str }}</div><div class="s">{{ holat_soni.hammasi }} qator · {{ sel_kpi.limit_soni }} ta limit</div></div>
   <div class="c baj"><div class="l">Bajarilgan</div><div class="v">{{ sel_kpi.baj_str }}</div><div class="s">tasdiqlangan haftaliklar</div></div>
-  <div class="c ber"><div class="l">Berilgan (fakt)</div><div class="v b">{{ sel_kpi.ber_str }}</div><div class="bar" style="margin-top:8px;"><i style="width:{{ sel_kpi.foiz }}%"></i></div><div class="s">limitning {{ sel_kpi.foiz }} % i · {{ tolov_soni }} ta to'lov</div></div>
+  <div class="c ber"><div class="l">Berilgan (fakt)</div><div class="v b">{{ sel_kpi.ber_str }}</div><div class="bar" style="margin-top:5px;"><i style="width:{{ sel_kpi.foiz }}%"></i></div><div class="s">limitning {{ sel_kpi.foiz }} % i · {{ tolov_soni }} ta to'lov</div></div>
   <div class="c ost"><div class="l">Qolgan ostatki</div><div class="v {% if sel_kpi.ost_manfiy %}neg{% elif sel_kpi.toliq %}g{% else %}o{% endif %}">{{ sel_kpi.ost_str }}</div>
     <div class="s">{% if sel_kpi.ost_manfiy %}<b style="color:#B91C1C;">Berilgan limitdan oshib ketgan</b>{% elif sel_kpi.toliq %}<b class="toliq">✓ To'liq moliyalashtirildi</b>{% else %}limit − berilgan{% if sel_kpi.qarz %} · bajarilgan qarzi <b style="color:#B45309;">{{ sel_kpi.qarz_str }}</b>{% endif %}{% endif %}</div></div>
 </div>
@@ -441,7 +441,7 @@
 <div class="kpi">
   <div class="c lim"><div class="l">Umumiy limit</div><div class="v">{{ jami.lim }}</div><div class="s">{{ jami.soni }} obyekt</div></div>
   <div class="c baj"><div class="l">Bajarilgan</div><div class="v">{{ jami.baj }}</div><div class="s">tasdiqlangan haftaliklar</div></div>
-  <div class="c ber"><div class="l">Berilgan (fakt)</div><div class="v b">{{ jami.ber }}</div><div class="bar" style="margin-top:8px;"><i style="width:{{ jami.foiz }}%"></i></div><div class="s">limitning {{ jami.foiz }} % i</div></div>
+  <div class="c ber"><div class="l">Berilgan (fakt)</div><div class="v b">{{ jami.ber }}</div><div class="bar" style="margin-top:5px;"><i style="width:{{ jami.foiz }}%"></i></div><div class="s">limitning {{ jami.foiz }} % i</div></div>
   <div class="c ost"><div class="l">Qolgan ostatki</div><div class="v {% if jami.ost_manfiy %}neg{% else %}o{% endif %}">{{ jami.ost }}</div><div class="s">shundan bajarilgan qarzi <b style="color:#B45309;">{{ jami.qarz }}</b></div></div>
 </div>
 
@@ -466,8 +466,8 @@
         </select>
       </div>
     </form>
-    <div style="overflow-x:auto;">
-    <table class="ob dt">
+    <div class="dt-scroll" tabindex="0" role="region" aria-label="Jadval">
+    <table class="ob dt fix1">
       <thead><tr><th style="min-width:250px;">Obyekt</th><th class="num">Umumiy limit</th><th class="num">Bajarilgan</th><th class="num">Berilgan</th><th style="width:140px;">Moliyalashtirildi</th><th class="num">Qolgan ostatki</th><th>Holat</th><th style="width:48px;"></th></tr></thead>
       <tbody>
       {% for o in obyektlar %}

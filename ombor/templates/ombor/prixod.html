@@ -8,7 +8,7 @@
   .msg.success { background:#f5f6f8; color:#15803d; border:1px solid #e6e8ec; }
   .msg.error { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
   .msg.info { background:#f5f6f8; color:#334155; border:1px solid #e6e8ec; }
-  .addbox { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:6px 16px; margin-bottom:20px; }
+  .addbox { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 16px; margin-bottom:20px; }
   .addbox > summary { cursor:pointer; font-weight:700; font-size:15px; color:#334155; padding:12px 0; }
   .hdr { display:flex; gap:14px; flex-wrap:wrap; margin:12px 0; }
   .hdr label { display:flex; flex-direction:column; font-size:12px; color:var(--mut); gap:4px; font-weight:600; }
@@ -23,7 +23,7 @@
   .delrow { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:7px; width:26px; height:26px; cursor:pointer; font-weight:700; }
   .addrow { background:#f5f6f8; color:#334155; border:1px solid #e6e8ec; border-radius:8px; padding:9px 15px; font-size:13px; font-weight:700; cursor:pointer; }
   .savebtn { background:#334155; color:#fff; border:0; border-radius:9px; padding:10px 20px; font-size:14px; font-weight:700; cursor:pointer; }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   tbody tr:hover { background:#fafbff; }
   .badge { display:inline-block; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:700; }
   .b-posted { background:#dcfce7; color:#15803d; } .b-draft { background:#f1f5f9; color:#64748b; }
@@ -35,9 +35,9 @@
   .navlinks { display:flex; gap:8px; margin-bottom:16px; }
   .navlinks a { font-size:13px; font-weight:600; padding:8px 14px; border-radius:9px; background:#fff; border:1px solid var(--line); }
   .navlinks a.on { background:#f5f6f8; color:#334155; border-color:#e6e8ec; }
-  .ffilter { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:12px 16px; margin-bottom:16px; }
+  .ffilter { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:14px; flex-wrap:wrap; }
   .ffilter label { font-size:13px; font-weight:600; color:var(--mut); }
-  .ffilter select { padding:8px 11px; border:1px solid var(--line); border-radius:9px; font-size:14px; min-width:230px; }
+  .ffilter select { padding:8px 11px; border:1px solid var(--line); border-radius:9px; font-size:14px; min-width:min(230px,100%); }
   .ffilter .clr { font-size:13px; color:var(--mut); }
   .thumb { width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--line); display:block; transition:.15s; cursor:zoom-in; }
   .thumb:hover { transform:scale(1.06); box-shadow:0 6px 16px rgba(0,0,0,.18); }
@@ -90,11 +90,11 @@
           <span id="prodimgs-prev" style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;"></span>
         </label>
       </div>
-      <table class="itbl">
+      <div class="dt-x"><table class="itbl">
         <thead><tr><th style="width:38%;">Material <span style="font-weight:400; color:var(--mut); font-size:11.5px;">(ro'yxatdan yoki qo'lda yozing)</span></th><th style="width:90px;">Birlik</th><th class="num" style="width:120px;">Miqdor</th><th class="num" style="width:140px;">Narxi</th><th class="num" style="width:140px;">Summa</th><th style="width:34px;"></th></tr></thead>
         <tbody id="rows"></tbody>
         <tfoot><tr><td colspan="4" class="num"><b>JAMI:</b></td><td class="num rsum"><b id="grand">0</b></td><td></td></tr></tfoot>
-      </table>
+      </table></div>
       <datalist id="matlist">{% for m in materials %}<option value="{{ m.name }}" data-unit="{{ m.unit }}">{{ m.unit }}</option>{% endfor %}</datalist>
       <datalist id="suplist">{% for s in suppliers %}<option value="{{ s.name }}">{% if s.inn %}STIR {{ s.inn }}{% endif %}</option>{% endfor %}</datalist>
 
@@ -132,20 +132,20 @@
   {% endif %}
 
   <div class="panel">
-    <div class="dt-scroll"><table class="dt">
+    <div class="dt-scroll" tabindex="0" role="region" aria-label="Jadval"><table class="dt">
       <thead><tr><th>#</th><th>Sana</th><th>Firma</th><th>Ombor</th><th>Yetkazib beruvchi</th><th>Hujjat №</th><th>Rasm</th><th class="num">Summa</th><th>Holat</th><th>Amallar</th></tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
           <td>#{{ r.obj.id }}</td>
           <td>{{ r.obj.date|date:"d.m.Y" }}<br><span style="font-size:11px; color:#94a3b8;">🕓 {{ r.obj.created_at|date:"H:i" }}</span></td>
-          <td style="font-weight:600;">{{ r.firma }}</td>
-          <td>{{ r.obj.warehouse.kod_nom }}</td>
-          <td>{{ r.supplier }}</td>
+          <td class="cl" style="font-weight:600;">{{ r.firma }}</td>
+          <td class="cl">{{ r.obj.warehouse.kod_nom }}</td>
+          <td class="cl">{{ r.supplier }}</td>
           <td>{{ r.obj.doc_number|default:"—" }}</td>
           <td>
             {% if r.rasmlar %}
-            <div style="display:flex; gap:4px; flex-wrap:wrap; max-width:150px;">
+            <div class="thumbs">
               {% for im in r.rasmlar %}
               <a href="{{ im.url }}" target="_blank" style="text-align:center; text-decoration:none;">
                 <img class="thumb" src="{{ im.url }}" alt="rasm"

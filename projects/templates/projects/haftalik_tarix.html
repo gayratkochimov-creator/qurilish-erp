@@ -5,7 +5,7 @@
 {% block extra_head %}
 <style>
   .db { display:flex; flex-direction:column; gap:20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; }
   .cap { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--mut); }
 
   .toolbar { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; justify-content:space-between; }
@@ -109,7 +109,7 @@
       <h3>Haftalik limitlar</h3>
       <span class="scope">{% if sel_obj_name %}Obyekt: <b>{{ sel_obj_name }}</b>{% else %}<b>Barcha obyektlar</b>{% endif %} · {{ soni }} ta</span>
     </div>
-    <div class="tscroll dt-scroll">
+    <div class="tscroll dt-scroll" tabindex="0" role="region" aria-label="Jadval">
     <table class="dt">
       <thead>
         <tr>
