@@ -342,7 +342,7 @@
     <div class="card reveal chartcard" style="animation-delay:.28s">
       <div class="phrow"><h3 class="ph"><span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Haftalik sarf dinamikasi</h3><div class="leg" id="wkLeg"><span class="li" data-r="c" style="display:none"><span class="sw"></span>Jamg'arma sarf</span><span class="li" data-r="c" style="display:none"><span class="ln"></span>Umumiy limit</span><span class="seg" id="wkSeg" role="group" aria-label="Ko'rinish"><button type="button" class="on" data-m="w" aria-pressed="true">Haftalik</button><button type="button" data-m="m" aria-pressed="false">Oylik</button><button type="button" data-m="c" aria-pressed="false" title="O'sib boruvchi sarf va umumiy limit">Jamg'arma</button></span></div></div>
       {% if wk_values %}<div class="chwrap"><canvas id="wkLine" role="img" aria-label="Haftalik sarf grafigi; raqamlar pastdagi jadvalda"></canvas></div>
-      <details class="wktab"><summary>Raqamlar jadvali</summary><table><thead><tr><th>Hafta</th><th class="num">Sarf, so'm</th></tr></thead><tbody>{% for w in wk_rows %}<tr><td>{{ w.sana }}</td><td class="num">{{ w.summa }}</td></tr>{% endfor %}</tbody></table></details>
+      <details class="wktab"><summary>Raqamlar jadvali</summary><table class="dt"><thead><tr><th>Hafta</th><th class="num">Sarf, so'm</th></tr></thead><tbody>{% for w in wk_rows %}<tr><td>{{ w.sana }}</td><td class="num">{{ w.summa }}</td></tr>{% endfor %}</tbody></table></details>
       {% else %}<div class="noch">Hozircha tasdiqlangan haftalik so'rov yo'q.</div>{% endif %}
       {% if wk_values %}<div class="st-hint">Ustunni bosing — o'sha hafta / oyda nima uchun qancha sarflangani chiqadi</div>{% endif %}
     </div>
@@ -560,7 +560,7 @@
 
   <div class="section-head reveal">Obyektlar</div>
   <div class="card tw reveal" style="animation-delay:.36s">
-    <table>
+    <div class="dt-scroll"><table class="dt">
       <thead><tr><th>Kod</th><th>Obyekt</th><th class="num">Limit</th><th class="num">Sarflangan</th><th class="num">Qolgan</th><th>Holati</th></tr></thead>
       <tbody>
         {% for row in qatorlar %}
@@ -570,16 +570,16 @@
             <a class="lnk" href="{% url 'limit_jadval' row.obj.id %}" title="Limit jadvali — UMUMIY | BAJARILGAN | QOLGAN | HAFTA">{{ row.obj.name }}</a>
             <div class="mb"><span style="width:{{ row.foiz_bar }}%; background:{{ row.rang }};"></span></div>
           </td>
-          <td class="num">{{ row.limit_str }}</td>
-          <td class="num lead">{{ row.sarf_str }}</td>
-          <td class="num">{{ row.qoldiq_str }}</td>
-          <td><span class="badge {{ row.holat_class }}">{{ row.holat }}</span></td>
+          <td class="num{% if row.limit_str == '0' %} zero{% endif %}">{{ row.limit_str }}</td>
+          <td class="num {% if row.sarf_str == '0' %}zero{% else %}lead{% endif %}">{{ row.sarf_str }}</td>
+          <td class="num{% if row.qoldiq_str == '0' %} zero{% endif %}">{{ row.qoldiq_str }}</td>
+          <td><span class="st {{ row.holat_class }}">{{ row.holat }}</span></td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="empty">Hozircha limitli obyekt yo'q.</td></tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   </div>
   </div>{# /pane-korish #}
 

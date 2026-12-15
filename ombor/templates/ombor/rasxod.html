@@ -105,7 +105,7 @@
   {% endif %}
 
   <div class="panel">
-    <table>
+    <div class="dt-scroll"><table class="dt">
       <thead><tr><th>#</th><th>Sana</th><th>Firma</th><th>Ombor</th><th>Ish bo'limi</th><th>Kim oldi</th><th class="num">Summa</th><th>Holat</th><th>Amallar</th></tr></thead>
       <tbody>
         {% for r in rows %}
@@ -118,7 +118,7 @@
           <td>{{ r.obj.recipient|default:"—" }}</td>
           <td class="num">{{ r.total_str }}</td>
           <td>
-            {% if r.obj.is_posted %}<span class="badge b-posted">Qayd qilingan</span>
+            {% if r.obj.is_posted %}<span class="st ok">Qayd qilingan</span>
               {% if r.obj.prorab_by %}<br><span style="font-size:10.5px; color:#15803d;">👷 {{ r.obj.prorab_by.username }} tasdiqladi</span>{% endif %}
               {% if r.yakun_items %}
               <details style="margin-top:4px;">
@@ -138,8 +138,8 @@
                 </table>
               </details>
               {% endif %}
-            {% elif r.avto_kutmoqda %}<span class="badge" style="background:#ffedd5; color:#c2410c;">👷 Prorab tasdig'i kutilmoqda</span>
-            {% else %}<span class="badge b-draft">Qoralama</span>{% endif %}
+            {% elif r.avto_kutmoqda %}<span class="st warn">👷 Prorab tasdig'i kutilmoqda</span>
+            {% else %}<span class="st">Qoralama</span>{% endif %}
           </td>
           <td>
             {% if r.prorab_can %}
@@ -178,7 +178,7 @@
         <tr><td colspan="9" class="empty">Hali rasxod yo'q. «Yangi rasxod» dan kiriting.</td></tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   </div>
 
   <script>

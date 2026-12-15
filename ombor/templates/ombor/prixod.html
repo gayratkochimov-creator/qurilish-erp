@@ -132,7 +132,7 @@
   {% endif %}
 
   <div class="panel">
-    <table>
+    <div class="dt-scroll"><table class="dt">
       <thead><tr><th>#</th><th>Sana</th><th>Firma</th><th>Ombor</th><th>Yetkazib beruvchi</th><th>Hujjat №</th><th>Rasm</th><th class="num">Summa</th><th>Holat</th><th>Amallar</th></tr></thead>
       <tbody>
         {% for r in rows %}
@@ -158,11 +158,11 @@
           </td>
           <td class="num">{{ r.total_str }}</td>
           <td>
-            {% if r.obj.is_posted %}<span class="badge b-posted">Qayd qilingan</span>
-            {% elif r.rad_bor %}<span class="badge" style="background:#fee2e2; color:#b91c1c;">❌ Prorab rad etgan</span>
+            {% if r.obj.is_posted %}<span class="st ok">Qayd qilingan</span>
+            {% elif r.rad_bor %}<span class="st bad">❌ Prorab rad etgan</span>
               <br><span style="font-size:10.5px; color:#b91c1c;">{{ r.obj.rad_note }}</span>
-            {% elif r.avto_kutmoqda %}<span class="badge" style="background:#ffedd5; color:#c2410c;">👷 Prorab qabulini kutmoqda</span>
-            {% else %}<span class="badge b-draft">Qoralama</span>{% endif %}
+            {% elif r.avto_kutmoqda %}<span class="st warn">👷 Prorab qabulini kutmoqda</span>
+            {% else %}<span class="st">Qoralama</span>{% endif %}
           </td>
           <td>
             {% if r.prorab_can %}
@@ -220,7 +220,7 @@
         </tr>
       </tfoot>
       {% endif %}
-    </table>
+    </table></div>
   </div>
 
   <script>

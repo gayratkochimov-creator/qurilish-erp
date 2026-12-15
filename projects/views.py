@@ -876,20 +876,26 @@ def m29(request):
     t_fakt = Decimal("0")
     n_perer = 0
     n_ekon = 0
+    n_sarfsiz = 0
     for k in sorted(data.keys()):
         d = data[k]
         farq = d["fakt_sum"] - d["reja_sum"]
+        # holat_kod — jadvaldagi belgi: bad (qizil) / ok (yashil) / "" (neytral)
         if d["reja_sum"] == 0 and d["fakt_sum"] > 0:
-            holat, rang = "Rejasiz sarf", "#b91c1c"
+            holat, rang, kod = "Rejasiz sarf", "#b91c1c", "bad"
             n_perer += 1
         elif farq > 0:
-            holat, rang = "Pererasxod", "#b91c1c"
+            holat, rang, kod = "Pererasxod", "#b91c1c", "bad"
             n_perer += 1
+        elif d["fakt_sum"] == 0 and d["fakt_qty"] == 0:
+            # 2026-12-15 (foydalanuvchi): fakt hali yo'q — bu tejash emas, «Sarf yo'q» (neytral)
+            holat, rang, kod = "Sarf yo'q", "#64748b", ""
+            n_sarfsiz += 1
         elif farq < 0:
-            holat, rang = "Ekonomiya", "#15803d"
+            holat, rang, kod = "Ekonomiya", "#15803d", "ok"
             n_ekon += 1
         else:
-            holat, rang = "Norma", "#64748b"
+            holat, rang, kod = "Norma", "#64748b", ""
         t_reja += d["reja_sum"]
         t_fakt += d["fakt_sum"]
         rows.append({
@@ -903,6 +909,7 @@ def m29(request):
             "farq_neg": farq < 0,
             "farq_zero": farq == 0,
             "holat": holat,
+            "holat_kod": kod,
             "rang": rang,
         })
 
@@ -919,6 +926,7 @@ def m29(request):
         "farq_zero": farq_jami == 0,
         "n_perer": n_perer,
         "n_ekon": n_ekon,
+        "n_sarfsiz": n_sarfsiz,
         "firmalar": visible_firmas(request.user).order_by("name"),
         "obyektlar": projs,
         "sel_firma": firma_id,

@@ -35,7 +35,7 @@
 
   <div class="card">
     {% if rows %}
-    <table class="g">
+    <div class="dt-scroll"><table class="g dt">
       <thead><tr><th>№</th><th>Obyekt</th><th>Prorab</th><th>Qatorlar</th><th>Holati</th><th>Sana</th><th></th></tr></thead>
       <tbody>
         {% for r in rows %}
@@ -44,13 +44,13 @@
           <td><b>{{ r.obj.project.code }}</b> — {{ r.obj.project.name }}</td>
           <td>{{ r.obj.created_by.get_full_name|default:r.obj.created_by.username }}</td>
           <td>{{ r.soni }}</td>
-          <td><span class="badge {{ r.status_cls }}">{{ r.status_disp }}</span></td>
+          <td><span class="st {{ r.status_cls }}">{{ r.status_disp }}</span></td>
           <td>{{ r.obj.created_at|date:"d.m.Y H:i" }}</td>
           <td><a class="btn" href="{% url 'material_sorov_korish' r.obj.id %}">Ko'rish</a></td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% else %}
     <div class="empty">Hozircha prorab so'rovi yo'q.
       {% if is_prorab %}<br><a class="btn primary" style="margin-top:12px; display:inline-block;" href="{% url 'material_sorov_add' %}">+ Birinchi so'rovni yuborish</a>{% endif %}

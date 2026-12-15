@@ -28,7 +28,13 @@
 /* --- Jadval --- */
 table.dt { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; color:var(--dt-ink);
            font-feature-settings:"tnum" 1, "lnum" 1; }
-.dt th, .dt td { padding:0 12px; height:var(--dt-h); text-align:left; white-space:nowrap; vertical-align:middle; }
+.dt th, .dt td { padding:6px 12px; height:var(--dt-h); text-align:left; white-space:nowrap; vertical-align:middle; }
+.dt td { font-size:13px; }
+.dt th:first-child, .dt td:first-child { padding-left:16px; }
+.dt th:last-child, .dt td:last-child { padding-right:16px; }
+.dt td.wrap { white-space:normal; line-height:1.4; padding-top:6px; padding-bottom:6px; }
+.dt a { color:inherit; font-weight:600; text-decoration:none; }
+.dt a:hover { color:#1d4ed8; text-decoration:underline; text-underline-offset:3px; }
 
 .dt thead th { position:sticky; top:0; z-index:2; background:var(--dt-head); color:var(--dt-ink2);
                font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;
@@ -63,6 +69,8 @@ table.dt { width:100%; border-collapse:separate; border-spacing:0; font-size:13p
 .dt .st.ok::before { background:var(--dt-neg); }
 .dt .st.bad { color:var(--dt-pos); }
 .dt .st.bad::before { background:var(--dt-pos); }
+.dt .st.warn { color:#92400e; }
+.dt .st.warn::before { background:#d97706; }
 
 /* jami — pastga yopishqoq */
 .dt tfoot td { position:sticky; bottom:0; z-index:2; background:#fff; font-weight:600;
@@ -105,3 +113,19 @@ table.dt { width:100%; border-collapse:separate; border-spacing:0; font-size:13p
   .dt-scroll { max-height:none; overflow:visible; }
   .dt thead th, .dt tfoot td { position:static; }
 }
+
+/* =====================================================================
+   Rangli guruh sarlavhalari -> neytral (2026-12-15, foydalanuvchi:
+   «Neytral, guruh nomlari bilan»). Limit jadvali, Moliya, Tasdiqlar
+   kartalari, Haftalik tarix. Geometriya (balandlik, sticky) o'zgarmaydi,
+   faqat rang: och fon, to'q matn, ingichka ajratgichlar.
+   ===================================================================== */
+table.lj thead th, table.tjad thead th, table.tjad thead td, table.hjad thead th {
+  background:var(--dt-head) !important; color:var(--dt-ink2) !important;
+  border-color:var(--dt-rule) !important; text-shadow:none !important; }
+table.lj thead th, table.tjad thead th, table.hjad thead th { border-right:1px solid var(--dt-rule) !important; }
+table.lj thead tr:first-child th, table.tjad thead tr:first-child th, table.hjad thead tr:first-child th {
+  color:var(--dt-ink) !important; font-weight:600; }
+table.lj thead tr:last-child th, table.tjad thead tr:last-child th, table.hjad thead tr:last-child th {
+  border-bottom:1px solid #b6c0cc !important; }
+table.lj thead th *, table.tjad thead th * { color:inherit; }

@@ -181,7 +181,7 @@
       </div>
       {% endif %}
       {% if taklif_tarix %}<details class="lj-tarix"><summary>📜 Ўзгаришлар тарихи ({{ taklif_tarix|length }})</summary>
-          <table><thead><tr><th>Вақт</th><th>Босқич</th><th>Ким</th><th>Қатор</th><th>Ўзгариш</th><th>Изоҳ</th></tr></thead><tbody>
+          <table class="dt"><thead><tr><th>Вақт</th><th>Босқич</th><th>Ким</th><th>Қатор</th><th>Ўзгариш</th><th>Изоҳ</th></tr></thead><tbody>
           {% for t in taklif_tarix %}<tr class="t-{{ t.amal }}"><td>{{ t.vaqt|date:"d.m H:i" }}</td><td>{{ t.bosqich }}</td><td>{{ t.kim }}</td><td>{{ t.qator }}</td><td>{{ t.tafsil }}</td><td class="t-iz">{% if t.izoh %}{{ t.izoh }}{% else %}✎ {{ t.kim_tolik }}{% endif %}</td></tr>{% endfor %}
           </tbody></table></details>{% endif %}
     </section>

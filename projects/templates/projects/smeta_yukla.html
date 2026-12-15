@@ -76,7 +76,7 @@
   </div>
 
   <div class="card tw">
-    <table>
+    <table class="dt">
       <thead><tr><th style="width:34px;">№</th><th>Иш тури</th><th>Тури</th><th>Бирл.</th><th>Объём</th><th>Нархи</th><th>Сумма</th><th>Изоҳ</th></tr></thead>
       <tbody>
       {% for g in guruhlar %}
@@ -97,7 +97,7 @@
   {% if otkazildi %}
   <div class="card tw">
     <div class="cap">Ўтказиб юборилган қаторлар</div>
-    <table><thead><tr><th>Excel қатори</th><th>Блок</th><th>Номи</th><th>Сабаб</th></tr></thead><tbody>
+    <table class="dt"><thead><tr><th>Excel қатори</th><th>Блок</th><th>Номи</th><th>Сабаб</th></tr></thead><tbody>
       {% for o in otkazildi %}<tr class="otk"><td class="n">{{ o.qator }}</td><td>{{ o.bolim }}</td><td>{{ o.name }}</td><td>{{ o.sabab }}</td></tr>{% endfor %}
     </tbody></table>
   </div>

@@ -35,22 +35,22 @@
 </div>
 
 <div class="panel"><h3>Umumiy limit so'rovlari (kiritgan / tahrirlagan)</h3>
-<table><thead><tr><th>Sana</th><th>Obyekt</th><th>Limit</th><th>Holat</th><th class="num">Qatorlar</th><th class="num">Summa</th><th>Sabab</th><th></th></tr></thead><tbody>
+<table class="dt"><thead><tr><th>Sana</th><th>Obyekt</th><th>Limit</th><th>Holat</th><th class="num">Qatorlar</th><th class="num">Summa</th><th>Sabab</th><th></th></tr></thead><tbody>
 {% for x in lim_req %}<tr><td>{{ x.r.created_at|date:"d.m.Y H:i" }}</td><td>{{ x.r.project.code }} — {{ x.r.project.name }}</td><td>{% if x.r.limit %}{{ x.r.limit.raqam }}-limit{% endif %}</td><td>{{ x.r.get_status_display }}</td><td class="num">{{ x.soni }}</td><td class="num">{{ x.summa }}</td><td style="font-size:12px; color:#1f2937;">{{ x.r.reason|truncatechars:60 }}</td><td><a class="lnk" href="{{ x.url }}">Jadval</a></td></tr>
 {% empty %}<tr><td colspan="8" class="bosh">Yo'q.</td></tr>{% endfor %}</tbody></table></div>
 
 <div class="panel"><h3>Haftalik so'rovlar (kiritgan)</h3>
-<table><thead><tr><th>Hafta</th><th>Obyekt</th><th>Holat</th><th class="num">Qatorlar</th><th class="num">Summa</th><th></th></tr></thead><tbody>
+<table class="dt"><thead><tr><th>Hafta</th><th>Obyekt</th><th>Holat</th><th class="num">Qatorlar</th><th class="num">Summa</th><th></th></tr></thead><tbody>
 {% for x in haftalar %}<tr><td>{{ x.w.week_start|date:"d.m" }}–{{ x.w.week_end|date:"d.m.Y" }}</td><td>{{ x.w.project.code }} — {{ x.w.project.name }}</td><td>{{ x.w.get_status_display }}</td><td class="num">{{ x.soni }}</td><td class="num">{{ x.summa }}</td><td><a class="lnk" href="{{ x.url }}">Jadval</a></td></tr>
 {% empty %}<tr><td colspan="6" class="bosh">Yo'q.</td></tr>{% endfor %}</tbody></table></div>
 
 <div class="panel"><h3>To'lovlar (buxgalter sifatida yozgan)</h3>
-<table><thead><tr><th>Sana</th><th>Qator</th><th>Obyekt</th><th class="num">Summa</th><th>Holat</th></tr></thead><tbody>
+<table class="dt"><thead><tr><th>Sana</th><th>Qator</th><th>Obyekt</th><th class="num">Summa</th><th>Holat</th></tr></thead><tbody>
 {% for m in tolovlar %}<tr><td>{{ m.sana|date:"d.m.Y" }}</td><td>{{ m.qator.name }}</td><td>{% if m.project %}{{ m.project.code }}{% endif %}</td><td class="num">{{ m.summa|floatformat:"0" }}</td><td>{% if m.bekor %}bekor{% else %}faol{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5" class="bosh">Yo'q.</td></tr>{% endfor %}</tbody></table></div>
 
 <div class="panel"><h3>Prorab so'rovlari</h3>
-<table><thead><tr><th>№</th><th>Obyekt</th><th>Holat</th><th>Sana</th></tr></thead><tbody>
+<table class="dt"><thead><tr><th>№</th><th>Obyekt</th><th>Holat</th><th>Sana</th></tr></thead><tbody>
 {% for s in sorovlar %}<tr><td>{{ s.raqam|default:s.pk }}</td><td>{{ s.project.code }} — {{ s.project.name }}</td><td>{{ s.get_status_display }}</td><td>{{ s.created_at|date:"d.m.Y" }}</td></tr>
 {% empty %}<tr><td colspan="4" class="bosh">Yo'q.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

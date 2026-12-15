@@ -46,7 +46,7 @@
 
   <div class="card tw reveal" style="animation-delay:.06s">
     <div class="th"><h3>Obyektlar — {{ soni }} ta</h3></div>
-    <table>
+    <div class="dt-scroll"><table class="dt">
       <thead><tr><th>Kod</th><th>Obyekt</th><th>Firma</th><th class="num">Qatorlar</th><th>Boshi</th><th></th></tr></thead>
       <tbody>
         {% for r in rows %}
@@ -54,7 +54,7 @@
           <td><a class="lnk" href="{% url 'grafik_web' r.obj.id %}">{{ r.obj.code }}</a></td>
           <td><a class="lnk" href="{% url 'grafik_web' r.obj.id %}">{{ r.obj.name }}</a></td>
           <td>{{ r.firma }}</td>
-          <td class="num">{% if r.gcount %}<span class="badge has">{{ r.gcount }} qator</span>{% else %}<span class="badge no">bo'sh</span>{% endif %}</td>
+          <td class="num">{% if r.gcount %}<span class="st ok">{{ r.gcount }} qator</span>{% else %}<span class="st">bo'sh</span>{% endif %}</td>
           <td>{% if r.start %}{{ r.start|date:"d.m.Y" }}{% else %}—{% endif %}</td>
           <td class="num"><a class="open" href="{% url 'grafik_web' r.obj.id %}">Grafik ochish</a></td>
         </tr>
@@ -62,7 +62,7 @@
         <tr><td colspan="6" class="empty">Obyekt yo'q.</td></tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   </div>
 </div>
 {% endblock %}

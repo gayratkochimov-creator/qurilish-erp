@@ -3,7 +3,6 @@
 {% block page_title %}M-29 · Material reja-fakt tahlili{% endblock %}
 
 {% block extra_head %}
-{% load static %}<link rel="stylesheet" href="{% static 'projects/jadval.css' %}">
 <style>
   .db { display:flex; flex-direction:column; gap:20px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; }
@@ -59,7 +58,7 @@
     <div class="card kpi reveal {% if farq_zero %}{% elif farq_neg %}pos{% else %}neg{% endif %}" style="animation-delay:.14s">
       <div class="cap">Farq (fakt − reja)</div>
       <div class="val">{% if farq_zero %}0{% elif farq_neg %}−{{ farq_jami }}{% else %}+{{ farq_jami }}{% endif %}</div>
-      <div class="sub2">{% if farq_neg %}Ekonomiya · {{ n_ekon }} pozitsiya tejamkor{% elif farq_zero %}Reja = fakt{% else %}Pererasxod · {{ n_perer }} pozitsiya oshgan{% endif %}</div>
+      <div class="sub2">{% if farq_neg %}{% if n_ekon %}Ekonomiya · {{ n_ekon }} pozitsiya tejamkor{% if n_sarfsiz %} · {{ n_sarfsiz }} tasida sarf yo'q{% endif %}{% else %}Sarf hali yo'q · {{ n_sarfsiz }} pozitsiya{% endif %}{% elif farq_zero %}Reja = fakt{% else %}Pererasxod · {{ n_perer }} pozitsiya oshgan{% endif %}</div>
     </div>
   </div>
 
@@ -96,7 +95,7 @@
           <td class="num sep{% if r.fakt_qty == '0' %} zero{% endif %}">{{ r.fakt_qty }}</td>
           <td class="num{% if r.fakt_sum == '0' %} zero{% endif %}">{{ r.fakt_sum }}</td>
           <td class="num sep {% if r.farq_zero %}zero{% elif r.farq_neg %}d-neg{% else %}d-pos{% endif %}">{% if r.farq_zero %}0{% elif r.farq_neg %}−{{ r.farq_sum }}{% else %}+{{ r.farq_sum }}{% endif %}</td>
-          <td><span class="st {% if r.farq_zero %}{% elif r.farq_neg %}ok{% else %}bad{% endif %}">{{ r.holat }}</span></td>
+          <td><span class="st {{ r.holat_kod }}">{{ r.holat }}</span></td>
         </tr>
         {% empty %}
         <tr><td colspan="9" class="empty">Tanlangan filtrlar bo'yicha ma'lumot yo'q.<br>Reja uchun — tasdiqlangan haftalik so'rovlar, fakt uchun — ombordan chiqim (rasxod) kerak.</td></tr>

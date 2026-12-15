@@ -109,8 +109,8 @@
       <h3>Haftalik limitlar</h3>
       <span class="scope">{% if sel_obj_name %}Obyekt: <b>{{ sel_obj_name }}</b>{% else %}<b>Barcha obyektlar</b>{% endif %} · {{ soni }} ta</span>
     </div>
-    <div class="tscroll">
-    <table>
+    <div class="tscroll dt-scroll">
+    <table class="dt">
       <thead>
         <tr>
           <th>Hafta (sana)</th><th>№</th><th>Obyekt</th><th>Firma</th><th>Kiritdi / sana</th>
@@ -134,7 +134,7 @@
           <td class="num">{{ r.mach_str }}</td>
           <td class="num">{{ r.avans_str }}</td>
           <td class="num"><b>{{ r.jami_str }}</b></td>
-          <td>{% if r.is_approved %}<span class="badge" style="background:#15803d;">Tasdiqlangan</span>{% else %}<span class="badge" style="background:#94a3b8;">Qoralama</span>{% endif %}</td>
+          <td>{% if r.is_approved %}<span class="st ok">Tasdiqlangan</span>{% else %}<span class="st">Qoralama</span>{% endif %}</td>
           <td><button type="button" class="lnk detbtn" data-id="{{ r.id }}" style="border:none; background:none; cursor:pointer;">ichi ▾</button></td>
         </tr>
         <tr class="detrow" id="det-{{ r.id }}" style="display:none;">
