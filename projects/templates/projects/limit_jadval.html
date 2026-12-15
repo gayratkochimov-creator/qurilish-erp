@@ -37,19 +37,6 @@
     {% if lim_pending %}<br><b style="color:#b45309;">⏳ Лимит сўрови занжирда — {% if taklif_edit %}ҳозир СИЗНИНГ босқичингиз: таклиф қаторларини шу жадвалда тўғрилаб «Сақлаш»ни босинг, кейин кейинги босқичга юборинг.{% elif taklif_view %}жадвалда ЗАНЖИРДАГИ ТАКЛИФ кўрсатилмоқда (фақат кўриш).{% else %}у якунлангунча Умумий устуни қулф; ҳафталик иш давом этади.{% endif %}</b>{% endif %}
   </div>
 
-  {# BITTA KATTA ZANJIR (2026-12-14, foydalanuvchi: «bitta katta zanjir qilsa bo'ladimi»): umumiy limit va haftalik birga — ikkala karta ustida #}
-  {% if lj_qadamlar and limzanjir_kor and zanjir_limitda %}
-  <section class="lh-card lh-zanjir-katta">
-        <div style="display:flex; flex-direction:column; gap:8px;" id="limZanjir">
-          <span class="lh-lbl">📦 Тасдиқлаш занжири — умумий лимит ва ҳафталик БИТТА занжирда</span>
-          <div class="lh-steps">
-            {% for s in lj_qadamlar %}
-            <div class="lh-step {{ s.holat }}"{% if s.holat == 'otkaz' %} title="Бу босқичда ходим бириктирилмаган — ўтказиб юборилди"{% endif %}><span class="n">{% if s.holat == 'ok' %}✓{% elif s.holat == 'otkaz' %}—{% else %}{{ forloop.counter }}{% endif %}</span><span class="nm">{{ s.nom }}</span>{% if s.holat == 'joriy' %}<span class="mt">ҳозир</span>{% elif s.kim %}<span class="mt" title="{{ s.kim }}{% if s.vaqt %} · {{ s.vaqt }}{% endif %}">{{ s.kim }}</span>{% endif %}</div>
-            {% endfor %}
-          </div>
-        </div>
-  </section>
-  {% endif %}
   <div class="lh-grid">
     {# ================= УМУМИЙ ЛИМИТ ================= #}
     <section class="lh-card lim">
@@ -78,7 +65,7 @@
           {% endif %}
         </div>
 
-        {% if lj_qadamlar and limzanjir_kor and not zanjir_limitda %}
+        {% if lj_qadamlar and limzanjir_kor %}
         <div style="display:flex; flex-direction:column; gap:8px;" id="limZanjir">
           <span class="lh-lbl">Тасдиқлаш занжири{% if lim_tasdiqlangan %} · тасдиқланган{% elif zanjir_limitda and can_edit %} · умумий лимит ва ҳафталик БИРГА{% endif %}</span>
           <div class="lh-steps">
@@ -196,7 +183,7 @@
           </div>
           <div class="lh-tile" id="wkTile"></div>
         </div>
-        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Ҳафталик юқоридаги умумий занжирда БИРГА ўтади — сақлаш ва юбориш чапдаги «Умумий лимит» картасида.</span></div>{% endif %}
+        {% if zanjir_limitda %}<div class="lh-row" id="wkBittaZanjir" style="color:#1e40af; font-weight:700;"><span class="t">📦 Занжир битта — сақлаш, юбориш ва тасдиқ чапдаги «Умумий лимит» картасида: ҳафталик у билан БИРГА ўтади.</span></div>{% endif %}
         <div style="display:{% if zanjir_limitda %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;"><span class="lh-lbl">Тасдиқлаш занжири</span><div class="lh-steps" id="wkSteps"></div></div>
         <div id="wkAmal"></div>
         <div class="lh-row">
