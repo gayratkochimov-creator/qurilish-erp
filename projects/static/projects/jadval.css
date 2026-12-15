@@ -1,0 +1,107 @@
+/* =====================================================================
+   Jadval tizimi «Ledger» (2026-12-15, pilot: M-29)
+   Moliyaviy jadvallar uchun yagona qolip. Faqat .dt sinfli jadvalga
+   ta'sir qiladi — boshqa sahifalar o'zgarmaydi. Biznes mantiq yo'q.
+   ===================================================================== */
+:root {
+  --dt-ink:#0f172a;          /* asosiy matn, raqamlar */
+  --dt-ink2:#334155;         /* ikkinchi darajali matn */
+  --dt-ink3:#64748b;         /* yordamchi: birlik, №, nol */
+  --dt-head:#f6f8fa;         /* sarlavha foni */
+  --dt-rule:#d5dce4;         /* sarlavha / jami chizig'i */
+  --dt-row:#edf1f5;          /* qator ajratgich */
+  --dt-hover:#f4f7fb;
+  --dt-pos:#b42318;          /* pererasxod — qizil */
+  --dt-neg:#16794a;          /* ekonomiya — yashil */
+  --dt-h:36px;               /* qator balandligi */
+}
+
+/* --- Konteyner: o'z ichida aylanadi, sarlavha va jami yopishqoq --- */
+.dt-panel { background:#fff; border:1px solid var(--dt-rule); border-radius:6px; overflow:hidden; }
+.dt-bar { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap;
+          padding:12px 16px; border-bottom:1px solid var(--dt-rule); }
+.dt-title { font-size:14px; font-weight:600; color:var(--dt-ink); letter-spacing:0; text-transform:none; }
+.dt-meta { font-size:12.5px; color:var(--dt-ink3); }
+.dt-meta b { color:var(--dt-ink2); font-weight:600; }
+.dt-scroll { overflow:auto; max-height:calc(100vh - 150px); }
+
+/* --- Jadval --- */
+table.dt { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; color:var(--dt-ink);
+           font-feature-settings:"tnum" 1, "lnum" 1; }
+.dt th, .dt td { padding:0 12px; height:var(--dt-h); text-align:left; white-space:nowrap; vertical-align:middle; }
+
+.dt thead th { position:sticky; top:0; z-index:2; background:var(--dt-head); color:var(--dt-ink2);
+               font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;
+               border-bottom:1px solid var(--dt-rule); height:32px; }
+/* ikki qavatli sarlavha: guruh (Reja / Fakt) va ustun */
+.dt thead tr.dt-g th { height:26px; font-size:11.5px; color:var(--dt-ink3); font-weight:600; border-bottom:0; }
+.dt thead tr.dt-g th.g { text-align:center; color:var(--dt-ink2); border-bottom:1px solid var(--dt-rule);
+                         box-shadow:inset 0 -1px 0 var(--dt-rule); }
+.dt thead tr.dt-c th { top:26px; }
+.dt thead tr.dt-g th[rowspan] { border-bottom:1px solid var(--dt-rule); vertical-align:bottom; padding-bottom:7px; }
+/* guruhlar orasida ingichka vertikal chiziq — ustunlar to'plami ko'rinsin */
+.dt .sep { border-left:1px solid var(--dt-rule); }
+
+.dt tbody td { border-bottom:1px solid var(--dt-row); }
+.dt tbody tr:hover td { background:var(--dt-hover); }
+.dt tbody tr:last-child td { border-bottom:0; }
+
+/* raqamlar */
+.dt .num { text-align:right; }
+.dt td.num { font-variant-numeric:tabular-nums lining-nums; }
+.dt .zero { color:var(--dt-ink3); }
+.dt .idx { color:var(--dt-ink3); width:1%; text-align:right; padding-right:4px; }
+.dt .unit { color:var(--dt-ink2); width:1%; }
+.dt td.nm { white-space:normal; min-width:200px; font-weight:500; line-height:1.35; padding-top:6px; padding-bottom:6px; }
+.dt .lead { font-weight:600; }
+.dt .d-pos { color:var(--dt-pos); font-weight:600; }
+.dt .d-neg { color:var(--dt-neg); font-weight:600; }
+
+/* holat — matn + kichik belgi, fonsiz */
+.dt .st { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--dt-ink2); }
+.dt .st::before { content:""; width:7px; height:7px; border-radius:1px; background:var(--dt-ink3); flex:none; }
+.dt .st.ok::before { background:var(--dt-neg); }
+.dt .st.bad { color:var(--dt-pos); }
+.dt .st.bad::before { background:var(--dt-pos); }
+
+/* jami — pastga yopishqoq */
+.dt tfoot td { position:sticky; bottom:0; z-index:2; background:#fff; font-weight:600;
+               border-top:1px solid var(--dt-ink2); height:38px; }
+.dt tfoot .lbl { font-size:12px; letter-spacing:.02em; color:var(--dt-ink2); }
+
+.dt td.empty { height:auto; padding:40px 16px; text-align:center; white-space:normal; color:var(--dt-ink2); line-height:1.6; }
+
+/* fokus (klaviatura) */
+.dt-scroll:focus-visible { outline:2px solid #2563eb; outline-offset:-2px; }
+
+/* --- Filtr qatori --- */
+.dt-filters { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+.dt-f { display:flex; flex-direction:column; gap:4px; }
+.dt-f > span { font-size:12px; font-weight:500; color:var(--dt-ink2); }
+.dt-f select, .dt-f input { height:32px; padding:0 10px; border:1px solid var(--dt-rule); border-radius:4px;
+                            font:inherit; font-size:13px; color:var(--dt-ink); background:#fff; }
+.dt-f select { min-width:200px; }
+.dt-f select:hover, .dt-f input:hover { border-color:#b6c0cc; }
+.dt-f select:focus-visible, .dt-f input:focus-visible { outline:2px solid #2563eb; outline-offset:-1px; border-color:#2563eb; }
+.dt-btn { height:32px; padding:0 14px; border:1px solid var(--dt-rule); border-radius:4px; background:#fff;
+          font:inherit; font-size:13px; font-weight:600; color:var(--dt-ink); cursor:pointer; }
+.dt-btn:hover { background:#f6f8fa; border-color:#b6c0cc; }
+.dt-btn:focus-visible { outline:2px solid #2563eb; outline-offset:1px; }
+.dt-btn.pri { background:#1e3a5f; border-color:#1e3a5f; color:#fff; }
+.dt-btn.pri:hover { background:#16304f; }
+.dt-clr { font-size:12.5px; color:var(--dt-ink2); text-decoration:underline; text-underline-offset:3px; align-self:center; }
+
+/* --- Telefon: jadval o'z ichida yon tomonga aylanadi, nom ustuni qotadi --- */
+@media (max-width:760px) {
+  .dt-scroll { max-height:none; }
+  .dt td.nm { min-width:150px; position:sticky; left:0; z-index:1; background:#fff; box-shadow:1px 0 0 var(--dt-row); }
+  .dt thead th.nmh { position:sticky; left:0; z-index:3; }
+  .dt tfoot td.lbl { left:0; z-index:3; box-shadow:1px 0 0 var(--dt-row); }
+  .dt .idx { display:none; }
+  .dt-f, .dt-f select { min-width:0; width:100%; }
+  .dt-filters > .dt-f { flex:1 1 140px; }
+}
+@media print {
+  .dt-scroll { max-height:none; overflow:visible; }
+  .dt thead th, .dt tfoot td { position:static; }
+}
