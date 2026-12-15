@@ -438,7 +438,7 @@
                  '07':'Iyul','08':'Avgust','09':'Sentabr','10':'Oktabr','11':'Noyabr','12':'Dekabr'};
       /* Tanlangan ustunlar ustida yozuv: oxirgisi va eng kattasi (ikkalasi bir bo'lsa — bitta) */
       var yorliqPlugin = { id:'yorliq', afterDatasetsDraw:function(chart){
-        var ds = chart.data.datasets[0]; if (!ds || ds.type === 'line') return;
+        var ds = chart.data.datasets[0]; if (!ds || !ds.yorliq) return;
         var meta = chart.getDatasetMeta(0), d = ds.data, c = chart.ctx;
         if (!d.length) return;
         var mx = 0; for (var i = 1; i < d.length; i++) if (d[i] > d[mx]) mx = i;
@@ -451,6 +451,14 @@
         });
         c.restore();
       }};
+      /* Silliq maydon (2026-12-15, foydalanuvchi: AdminLTE grafigidek): chiziq rangi tepada, pastga shaffof */
+      function gradient(ctx){
+        var ch = ctx.chart, a = ch.chartArea;
+        if (!a) return 'rgba(42,120,214,.25)';
+        var g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+        g.addColorStop(0, 'rgba(42,120,214,.38)'); g.addColorStop(1, 'rgba(42,120,214,0)');
+        return g;
+      }
       var wkChart = null;
       function legend(rejim){
         document.querySelectorAll('#wkLeg [data-r]').forEach(function(x){
@@ -471,7 +479,7 @@
         if (rejim === 'c'){
           var cum = wv.map(function(v){ jam += v; return jam; });
           datasets = [{ type:'line', label:T("Jamg'arma sarf"), data:cum, borderColor:C1, borderWidth:2,
-                        backgroundColor:'rgba(42,120,214,.08)', fill:'origin', tension:0,
+                        backgroundColor:gradient, fill:'origin', tension:0.4, cubicInterpolationMode:'monotone',
                         pointRadius:cum.map(function(_, i){ return i === cum.length - 1 ? 4 : 0; }),
                         pointBackgroundColor:C1, pointBorderColor:'#fff', pointBorderWidth:2,
                         pointHoverRadius:5, order:1 }];
@@ -479,10 +487,13 @@
                         borderColor:CHEG, borderWidth:1.5, borderDash:[6,4], pointRadius:0, pointHoverRadius:0,
                         fill:false, order:2 });
         } else {
-          datasets = [{ type:'bar', label: T(rejim === 'm' ? 'Oylik sarf' : 'Haftalik sarf'), data:val,
-                        backgroundColor:C1, hoverBackgroundColor:C1H,
-                        borderRadius:{ topLeft:4, topRight:4 }, borderSkipped:'bottom',
-                        maxBarThickness:40, categoryPercentage:.82, barPercentage:.92 }];
+          /* monotone — egri chiziq 0 dan pastga tushmaydi (keskin haftalarda ham) */
+          datasets = [{ type:'line', yorliq:true, label: T(rejim === 'm' ? 'Oylik sarf' : 'Haftalik sarf'), data:val,
+                        borderColor:C1, borderWidth:2, backgroundColor:gradient, fill:'origin',
+                        tension:0.4, cubicInterpolationMode:'monotone',
+                        pointRadius:val.map(function(_, i){ return i === val.length - 1 ? 4 : 0; }),
+                        pointBackgroundColor:C1, pointBorderColor:'#fff', pointBorderWidth:2,
+                        pointHoverRadius:6, pointHoverBackgroundColor:C1H, pointHitRadius:14 }];
         }
         if (wkChart) wkChart.destroy();
         legend(rejim);
@@ -522,7 +533,7 @@
               y:{ beginAtZero:true, grace:'6%',
                   ticks:{ maxTicksLimit:5, callback:mln, font:{ size:12 }, color:INK2, padding:6 },
                   grid:{ color:GRID }, border:{ display:false } },
-              x:{ grid:{ display:false }, border:{ color:'#d4d2cc' },
+              x:{ offset:false, grid:{ display:false }, border:{ color:'#d4d2cc' },
                   ticks:{ font:{ size:12 }, color:INK2, padding:4, autoSkip:true, maxRotation:0, maxTicksLimit:12 } }
             } } });
       }
