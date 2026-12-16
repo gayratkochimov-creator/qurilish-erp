@@ -355,6 +355,9 @@
   tr.q-ozg .q-belgi { display:inline-block; background:#fef3c7; color:#92400e; }
   .lj-toliq-bosh { display:none; margin:10px 0; padding:12px 14px; border:1px dashed #B8BFC9; border-radius:8px; color:#1f2937; font-size:13px; text-align:center; }
   .lj-wrap.toliq-faqat.toliq-nol:not(.sor-faqat) .lj-toliq-bosh { display:block; }
+  .lj-toliq-ogoh { display:none; align-items:center; gap:10px; flex-wrap:wrap; margin:6px 0 8px; padding:8px 12px; border:1px solid #F3D9A4; border-radius:8px; background:#FFFBEB; color:#92400E; font-size:13px; font-weight:600; }
+  .lj-wrap.toliq-faqat:not(.sor-faqat):not(.toliq-nol) .lj-toliq-ogoh { display:flex; }
+  @media print { .lj-toliq-ogoh { display:none !important; } }
   .lh-ft .acts button:disabled { opacity:.45; cursor:not-allowed; }
   .lj-print-only { display:none; }
   @media print { .lj-print-only { display:block; font-size:15px; font-weight:700; margin:0 0 6px; } }

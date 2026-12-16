@@ -1180,16 +1180,19 @@
         tWrap.classList.toggle('toliq-yashir', rejim === 1);
         tWrap.classList.toggle('toliq-faqat', rejim === 2);
         tKor.classList.toggle('on', rejim === 0); tYash.classList.toggle('on', rejim === 1); tFaqat.classList.toggle('on', rejim === 2);
-        if (saqla){ try { localStorage.setItem(tKey(), String(rejim)); } catch(e){} }
+        // «Фақат тўлиқ» ESLAB QOLINMAYDI (2026-12-16): bir martalik ko'rish; keyingi ochilishda so'ralgan qatorlar yashirin qolmasin
+        if (saqla){ try { if (rejim === 2) localStorage.removeItem(tKey()); else localStorage.setItem(tKey(), String(rejim)); } catch(e){} }
         nomKengayHammasi();
       }
       tKor.onclick = function(){ tQoy(0, true); };
       tYash.onclick = function(){ tQoy(1, true); };
       tFaqat.onclick = function(){ tQoy(2, true); };
+      var tOgoh = document.getElementById('lhToliqOgohBtn'); if (tOgoh) tOgoh.onclick = function(){ tQoy(0, true); };
       window.ljToliqRejim = tQoy;
       window.ljToliqQoll = function(){
         var r = null; try { r = localStorage.getItem(tKey()); } catch(e){}
-        tQoy(r !== null ? (parseInt(r, 10) || 0) : (tahrirmi() ? 1 : 0), false);
+        var rr = r !== null ? (parseInt(r, 10) || 0) : -1;
+        tQoy(rr === 0 || rr === 1 ? rr : (tahrirmi() ? 1 : 0), false);   // eski eslab qolingan «2» — e'tiborsiz
       };
       window.ljToliqQoll();
     }
