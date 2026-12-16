@@ -1400,7 +1400,7 @@ def weekly_return_pto(request, pk):
         messages.error(request, "Bu haftalikka to'lovlar yozilgan — PTOga qaytarib bo'lmaydi. "
                                 "Avval moliya masalasini buxgalter bilan hal qiling.")
         return redirect("project_detail", pk=p.pk)
-    nomi = f"{p.code} — {req.week_start:%d.%m.%Y} haftalik"
+    nomi = f"{p.code} «{p.name}» — {req.week_start:%d.%m.%Y} haftalik"
 
     if request.method != "POST":
         return render(request, "projects/qaytarish_kod.html", {
@@ -2151,8 +2151,17 @@ def _wk_bosqich_egasi(req, status):
     return None
 
 
+def _obyekt_nomli(matn, p):
+    """Xabardagi obyekt KODI yoniga NOMI ham (2026-12-16, foydalanuvchi: «объект номи хам кўринсин»):
+    «01-990 — ...» -> «01-990 «Ширин хашар» — ...». Nom allaqachon bo'lsa — o'zgarmaydi."""
+    if p is None or not p.name or p.name in matn or not p.code or p.code not in matn:
+        return matn
+    return matn.replace(p.code, f"{p.code} «{p.name}»", 1)
+
+
 def _wk_xabar(request, req, status, matn):
     """Bosqich egasiga tizim banneri + Telegram (o'ziga yubormaydi). Natija: 'ism (Telegram ✓)' yoki ''."""
+    matn = _obyekt_nomli(matn, req.project)
     if status == "prov":
         link = request.build_absolute_uri(_lj_url(req.limit or req.project.joriy_limit(), hafta=req.id))
         return _provlarga_xabar(request, matn + f"\nJadval: {link}")
@@ -2172,6 +2181,7 @@ def _wk_xabar(request, req, status, matn):
 
 def _hamkasbga_xabar(request, req, status, matn):
     """Bosqichni bittasi bajardi — shu bosqichdagi qolgan hamkasblarga «kim bajardi» xabari."""
+    matn = _obyekt_nomli(matn, req.project)
     for x in _bosqich_hamkasblar(req, status):
         if x.pk != request.user.pk:
             _lj_xabar_yubor(matn, x, request.user)
@@ -2197,7 +2207,7 @@ def _weekly_action_asl(request, pk):
     WS = WeeklyRequest.Status
     proj_id = req.project_id
     u = request.user
-    hafta_nom = f"{req.project.code} — {req.week_start:%d.%m}–{req.week_end:%d.%m} haftalik"
+    hafta_nom = f"{req.project.code} «{req.project.name}» — {req.week_start:%d.%m}–{req.week_end:%d.%m} haftalik"
     dir_actor = (is_director(u) and not u.is_superuser) or is_asosiy_admin(u)
 
     def _oldinga(kutilgan, by_field, at_field, ok_matn):
