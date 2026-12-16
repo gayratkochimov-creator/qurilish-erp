@@ -1173,6 +1173,10 @@
       function tKey(){ return tKey0 + sel; }
       function tQoy(rejim, saqla){
         rejim = (rejim === 1 || rejim === 2) ? rejim : 0;
+        // «Фақат тўлиқ» va «Фақат сўралганлар» birga — so'ralgan qatorlar yashirinib, faqat bo'lim va jami qolardi
+        // (2026-12-16). Oxirgi bosilgani yutadi; hafta almashganda eslab qolingan «Фақат тўлиқ» -> «Ҳаммаси».
+        var sorOn = tWrap.classList.contains('sor-faqat');
+        if (rejim === 2 && sorOn){ if (saqla && window.ljSorQoy) window.ljSorQoy(false); else rejim = 0; }
         tWrap.classList.toggle('toliq-yashir', rejim === 1);
         tWrap.classList.toggle('toliq-faqat', rejim === 2);
         tKor.classList.toggle('on', rejim === 0); tYash.classList.toggle('on', rejim === 1); tFaqat.classList.toggle('on', rejim === 2);
@@ -1182,6 +1186,7 @@
       tKor.onclick = function(){ tQoy(0, true); };
       tYash.onclick = function(){ tQoy(1, true); };
       tFaqat.onclick = function(){ tQoy(2, true); };
+      window.ljToliqRejim = tQoy;
       window.ljToliqQoll = function(){
         var r = null; try { r = localStorage.getItem(tKey()); } catch(e){}
         tQoy(r !== null ? (parseInt(r, 10) || 0) : (tahrirmi() ? 1 : 0), false);
@@ -1198,8 +1203,14 @@
         try { localStorage.setItem(sKey, on ? '1' : '0'); } catch(e){}
         nomKengayHammasi();
       }
-      sBtn.onclick = function(){ sQoy(!sWrap.classList.contains('sor-faqat')); };
+      window.ljSorQoy = sQoy;
+      sBtn.onclick = function(){
+        var on = !sWrap.classList.contains('sor-faqat');
+        if (on && sWrap.classList.contains('toliq-faqat') && window.ljToliqRejim) window.ljToliqRejim(0, true);
+        sQoy(on);
+      };
       var sR0 = false; try { sR0 = localStorage.getItem(sKey) === '1'; } catch(e){}
+      if (sR0 && sWrap.classList.contains('toliq-faqat') && window.ljToliqRejim) window.ljToliqRejim(0, false);
       sQoy(sR0);
     }
     // Тасдиқланган лимитга қўшимча сўров (2026-12-03): фақат янги/ўзгарган қаторлар, қолгани яширин
