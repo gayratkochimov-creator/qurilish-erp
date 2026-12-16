@@ -5203,8 +5203,10 @@ def _tf_asosiy(tf):
     q = sum(Decimal(str(r["qty"])) for r in tf)
     birl = {(r.get("unit") or "").strip().lower() for r in tf}
     if len(birl) == 1 and q > 0 and next(iter(birl)):
-        return {"quantity": q.quantize(Decimal("0.001")), "unit_price": (j / q).quantize(Decimal("0.01")),
-                "unit": (tf[0].get("unit") or "").strip()}
+        narx = (j / q).quantize(Decimal("0.01"))
+        # O'rtacha narx tiyinigacha bo'linmasa (2026-12-16, OB-013: 5 736 000 / 19 -> 5 736 000,06) — 1 компл × JAMI
+        if (narx * q).quantize(Decimal("0.01")) == j.quantize(Decimal("0.01")):
+            return {"quantity": q.quantize(Decimal("0.001")), "unit_price": narx, "unit": (tf[0].get("unit") or "").strip()}
     return {"quantity": Decimal("1"), "unit_price": j.quantize(Decimal("0.01")), "unit": "компл"}
 
 

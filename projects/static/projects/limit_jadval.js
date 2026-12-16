@@ -1530,7 +1530,9 @@
     });
     if (!(j > 0)) return;      // miqdor/narx yozilmagan — asosiy qator 0 bo'lib qolmasin
     var vol, narx, birl;
-    if (bir && q > 0 && u0){ vol = Math.round(q * 1000) / 1000; narx = Math.round(j / q * 100) / 100; birl = String(rows[0].unit).trim(); }
+    var ortacha = (bir && q > 0 && u0) ? Math.round(j / q * 100) / 100 : 0;
+    // O'rtacha narx tiyinigacha bo'linmasa — 1 компл × JAMI (server _tf_asosiy bilan bir xil, 2026-12-16)
+    if (ortacha && Math.abs(Math.round(ortacha * q * 100) - Math.round(j * 100)) < 1){ vol = Math.round(q * 1000) / 1000; narx = ortacha; birl = String(rows[0].unit).trim(); }
     else { vol = 1; narx = Math.round(j * 100) / 100; birl = 'компл'; }
     [[m.u, birl, 'unit'], [m.q, vol, 'vol'], [m.p, narx, 'price']].forEach(function(pr){
       var i = tr.querySelector(pr[0]); if (!i || (i.disabled && !m.kuch)) return;
