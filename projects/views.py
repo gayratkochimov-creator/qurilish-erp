@@ -6052,7 +6052,8 @@ def limit_jadval(request, pk):
         lim_edits = [e for e in (payload.get("limit_edits") or []) if isinstance(e, dict)]
         lim_new = [e for e in (payload.get("limit_new") or []) if isinstance(e, dict)]
         lim_del = set()
-        for x in payload.get("limit_del") or []:
+        # Proverchik haftalikdan ish turini olib tashlaydi — Умумий limitdan qator O'CHMAYDI
+        for x in ([] if prov_togri else payload.get("limit_del") or []):
             try:
                 lim_del.add(int(x))
             except (TypeError, ValueError):

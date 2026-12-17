@@ -10,6 +10,7 @@
   var WK_FAQAT_EGASI = !!C.WK_FAQAT_EGASI;   // proverchik — faqat o'z bosqichidagi haftani tahrirlaydi (2026-12-05)
   var ADMIN_RAW = C.ADMIN_RAW;
   var ADM_TOGRI = C.ADM_TOGRI;
+  var PROV_TOGRI = !!C.PROV_TOGRI;
   var IS_ADM = C.IS_ADM;
   var LIM_EDIT = C.LIM_EDIT;
   var TAKLIF = C.TAKLIF;
@@ -697,8 +698,19 @@
       if (LIM_EDIT && !(LIM_QATOR && !qatorRuxsat(tr))){
         // ✕ — мавжуд қаторни ўчириш (сақлашда занжирга/тўғридан кетади)
         var db = document.createElement('button'); db.type = 'button'; db.className = 'del-btn lim-del'; db.title = 'Қаторни ўчириш'; db.textContent = '✕';
+        if (PROV_TOGRI) db.title = 'Ҳафталикдан олиб ташлаш (Умумий лимитда қолади)';
         db.onclick = function(){
           var x0 = limRow(tr);
+          if (PROV_TOGRI){
+            // Proverchik: ish turi faqat HAFTALIKdan olinadi — Умумий limit qatori o'chmaydi
+            if (!confirm('«'+x0.name+'» ҳафталикдан олиб ташлансинми? Умумий лимитда қолади.')) return;
+            var iq0 = tr.querySelector('.in-q'); if (iq0) iq0.value = '';
+            bolaklar[key] = [];
+            document.querySelectorAll('#ljBody tr.split[data-key="'+CSS.escape(key)+'"]').forEach(function(t){ t.remove(); });
+            if (iq0) iq0.dispatchEvent(new Event('input', {bubbles:true}));
+            hisobla();
+            return;
+          }
           if (fq > 0 && !confirm('«'+x0.name+'» бўйича бажарилган иш бор ('+fmt(fq)+'). Қатор барибир ўчирилсинми?')) return;
           if (fq <= 0 && !confirm('«'+x0.name+'» қатори лимитдан ўчирилсинми?')) return;
           x0.del = true; tr.style.display = 'none';
