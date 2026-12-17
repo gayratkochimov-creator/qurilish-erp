@@ -2377,6 +2377,37 @@
                            alert('Ҳафталик сақланмади — интернетни текшириб қайта уриниб кўринг.'); });
     }, true);
   });
+  // BOSQICH EGASI: «✓ Нархланди» / «▶ Директорга» va h.k. bosilganda haftalikdagi o'zgarishlar AVVAL saqlanadi,
+  // keyin hafta keyingi bosqichga o'tadi (2026-12-17: snab «Сақлаш»ni unutsa o'zgarish yo'qolmasin)
+  var WK_OLDINGA = ['snab_return', 'pto_send_dir', 'dir_approve', 'prov_approve', 'approve'];
+  document.addEventListener('submit', function(e){
+    var f = e.target;
+    if (!f || !f.querySelector || e.defaultPrevented || yuborilmoqda || (f.classList && f.classList.contains('lim-amal-f'))) return;
+    var a = f.querySelector('input[name="action"]');
+    if (!a || WK_OLDINGA.indexOf(a.value) < 0) return;
+    var h = haftaTop(sel);
+    if (!(h && h.ruxsat && h.status !== 'draft' && tahrirmi() && haftaItems().length)) return;
+    if ((f.getAttribute('action') || '').indexOf('/' + h.id + '/') < 0) return;   // boshqa hafta formasi
+    e.preventDefault(); e.stopImmediatePropagation();
+    var pay = yuborish('save', true);
+    if (!pay){ yuborilmoqda = false; return; }
+    var lf = document.getElementById('ljForm'), fd = new FormData(lf);
+    fd.set('payload', JSON.stringify(pay));
+    f.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+    fetch(lf.action || location.href, { method:'POST', body:fd, credentials:'same-origin' })
+      .then(function(r){ return r.text().then(function(t){ return { r:r, t:t }; }); })
+      .then(function(x){
+        var m = x.t.match(/<div class="msg error">([^<]*)<\/div>/);
+        if (!x.r.ok || m || (x.r.url || '').indexOf('ziddiyat') >= 0){
+          alert('Ҳафталик сақланмади — ҳафта кейинги босқичга ЎТКАЗИЛМАДИ.' + (m ? ' ' + m[1] : ''));
+          location.reload(); return;
+        }
+        try { localStorage.removeItem('rad_' + AUTO_PREF); } catch(e2){}
+        f.submit();
+      })
+      .catch(function(){ yuborilmoqda = false; f.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+                         alert('Ҳафталик сақланмади — интернетни текшириб қайта уриниб кўринг.'); });
+  }, true);
   if (TAKLIF_EDIT){
     // Saqlanmagan tahrir bilan bosqichni o'tkazib yubormaslik
     document.querySelectorAll('form.lim-amal-f').forEach(function(f){
