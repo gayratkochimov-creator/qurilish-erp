@@ -119,7 +119,7 @@
         {% if lim_holat.mode == 'ok' and not taklif_view %}
         <div class="lh-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          {% if prov_togri %}<span>Проверчик: ҳафта сизнинг босқичингизда — Умумий устунни тўғридан таҳрирлайсиз, «Лимитни қўллаш» занжирсиз қўлланади, занжир орқага қайтмайди.</span>
+          {% if prov_bosqich %}<span>Проверчик: ҳафта сизнинг босқичингизда — фақат ҳафталикни таҳрирлайсиз; Умумий лимит қулф.</span>
           {% elif is_adm %}<span>Админ: Умумий устунни тўғридан таҳрирлайсиз — «Лимитни қўллаш» занжирсиз қўлланади, занжир орқага қайтмайди.</span>
           {% elif lim_ruxsat %}<span>Рухсат очиқ — Умумий устун таҳрирланади; сақлангач рухсат ёпилади.</span>
           {% else %}<span>Мавжуд қаторларни таҳрирлаш учун админ рухсати керак{% if lim_qosh_huquq %} · янги блок/қатор қўшиш мумкин — занжир орқали{% endif %}.</span>{% endif %}
