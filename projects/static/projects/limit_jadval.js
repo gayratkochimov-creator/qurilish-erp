@@ -2369,6 +2369,16 @@
   // ▶ ЗАНЖИРГА ЮБОРИШ (qoralama, 2026-12-10): jadvaldagi taklif + haftalik ustun SAQLANIB, ikkalasi BIRGA
   // zanjirga ketadi (server: action=submit + req_items -> paket). Taklif tahrir rejimi bo'lmasa — oddiy forma.
   var pF = document.getElementById('paketForm');
+  // Admin bosqich tanlasa — tugmadagi «→ ...» yozuvi tanlangan bosqichni ko'rsatadi (adashtirmasin)
+  var pSel = pF && pF.querySelector('select[name="bosqich"]'), pBtn = pF && pF.querySelector('button[type="submit"]');
+  if (pSel && pBtn){
+    var pTo = pBtn.querySelector('.to'), pTo0 = pTo ? pTo.textContent : '';
+    pSel.addEventListener('change', function(){
+      if (!pTo){ pTo = document.createElement('span'); pTo.className = 'to'; pBtn.appendChild(pTo); }
+      pTo.textContent = pSel.value ? '→ ' + pSel.options[pSel.selectedIndex].text : pTo0;
+      pTo.style.display = pTo.textContent ? '' : 'none';
+    });
+  }
   if (pF && TAKLIF_EDIT) pF.addEventListener('submit', function(e){
     e.preventDefault(); e.stopImmediatePropagation();
     if (!confirm(PAKET_REJIM ? 'Умумий лимит ва ҳафталик БИРГА занжирга (снабжения → ПТО хулосаси → директор → проверчик → админ) юборилсинми?'
