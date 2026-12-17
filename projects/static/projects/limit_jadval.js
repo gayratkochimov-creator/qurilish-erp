@@ -10,7 +10,7 @@
   var WK_FAQAT_EGASI = !!C.WK_FAQAT_EGASI;   // proverchik — faqat o'z bosqichidagi haftani tahrirlaydi (2026-12-05)
   var ADMIN_RAW = C.ADMIN_RAW;
   var ADM_TOGRI = C.ADM_TOGRI;
-  var PROV_TOGRI = !!C.PROV_TOGRI;
+  var PROV_BOSQICH = !!C.PROV_BOSQICH;
   var IS_ADM = C.IS_ADM;
   var LIM_EDIT = C.LIM_EDIT;
   var TAKLIF = C.TAKLIF;
@@ -73,6 +73,8 @@
   var yangiBloklar = [];   // admin qo'shgan yangi limit bloklari (saqlanmagan)
   if (TAKLIF_EDIT){
     try { yangiBloklar = JSON.parse(document.getElementById('taklifJson').textContent) || []; } catch(e){}
+    // serverdan kelgan (saqlangan) taklif qatorlari — proverchik ✕ ularni Умумийдан o'chirmaydi
+    yangiBloklar.forEach(function(b){ (b.rows||[]).forEach(function(x){ x.srv = true; }); });
     // Serverdan kelgan (zanjirdagi taklif) bloklar — MAVJUD bloklar: ular qayta nomlanmaydi
     yangiBloklar.forEach(function(b){ b.srv = 1; });
     // Asl holat izi — qator tahrirlansa «ўзгарган» bo'lib yashirin rejimda ham ko'rinib qoladi
@@ -698,10 +700,10 @@
       if (LIM_EDIT && !(LIM_QATOR && !qatorRuxsat(tr))){
         // ✕ — мавжуд қаторни ўчириш (сақлашда занжирга/тўғридан кетади)
         var db = document.createElement('button'); db.type = 'button'; db.className = 'del-btn lim-del'; db.title = 'Қаторни ўчириш'; db.textContent = '✕';
-        if (PROV_TOGRI) db.title = 'Ҳафталикдан олиб ташлаш (Умумий лимитда қолади)';
+        if (PROV_BOSQICH) db.title = 'Ҳафталикдан олиб ташлаш (Умумий лимитда қолади)';
         db.onclick = function(){
           var x0 = limRow(tr);
-          if (PROV_TOGRI){
+          if (PROV_BOSQICH){
             // Proverchik: ish turi faqat HAFTALIKdan olinadi — Умумий limit qatori o'chmaydi
             if (!confirm('«'+x0.name+'» ҳафталикдан олиб ташлансинми? Умумий лимитда қолади.')) return;
             var iq0 = tr.querySelector('.in-q'); if (iq0) iq0.value = '';
@@ -895,7 +897,17 @@
           if (TAKLIF_NOM){ var ybn = r.querySelector('.yb-n'); if (ybn){ ybn.style.background = '#fef9c3'; ybn.title = 'Снабжения: номни тўғрилаш мумкин'; } }
           var db1 = r.querySelector('.del-btn'); if (db1) db1.remove();
         }
-        var rdel = r.querySelector('.del-btn'); if (rdel) rdel.onclick = function(){
+        var rdel = r.querySelector('.del-btn');
+        if (rdel && PROV_BOSQICH && x.srv) rdel.title = 'Ҳафталикдан олиб ташлаш (Умумий лимитда қолади)';
+        if (rdel) rdel.onclick = function(){
+          if (PROV_BOSQICH && x.srv){
+            // Proverchik: saqlangan qator faqat HAFTALIKdan olinadi — Умумий (taklif) qatori qoladi
+            if (!confirm('«'+(x.name||'')+'» ҳафталикдан олиб ташлансинми? Умумий лимитда қолади.')) return;
+            x.wq = 0; x.wi = '';
+            taklifDirty = true;
+            chizYangiBloklar(); hisobla();
+            return;
+          }
           if ((x.fq||0) > 0 && !confirm('«'+(x.name||'')+'» бўйича бажарилган иш бор ('+fmt(x.fq)+'). Қатор барибир ўчирилсинми?')) return;
           var i0 = blk.rows.indexOf(x);
           if (i0 > -1) blk.rows.splice(i0, 1);

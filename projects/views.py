@@ -5906,6 +5906,10 @@ def limit_jadval(request, pk):
                       and not lim.requests.filter(status__in=LIM_JARAYON).exists())
     if prov_togri:
         lim_edit_huquq, lim_qosh_huquq, qator_rejim = True, False, False
+    # Hafta Проверчик bosqichida: proverchik ish turini o'chirsa — faqat HAFTALIKdan; Умумий limit qatori
+    # (tasdiqlangan yoki zanjirdagi taklifdagi) O'CHMAYDI (2026-12-17)
+    prov_bosqich = bool(_is_prov_w0(request.user) and not is_admin(request.user) and not is_pto(request.user)
+                        and any(w.status == "prov" for w in haftalar))
     # Proverchik — FAQAT o'z bosqichidagi haftani (yangi hafta ochmaydi, haftani yopmaydi)
     wk_faqat_egasi = bool(egasi_ids) and not can_edit
     if wk_faqat_egasi:
@@ -6053,7 +6057,7 @@ def limit_jadval(request, pk):
         lim_new = [e for e in (payload.get("limit_new") or []) if isinstance(e, dict)]
         lim_del = set()
         # Proverchik haftalikdan ish turini olib tashlaydi — Умумий limitdan qator O'CHMAYDI
-        for x in ([] if prov_togri else payload.get("limit_del") or []):
+        for x in ([] if prov_bosqich else payload.get("limit_del") or []):
             try:
                 lim_del.add(int(x))
             except (TypeError, ValueError):
@@ -6929,6 +6933,7 @@ def limit_jadval(request, pk):
         "adm_togri": prov_togri or (is_admin(request.user) and not (
             limit_bor and not amaldagi_bor and not lim.tahrir_ruxsat)),
         "prov_togri": prov_togri,
+        "prov_bosqich": prov_bosqich,
         "taklif_sum": taklif_sum,
         "amaldagi_bor": amaldagi_bor, "eski_sum": eski_sum,
         # 2026-12-03: tasdiqlangan limitga qo'shimcha so'rov — zanjirda faqat YANGI/O'ZGARGAN qatorlar
