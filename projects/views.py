@@ -5890,6 +5890,10 @@ def limit_jadval(request, pk):
         egasi_ids = {w.id for w in haftalar if w.status == "submitted"}
     elif _asos_prov_w(request.user) and not is_pto(request.user):
         egasi_ids = {w.id for w in haftalar if w.status == "prov"}
+    elif _is_snab(request.user) and not is_pto(request.user):
+        # 2026-12-17, foydalanuvchi: «ҳафталик ўтказишда снабжения ҳафталикни таҳрирлай олсин» —
+        # Снабжения o'z bosqichidagi («snab») haftani ruxsatsiz tahrirlaydi
+        egasi_ids = {w.id for w in haftalar if w.status == "snab"}
     else:
         egasi_ids = set()
     # Proverchik — FAQAT o'z bosqichidagi haftani (yangi hafta ochmaydi, haftani yopmaydi)
@@ -5985,7 +5989,7 @@ def limit_jadval(request, pk):
             if ruxsat_hafta is not None:
                 _qayt_hafta.append(ruxsat_hafta.id)
         if wk_faqat_egasi and (ruxsat_hafta is None or payload.get("action") == "submit"):
-            raise PermissionDenied("Proverchik faqat o'z bosqichidagi haftani tahrirlaydi.")
+            raise PermissionDenied("Bosqich egasi faqat o'z bosqichidagi haftani tahrirlaydi.")
         # Bir obyektda IKKI PTO (2026-11-27): sahifa ochilgandan keyin qoralamani BOSHQA xodim saqlagan
         # bo'lsa — ustidan yozilmaydi; sahifa yangilanadi, kiritilganlar brauzerda tiklanadi (?ziddiyat=1)
         if (not faqat_limit and ruxsat_hafta is None and "wk_token" in payload
