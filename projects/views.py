@@ -5885,10 +5885,12 @@ def limit_jadval(request, pk):
     # BOSQICH EGASI TAHRIRI (2026-12-05, foydalanuvchi: «админ ва проверчик қисмида тўлиқ таҳрирлаш ва
     # ўзгартириб тасдиқлаш»): o'z bosqichidagi haftani 🔓 ruxsatsiz tahrirlaydi — proverchik «prov»,
     # admin «submitted» bosqichida. Saqlash ruxsat rejimi bilan bir xil (hafta holati o'zgarmaydi).
-    from .roles import is_asosiy_prov as _asos_prov_w
+    from .roles import is_prov as _is_prov_w0
     if is_admin(request.user):
         egasi_ids = {w.id for w in haftalar if w.status == "submitted"}
-    elif _asos_prov_w(request.user) and not is_pto(request.user):
+    elif _is_prov_w0(request.user) and not is_pto(request.user):
+        # 2026-12-17: HAMMA proverchiklar (faqat asosiysi emas) o'z bosqichidagi haftani tahrirlaydi;
+        # adminga o'tkazish hamon asosiy proverchikda
         egasi_ids = {w.id for w in haftalar if w.status == "prov"}
     elif _is_snab(request.user) and not is_pto(request.user):
         # 2026-12-17, foydalanuvchi: «ҳафталик ўтказишда снабжения ҳафталикни таҳрирлай олсин» —
@@ -5896,6 +5898,14 @@ def limit_jadval(request, pk):
         egasi_ids = {w.id for w in haftalar if w.status == "snab"}
     else:
         egasi_ids = set()
+    # PROVERCHIK TO'LIQ TAHRIRI (2026-12-17, foydalanuvchi: «проверчик тўлиқ таҳрирлаш имконияти бўлиши
+    # керак, 100 % таҳрирлаб ўтказа олсин»): hafta Проверчик bosqichida turganda tasdiqlangan УМУМИЙ
+    # limitni ham admin kabi to'g'ridan tahrirlaydi — so'rov yaratilmaydi, zanjir orqaga qaytmaydi
+    prov_togri = bool(amaldagi_bor and _is_prov_w0(request.user) and not is_admin(request.user)
+                      and not is_pto(request.user) and any(w.status == "prov" for w in haftalar)
+                      and not lim.requests.filter(status__in=LIM_JARAYON).exists())
+    if prov_togri:
+        lim_edit_huquq, lim_qosh_huquq, qator_rejim = True, False, False
     # Proverchik — FAQAT o'z bosqichidagi haftani (yangi hafta ochmaydi, haftani yopmaydi)
     wk_faqat_egasi = bool(egasi_ids) and not can_edit
     if wk_faqat_egasi:
@@ -5988,7 +5998,9 @@ def limit_jadval(request, pk):
                                  and _ochiq_hafta(w)), None)
             if ruxsat_hafta is not None:
                 _qayt_hafta.append(ruxsat_hafta.id)
-        if wk_faqat_egasi and (ruxsat_hafta is None or payload.get("action") == "submit"):
+        # Проверчик bosqichidagi proverchik faqat Умумий limitni saqlayapti (haftalik qatorsiz) — ruxsat
+        _faqat_lim = prov_togri and not payload.get("items")
+        if wk_faqat_egasi and ((ruxsat_hafta is None and not _faqat_lim) or payload.get("action") == "submit"):
             raise PermissionDenied("Bosqich egasi faqat o'z bosqichidagi haftani tahrirlaydi.")
         # Bir obyektda IKKI PTO (2026-11-27): sahifa ochilgandan keyin qoralamani BOSHQA xodim saqlagan
         # bo'lsa — ustidan yozilmaydi; sahifa yangilanadi, kiritilganlar brauzerda tiklanadi (?ziddiyat=1)
@@ -6077,7 +6089,7 @@ def limit_jadval(request, pk):
             messages.error(request, "Умумий limit tasdiqlangan (qulf) — tahrirlash uchun "
                                     "admin «Таҳрирга рухсат бериш»ni bosishi kerak.")
         # Admin ham «Занжирга юбориш»ни tanlasa — to'g'ridan emas, so'rov bo'lib ketadi
-        admin_zanjir = bool(payload.get("lim_zanjir")) and is_admin(request.user)
+        admin_zanjir = bool(payload.get("lim_zanjir")) and (is_admin(request.user) or prov_togri)
         # Eski usulda (faqat summa) TASDIQLANGAN limit ham qulf qoidasiga bo'ysunadi:
         # admin ruxsat bermagan bo'lsa, uning tahriri ham to'g'ridan emas — zanjir orqali
         if is_admin(request.user) and limit_bor and not amaldagi_bor and not lim.tahrir_ruxsat:
@@ -6136,7 +6148,7 @@ def limit_jadval(request, pk):
                 _qs = "?korinish=amaldagi"
                 messages.info(request, "Умумий устундаги ўзгаришлар ҚОРАЛАМАга сақланди (жадвалда кўринмайди) — "
                                        "кўриш/давом эттириш учун тепадаги «📝 Қораламани очиш →» тугмасини босинг.")
-        elif lim_ozgarish and (lim_edit_huquq or qosh_rejim) and (not is_admin(request.user) or admin_zanjir):
+        elif lim_ozgarish and (lim_edit_huquq or qosh_rejim) and (not (is_admin(request.user) or prov_togri) or admin_zanjir):
             # PTO/snab/direktor (yoki admin «Занжирга»): joriy tarkib + o'zgarishlar =
             # TAKLIF -> tasdiqlash zanjiri
             t_items, t_sums = [], {k: Decimal("0") for k in KINDS}
@@ -6186,8 +6198,8 @@ def limit_jadval(request, pk):
                 paket = None if PAKET_YOQ else (req0, _st)   # haftalikka miqdor yozilgan bo'lsa — u ham shu bilan birga ketadi
                 if PAKET_YOQ or not payload.get("items"):
                     messages.success(request, _limit_yubor_xabar(_st))
-        elif lim_ozgarish and is_admin(request.user) and lim_edit_huquq:
-            # Admin — to'g'ridan-to'g'ri qo'llanadi
+        elif lim_ozgarish and (is_admin(request.user) or prov_togri) and lim_edit_huquq:
+            # Admin (va Проверчик bosqichidagi proverchik) — to'g'ridan-to'g'ri qo'llanadi
             qoladi = lim.items.exclude(id__in=lim_del).count() + len(yangilar)
             if qoladi == 0:
                 messages.error(request, "Kamida bitta limit qatori qolishi kerak — o'chirilmadi.")
@@ -6913,8 +6925,9 @@ def limit_jadval(request, pk):
         "taklif_token": _lj_taklif_token(taklif_obj) if taklif_obj else "",
         "qoralama": qoralama,
         # Admin tahriri to'g'ridan qo'llanadimi (eski summali limitda — faqat ruxsat bilan)
-        "adm_togri": is_admin(request.user) and not (
-            limit_bor and not amaldagi_bor and not lim.tahrir_ruxsat),
+        "adm_togri": prov_togri or (is_admin(request.user) and not (
+            limit_bor and not amaldagi_bor and not lim.tahrir_ruxsat)),
+        "prov_togri": prov_togri,
         "taklif_sum": taklif_sum,
         "amaldagi_bor": amaldagi_bor, "eski_sum": eski_sum,
         # 2026-12-03: tasdiqlangan limitga qo'shimcha so'rov — zanjirda faqat YANGI/O'ZGARGAN qatorlar
