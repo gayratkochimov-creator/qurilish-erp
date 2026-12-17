@@ -5859,10 +5859,12 @@ def limit_jadval(request, pk):
     # (budget > 0, qator yo'q) qulflaydigan narsa yo'q — qatorlar shu jadvalda
     # kiritiladi va tasdiqlangach eski summa o'rnini bosadi.
     amaldagi_bor = lim.items.exists()
-    # Tasdiqlangan limit HAMMA uchun (admin ham) qulf — faqat admin bergan
-    # «Таҳрирга рухсат» bilan ochiladi
-    lim_edit_huquq = (is_admin(request.user) or zanjir_ishtirokchi) and (
-        not amaldagi_bor or lim.tahrir_ruxsat)
+    # Tasdiqlangan limit zanjir ishtirokchilari uchun qulf — faqat admin bergan «Таҳрирга рухсат» bilan
+    # ochiladi. ADMIN esa doim tahrirlaydi va «Лимитни қўллаш» to'g'ridan qo'llanadi — zanjir orqaga
+    # qaytmaydi (2026-12-17, foydalanuvchi: «админ тасдиқланган лимитни таҳрирлай олсин, занжир орқага
+    # қайтиб кетиб қолмасин»)
+    lim_edit_huquq = is_admin(request.user) or (zanjir_ishtirokchi and (
+        not amaldagi_bor or lim.tahrir_ruxsat))
     # QATOR RUXSATI (2026-10-24): admin alohida qator(lar)ga ruxsat bergan — qulf limitda
     # faqat o'sha qatorlar tahrirlanadi (JS: LIM_QATOR, serverda lim_edits/lim_del filtrlanadi)
     ruxsat_ids = set(lim.items.filter(tahrir_ruxsat=True).values_list("id", flat=True)) if amaldagi_bor else set()
