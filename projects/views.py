@@ -6019,7 +6019,11 @@ def limit_jadval(request, pk):
                 return _qayt()
             xato = _hafta_sana_xatosi(lim, ws_, we_, exclude_id=(ruxsat_hafta.id if ruxsat_hafta
                                                                 else (draft.id if draft else None)))
-            if xato:
+            if xato and not payload.get("items"):
+                # Haftalikda miqdor yo'q — faqat Умумий limit yuborilmoqda/saqlanmoqda (2026-12-17: tanlangan
+                # zanjirdagi haftaning sanasi kelib, ПТО qoralamasi «davr mavjud» deb zanjirga KETMAS edi)
+                ws_ = we_ = None
+            elif xato:
                 messages.error(request, xato)
                 return _qayt()
 
