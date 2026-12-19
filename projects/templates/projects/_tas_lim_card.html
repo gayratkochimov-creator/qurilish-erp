@@ -144,25 +144,18 @@
     {% elif stage == 'prov' %}
       {% if prov_asosiy or request.user.is_superuser or tas_adm %}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}"><input type="hidden" name="action" value="prov_approve">{% csrf_token %}<button class="btn-ok">Tekshirildi — adminga</button></form>
-{% if tas_adm %}
+      {# Proverchik (asosiy) ham PTO 1-bosqichigacha qaytaradi; adminga o'tgach — yo'q (2026-12-19) #}
       <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
         <input type="hidden" name="action" value="orqaga">{% csrf_token %}
         <select name="target" style="padding:6px; border:1px solid var(--line); border-radius:7px; font-size:12px;">
           <option value="draft">PTOga (1-bosqich — qoralama)</option>
-          {% if stage != 'snab' and r.snab_bor %}<option value="snab">Snabjeniyega</option>{% endif %}
-          {% if stage != 'pto2' %}<option value="pto2">PTO xulosasiga</option>{% endif %}
-          <option value="dir">Direktorga</option>
+          {% if r.snab_bor %}<option value="snab">Snabjeniyega</option>{% endif %}
+          <option value="pto2">PTO xulosasiga</option>
+          <option value="dir" selected>Direktorga</option>
         </select>
         <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
         <button class="btn-no">↩ Orqaga yuborish</button>
       </form>
-      {% else %}
-      <form method="post" action="{% url 'limit_request_action' r.obj.id %}" class="rejform">
-        <input type="hidden" name="action" value="orqaga">{% csrf_token %}
-<input type="hidden" name="target" value="dir">
-        <input type="text" name="sabab" class="rejnote" placeholder="sabab (ixtiyoriy)...">
-        <button class="btn-no">↩ Orqaga yuborish</button>
-      </form>{% endif %}
       {% else %}
       <div class="tmeta" style="max-width:220px;">Jadvalda tekshirib, tahrirlab <b>saqlang</b>. Adminga ASOSIY proverchik o'tkazadi.</div>
       {% endif %}

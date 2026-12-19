@@ -1779,8 +1779,11 @@ def _lim_qoralamaga_qaytar(request, req, sabab):
             else redirect(reverse("dashboard") + "?tab=tasdiqlar"))
     # 2026-12-11: snabjeniye ham o'z bosqichidan PTO qoralamasiga qaytaradi (oldingi bosqich — PTO)
     from .roles import is_snab as _is_snab_q
-    if not (is_admin(request.user) or (req.status == "snab" and _is_snab_q(request.user))):
-        raise PermissionDenied("1-bosqichga (qoralamaga) admin yoki snabjeniye (o'z bosqichida) qaytaradi.")
+    from .roles import is_asosiy_prov as _asos_prov_q
+    # 2026-12-19: asosiy proverchik ham o'z bosqichidan PTO qoralamasiga qaytaradi (adminga o'tgach — yo'q)
+    if not (is_admin(request.user) or (req.status == "snab" and _is_snab_q(request.user))
+            or (req.status == "prov" and _asos_prov_q(request.user))):
+        raise PermissionDenied("1-bosqichga (qoralamaga) admin, snabjeniye yoki proverchik (o'z bosqichida) qaytaradi.")
     if req.status not in LIM_JARAYON:
         messages.error(request, "So'rov zanjirda emas — qaytarib bo'lmaydi.")
         return qayt
@@ -1957,7 +1960,8 @@ def _limit_request_action_asl(request, pk):
                 S.PTO2: (lambda u: is_pto(u) or is_admin(u), {S.SNAB}),
                 S.DIR: (lambda u: (is_director(u) and not u.is_superuser)
                         or is_asosiy_admin(u), {S.PTO2}),
-                S.PROV: (lambda u: is_asosiy_prov(u) or is_admin(u), {S.DIR}),
+                # 2026-12-19 (foydalanuvchi: «проверчик ПТО биринчи босқичгача қайтара олсин, админга ўтса қайтара олмасин»)
+                S.PROV: (lambda u: is_asosiy_prov(u) or is_admin(u), {S.DIR, S.PTO2, S.SNAB}),
                 S.ADM: (lambda u: is_admin(u), {S.DIR, S.PTO2, S.PROV}),
             }
             NOMI = {S.SNAB: "Snabjeniyega", S.PTO2: "PTOga", S.DIR: "Direktorga", S.PROV: "Proverchikga", S.ADM: "Adminga"}
@@ -6758,7 +6762,9 @@ def limit_jadval(request, pk):
                      "orqaga": [("pto2", "ПТО хулосасига")]}
         elif _st == "prov" and (_asos_prov_u(_u) or is_admin(_u)):
             _amal = {"oldinga": ("prov_approve", "✓ Текширилди — админга"),
-                     "orqaga": [("dir", "Директорга")]}
+                     # 2026-12-19: proverchik PTO 1-bosqichigacha qaytaradi (adminga o'tgach — yo'q)
+                     "orqaga": [("dir", "Директорга"), ("pto2", "ПТО хулосасига"), ("snab", "Снабжениега"),
+                                ("draft", "ПТОга (1-босқич — қоралама)")]}
         elif _st == "adm" and is_admin(_u):
             _amal = {"oldinga": ("approve", "✓ Тасдиқлаш (админ)"),
                      "orqaga": [("pto2", "ПТОга"), ("dir", "Директорга")]}
