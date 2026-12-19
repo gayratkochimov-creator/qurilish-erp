@@ -5,6 +5,7 @@
   var TARIX_URL = C.TARIX_URL || '';
   var YIG_KALIT = C.YIG_KALIT || '', YIG_BOSQICH = C.YIG_BOSQICH || '';   // blok +/− holati (2026-12-08)
   var TF_URL = C.TF_URL || '';   // 📋 qator ichi — darhol saqlash (faqat amaldagi limit ko'rinishida)
+  var TF_QULF = !!C.TF_QULF;   // tasdiqlangan qator 📋 — o'zgartirib bo'lmaydi (2026-12-19)
   var TF_MAX = 1000;              // qator ichidagi yozuvlar chegarasi (serverda ham TF_MAX)
   var CAN_EDIT = C.CAN_EDIT;
   var WK_FAQAT_EGASI = !!C.WK_FAQAT_EGASI;   // proverchik — faqat o'z bosqichidagi haftani tahrirlaydi (2026-12-05)
@@ -1510,7 +1511,8 @@
     }
     if (!tr.classList.contains('ish')) return null;
     // Тасдиқланган (мавжуд) қатор: ПТО/админ ДАРҲОЛ сақлайди — занжирсиз (сумма ўзгармайди)
-    var darhol = !!(CAN_EDIT && !WK_FAQAT_EGASI && tr.dataset.id && TF_URL);
+    // Тасдиқланган қатор ўзгармайди (2026-12-19): фақат админ ёки админ рухсат берган қатор
+    var darhol = !!(CAN_EDIT && !WK_FAQAT_EGASI && tr.dataset.id && TF_URL && (!TF_QULF || tr.dataset.ruxsat === '1'));
     if (LIM_EDIT && tr.dataset.id){
       var x = limRow(tr), ln = tr.querySelector('.lim-n');
       if (x.tf === undefined) x.tf = tfOqi(tr);

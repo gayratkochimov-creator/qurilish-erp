@@ -6937,6 +6937,8 @@ def limit_jadval(request, pk):
         "farq_rejim": bool(taklif_view and amaldagi_bor),
         "zanjir_farq": _taklif_farq_soni(lim_pend_obj, lim) if lim_pend_obj else None,
         "lim_ruxsat": lim.tahrir_ruxsat,
+        # 📋 tasdiqlangan qatorda faqat ko'rish (admin va ruxsatli qator bundan mustasno)
+        "tf_qulf": not is_admin(request.user) and _lj_qulf(lim),
         "lim_start": lim.start.isoformat() if lim.start else "",
         "lim_end": lim.end.isoformat() if lim.end else "",
         "lim_qulf": ((zanjir_ishtirokchi or is_admin(request.user))
@@ -7053,6 +7055,10 @@ def limit_qator_tafsilot(request, pk, li_id):
     if not (is_pto(request.user) or is_admin(request.user)):
         raise PermissionDenied("Батафсилни фақат ПТО ёки админ ёзади.")
     li = get_object_or_404(LimitItem, pk=li_id, project=p)
+    # TASDIQLANGAN qator o'zgarmaydi (2026-12-19, foydalanuvchi: «тасдиқланган маълумот бўлса ўзгартириб
+    # бўлмаслиги керак»): faqat admin yoki admin shu qatorga/limitga ruxsat bergan bo'lsa
+    if not is_admin(request.user) and li.limit_id and _lj_qulf(li.limit) and not li.tahrir_ruxsat:
+        return JsonResponse({"ok": False, "xato": "Тасдиқланган қатор — ўзгартириш учун админ рухсати керак"}, status=403)
     try:
         tf = _lj_tafsilot(json.loads(request.body.decode("utf-8") or "{}").get("tf"))
     except (ValueError, AttributeError):
